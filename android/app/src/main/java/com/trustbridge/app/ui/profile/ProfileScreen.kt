@@ -6,21 +6,16 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.trustbridge.app.ui.location.rememberShareArea
 import androidx.compose.material.icons.filled.Place
@@ -57,7 +52,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -242,7 +236,11 @@ fun ProfileScreen(
                         memberSince(user.createdAt)?.let { StatusTag("Since $it", MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { onViewPublicProfile(user.id) }, shape = MaterialTheme.shapes.small) {
+                    OutlinedButton(
+                        onClick = { onViewPublicProfile(user.id) },
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    ) {
                         Icon(Icons.Filled.Visibility, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("How others see me")
@@ -300,24 +298,22 @@ fun ProfileScreen(
                     RowDivider()
                     // "My location": town + state from GPS, shown to people I deal with (AreaLocator.kt). Tap to detect again.
                     val area = user.locationArea
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) {
-                            ProfileRow(
-                                Icons.Filled.Place, "My location (GPS)",
-                                when {
-                                    shareArea.busy -> "Detecting with GPS…"
-                                    area != null -> listOfNotNull(
-                                        area,
-                                        com.trustbridge.app.ui.location.AreaLocator.detectedLabel(com.trustbridge.app.ui.deals.parseInstant(user.locationUpdatedAt)),
-                                    ).joinToString(" · ") + " · tap to update"
-                                    else -> "Not detected · tap to detect"
-                                },
-                                if (area != null) MaterialTheme.colorScheme.onSurfaceVariant else warningColor(),
-                                onClick = shareArea.start.takeIf { !shareArea.busy },
-                            )
-                        }
-                        if (area != null) TextButton(onClick = vm::clearArea, modifier = Modifier.padding(end = 8.dp)) { Text("Remove") }
-                    }
+                    ProfileRow(
+                        Icons.Filled.Place, "My location (GPS)",
+                        when {
+                            shareArea.busy -> "Detecting with GPS…"
+                            area != null -> listOfNotNull(
+                                area,
+                                com.trustbridge.app.ui.location.AreaLocator.detectedLabel(com.trustbridge.app.ui.deals.parseInstant(user.locationUpdatedAt)),
+                            ).joinToString(" · ") + " · tap to update"
+                            else -> "Not detected · tap to detect"
+                        },
+                        if (area != null) MaterialTheme.colorScheme.onSurfaceVariant else warningColor(),
+                        onClick = shareArea.start.takeIf { !shareArea.busy },
+                        extra = if (area != null) {
+                            { TextButton(onClick = vm::clearArea, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Remove", color = dangerColor(), style = MaterialTheme.typography.labelMedium) } }
+                        } else null,
+                    )
                     RowDivider()
                     val bank = vm.bank
                     ProfileRow(
@@ -414,7 +410,10 @@ private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 52.dp), co
 
 /** One settings row: muted icon, title, value under it, chevron when it can be tapped. */
 @Composable
-private fun ProfileRow(icon: ImageVector, title: String, value: String, valueColor: Color, onClick: (() -> Unit)?) {
+private fun ProfileRow(
+    icon: ImageVector, title: String, value: String, valueColor: Color, onClick: (() -> Unit)?,
+    extra: (@Composable () -> Unit)? = null, // optional line under the value (e.g. a small text button)
+) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -424,6 +423,7 @@ private fun ProfileRow(icon: ImageVector, title: String, value: String, valueCol
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(value, color = valueColor, style = MaterialTheme.typography.bodySmall)
+            extra?.invoke()
         }
         if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

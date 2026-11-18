@@ -1,12 +1,9 @@
 package com.trustbridge.app.ui.deals
 
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.ReportProblem
 import com.trustbridge.app.ui.components.ChoiceRow
 import com.trustbridge.app.ui.components.FormCard
 import com.trustbridge.app.ui.components.FormScreen
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text

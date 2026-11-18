@@ -222,9 +222,9 @@ fun HomeScreen(
                         if (createIsPrimary(vm.actions.size)) {
                             PrimaryButton("Create deal", loading = false, onClick = onCreateDeal, modifier = Modifier.weight(1f), enabled = canTrade)
                         } else {
-                            OutlinedButton(onClick = onCreateDeal, enabled = canTrade, shape = MaterialTheme.shapes.small, colors = outlinedColors(), border = outlinedBorder(), modifier = Modifier.weight(1f).height(48.dp)) { Text("Create deal") }
+                            HomeOutlinedButton("Create deal", onCreateDeal, canTrade, Modifier.weight(1f).height(48.dp))
                         }
-                        OutlinedButton(onClick = onJoinDeal, enabled = canTrade, shape = MaterialTheme.shapes.small, colors = outlinedColors(), border = outlinedBorder(), modifier = Modifier.weight(1f).height(48.dp)) { Text("Join deal") }
+                        HomeOutlinedButton("Join deal", onJoinDeal, canTrade, Modifier.weight(1f).height(48.dp))
                     }
 
                     // ---- My deals ----
@@ -296,20 +296,33 @@ private fun ActionRow(item: ActionItem, now: java.time.Instant, filled: Boolean,
         if (filled) {
             Button(onClick = { onDealClick(item.deal) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(item.button) }
         } else {
-            OutlinedButton(onClick = { onDealClick(item.deal) }, shape = MaterialTheme.shapes.small, colors = outlinedColors(), border = outlinedBorder(), contentPadding = padding) { Text(item.button) }
+            HomeOutlinedButton(item.button, { onDealClick(item.deal) }, true, contentPadding = padding)
         }
     }
 }
 
-/** Outlined button look on Home: card colour inside, blue text, grey 1dp outline. */
+/** Outlined button used on Home: card colour inside, blue text, grey 1dp outline. */
 @Composable
-private fun outlinedColors() = ButtonDefaults.outlinedButtonColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    contentColor = MaterialTheme.colorScheme.primary,
-)
-
-@Composable
-private fun outlinedBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+private fun HomeOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier,
+        contentPadding = contentPadding,
+    ) { Text(text) }
+}
 
 @Composable
 private fun EmptyDeals(canTrade: Boolean) {

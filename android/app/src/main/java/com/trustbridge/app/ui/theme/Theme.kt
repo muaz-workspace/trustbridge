@@ -9,7 +9,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import com.trustbridge.app.R
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -57,8 +56,6 @@ val PlexSans = FontFamily(
     Font(R.font.ibm_plex_sans_bold, FontWeight.Bold),
 )
 
-/** Header gradient used on Login, Home and Deal Created (navy -> blue -> teal). */
-val BrandGradient = Brush.linearGradient(listOf(Navy, Blue, Color(0xFF0B8FB3)))
 
 private val LightColors = lightColorScheme(
     primary = Blue,

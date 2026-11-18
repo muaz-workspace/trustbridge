@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Watch
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,11 +38,15 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.data.api.PartyDto
+import com.trustbridge.app.ui.components.MoneyText
+import com.trustbridge.app.ui.components.StatusTag
 import com.trustbridge.app.ui.components.moneyNumber
 import com.trustbridge.app.ui.theme.Blue
 import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
 import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.dangerColor
+import com.trustbridge.app.ui.theme.tealText
 import java.util.Locale
 
 /** Options must match the backend (DealController::CATEGORIES / CONDITIONS). */
@@ -97,7 +100,7 @@ fun statusColor(status: String): Color {
 /** Status label in the status colour on a light tint of the same colour. */
 @Composable
 fun StatusChip(status: String) {
-    com.trustbridge.app.ui.components.StatusTag(statusLabel(status).first, statusColor(status))
+    StatusTag(statusLabel(status).first, statusColor(status))
 }
 
 /** Icon for each category (shown when a deal has no photo). */
@@ -151,7 +154,7 @@ fun DealCard(deal: DealDto, onClick: () -> Unit) {
             }
         }
         Spacer(Modifier.width(8.dp))
-        com.trustbridge.app.ui.components.MoneyText(deal.price, style = MaterialTheme.typography.titleSmall)
+        MoneyText(deal.price, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -162,7 +165,7 @@ fun RatingBadge(rating: com.trustbridge.app.data.api.RatingDto) {
     Text(
         if (average == null) "New" else "★ %.1f (%d)".format(average, rating.count),
         style = MaterialTheme.typography.labelMedium,
-        color = if (average == null) MaterialTheme.colorScheme.onSurfaceVariant else statusColor("AWAITING_PAYMENT"),
+        color = if (average == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.SemiBold,
     )
 }
@@ -181,8 +184,8 @@ fun PartyLine(label: String, party: PartyDto, onClick: ((Long) -> Unit)? = null)
             Text(party.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             if (party.isVerified) {
                 Spacer(Modifier.width(6.dp))
-                Icon(Icons.Filled.Verified, null, tint = statusColor("COMPLETED"), modifier = Modifier.size(18.dp))
-                Text(" Verified", color = statusColor("COMPLETED"), style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Filled.Verified, null, tint = tealText(), modifier = Modifier.size(18.dp))
+                Text(" Verified", color = tealText(), style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.width(8.dp))
             RatingBadge(party.rating)
@@ -208,11 +211,11 @@ fun PartyLine(label: String, party: PartyDto, onClick: ((Long) -> Unit)? = null)
                 Modifier.fillMaxWidth().background(Danger.copy(alpha = 0.1f), RoundedCornerShape(8.dp)).padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.WarningAmber, null, tint = statusColor("DISPUTED"))
+                Icon(Icons.Filled.WarningAmber, null, tint = dangerColor())
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Flagged by admin. This user was reported for suspicious behaviour. Trade with extra care.",
-                    color = statusColor("DISPUTED"), style = MaterialTheme.typography.bodySmall,
+                    color = dangerColor(), style = MaterialTheme.typography.bodySmall,
                 )
             }
         }

@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.trustbridge.app.data.api.DealDto
@@ -61,7 +60,7 @@ fun PhotoPager(deal: DealDto) {
         if (deal.photos.size > 1) {
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(12.dp)
-                    .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 5.dp),
+                    .background(Color.Black.copy(alpha = 0.35f), CircleShape).padding(horizontal = 8.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 repeat(deal.photos.size) { i ->

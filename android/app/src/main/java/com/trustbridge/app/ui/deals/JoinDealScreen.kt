@@ -117,92 +117,88 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
 
     Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
-          ScreenHeader("Join deal", onBack)
-          Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val deal = vm.preview
-            if (deal == null) {
-                Text("Enter the 6-character code you received from the other person.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                  Column(Modifier.padding(16.dp)) {
-                OutlinedTextField(
-                    value = vm.code,
-                    // Only limit the length while typing; uppercase happens when searching (DealRepository.preview).
-                    onValueChange = { if (it.length <= 6) vm.code = it },
-                    label = { Text("Deal code") },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum", letterSpacing = 0.1.em, textAlign = TextAlign.Center),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                  }
+            ScreenHeader("Join deal", onBack)
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val deal = vm.preview
+                if (deal == null) {
+                    Text("Enter the 6-character code you received from the other person.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(
+                        value = vm.code,
+                        // Only limit the length while typing; uppercase happens when searching (DealRepository.preview).
+                        onValueChange = { if (it.length <= 6) vm.code = it },
+                        label = { Text("Deal code") },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum", letterSpacing = 0.1.em, textAlign = TextAlign.Center),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    ErrorText(vm.error)
+                    PrimaryButton("Find deal", vm.loading, onClick = vm::lookUp)
+                    // Face-to-face: scan the QR code on the other person's "Deal created" screen
+                    OutlinedButton(
+                        onClick = { scanQrCode(context, onResult = vm::onScanned, onError = { vm.error = it }) },
+                        enabled = !vm.loading,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
+                        Icon(Icons.Filled.QrCodeScanner, null)
+                        androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                        Text("Scan QR code")
+                    }
+                    return@Column
                 }
+
+                // ---- Preview ----
+                if (deal.photos.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(deal.photos, key = { it.id }) { photo ->
+                            AsyncImage(
+                                model = photo.url, contentDescription = deal.title, contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)),
+                            )
+                        }
+                    }
+                }
+                Text(deal.title, style = MaterialTheme.typography.headlineSmall)
+                MoneyText(deal.price, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text("${categoryLabel(deal.category)} · ${conditionLabel(deal.itemCondition)} · ${deal.inspectionDays}-day inspection after delivery", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                deal.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        deal.otherParty?.let { PartyLine(if (deal.seller != null) "Seller" else "Buyer", it, onClick = onPartyClick) }
+                        val role = deal.openRole
+                        if (deal.isCreator || deal.myRole != null) {
+                            Text(
+                                if (deal.isCreator) "This is your own deal." else "You have already joined this deal.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        } else if (role != null) {
+                            Text("You will join as the ${role.uppercase()}.", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (role == "buyer") "You pay into TrustBridge. The seller is only paid after you confirm the item is OK."
+                                else "The buyer pays into TrustBridge. You are paid after they confirm the item is OK.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+
+                if (deal.openRole == "seller" && !vm.payoutReady) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Add your bank account first to join as the seller.", color = warningColor())
+                            TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
+                        }
+                    }
+                }
+
                 ErrorText(vm.error)
-                PrimaryButton("Find deal", vm.loading, onClick = vm::lookUp)
-                // Face-to-face: scan the QR code on the other person's "Deal created" screen
-                OutlinedButton(
-                    onClick = { scanQrCode(context, onResult = vm::onScanned, onError = { vm.error = it }) },
-                    enabled = !vm.loading,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                ) {
-                    Icon(Icons.Filled.QrCodeScanner, null)
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-                    Text("Scan QR code")
-                }
-                return@Column
+                val canJoin = !deal.isCreator && deal.myRole == null && deal.openRole != null && (deal.openRole != "seller" || vm.payoutReady)
+                PrimaryButton("Accept and join", vm.loading, onClick = { confirming = true }, enabled = canJoin)
+                TextButton(onClick = { vm.preview = null; vm.error = null }, modifier = Modifier.fillMaxWidth()) { Text("Enter a different code") }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
             }
-
-            // ---- Preview ----
-            if (deal.photos.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(deal.photos, key = { it.id }) { photo ->
-                        AsyncImage(
-                            model = photo.url, contentDescription = deal.title, contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)),
-                        )
-                    }
-                }
-            }
-            Text(deal.title, style = MaterialTheme.typography.headlineSmall)
-            MoneyText(deal.price, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text("${categoryLabel(deal.category)} · ${conditionLabel(deal.itemCondition)} · ${deal.inspectionDays}-day inspection after delivery", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            deal.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    deal.otherParty?.let { PartyLine(if (deal.seller != null) "Seller" else "Buyer", it, onClick = onPartyClick) }
-                    val role = deal.openRole
-                    if (deal.isCreator || deal.myRole != null) {
-                        Text(
-                            if (deal.isCreator) "This is your own deal." else "You have already joined this deal.",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    } else if (role != null) {
-                        Text("You will join as the ${role.uppercase()}.", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            if (role == "buyer") "You pay into TrustBridge. The seller is only paid after you confirm the item is OK."
-                            else "The buyer pays into TrustBridge. You are paid after they confirm the item is OK.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
-
-            if (deal.openRole == "seller" && !vm.payoutReady) {
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text("Add your bank account first to join as the seller.", color = warningColor())
-                        TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
-                    }
-                }
-            }
-
-            ErrorText(vm.error)
-            val canJoin = !deal.isCreator && deal.myRole == null && deal.openRole != null && (deal.openRole != "seller" || vm.payoutReady)
-            PrimaryButton("Accept and join", vm.loading, onClick = { confirming = true }, enabled = canJoin)
-            TextButton(onClick = { vm.preview = null; vm.error = null }, modifier = Modifier.fillMaxWidth()) { Text("Enter a different code") }
-            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-          }
         }
     }
 

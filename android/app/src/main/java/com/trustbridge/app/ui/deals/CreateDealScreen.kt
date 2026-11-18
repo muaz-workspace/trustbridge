@@ -1,7 +1,6 @@
 package com.trustbridge.app.ui.deals
 
 import com.trustbridge.app.ui.components.OutlinedCard
-import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Storefront
 import com.trustbridge.app.ui.components.FormCard

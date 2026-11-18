@@ -354,7 +354,7 @@ private fun StepCard(number: Int, title: String, hint: String, done: Boolean, co
     }
 }
 
-/** One step of the progress row: a blue circle with a tick when done, grey outline when not. */
+/** One step of the progress row: a green circle with a tick when done, grey outline when not. */
 @Composable
 private fun RowScope.HeaderStep(label: String, done: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

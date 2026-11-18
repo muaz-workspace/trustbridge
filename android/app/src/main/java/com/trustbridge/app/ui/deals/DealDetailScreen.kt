@@ -443,6 +443,7 @@ private fun ActionPanel(
 
             val actions = deal.availableActions
             // Only the first main action is filled (the next thing to do); any other one is outlined.
+            // Safe during composition: the buttons below always run in the same order and this panel recomposes as a whole.
             var filledUsed = false
             @Composable
             fun MainAction(text: String, onClick: () -> Unit) {
