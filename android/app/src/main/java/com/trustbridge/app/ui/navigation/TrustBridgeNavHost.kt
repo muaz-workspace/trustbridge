@@ -16,6 +16,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.trustbridge.app.ui.location.LocationGate
@@ -324,6 +330,14 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
             )
         }
     }
+
+    // Solid strip in the page colour behind the status bar, drawn over the screens, so scrolled content
+    // never runs under the clock and icons.
+    Box(
+        Modifier.fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .background(MaterialTheme.colorScheme.background),
+    )
 
     // On top of every logged-in screen until this session's location is detected.
     if (currentRoute != null && currentRoute !in authRoutes) {

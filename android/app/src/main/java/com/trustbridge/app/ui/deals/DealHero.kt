@@ -16,7 +16,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
+import androidx.compose.ui.text.style.TextOverflow
+import com.trustbridge.app.ui.components.MoneyText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +41,7 @@ import androidx.compose.material.icons.filled.Star
 /** Big item photo you can swipe through, with dots showing which photo is visible. */
 @Composable
 fun PhotoPager(deal: DealDto) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(12.dp)
     if (deal.photos.isEmpty()) {
         // No photos: large category icon instead
         Box(
@@ -75,22 +76,19 @@ fun PhotoPager(deal: DealDto) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DealSummaryCard(deal: DealDto) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text(deal.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                StatusChip(deal.status)
-            }
-            Text(formatPrice(deal.price), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                deal.myRole?.let { TermChip(Icons.Filled.Person, if (it == "buyer") "You're buying" else "You're selling") }
-                TermChip(Icons.Filled.Category, categoryLabel(deal.category))
-                TermChip(Icons.Filled.Star, conditionLabel(deal.itemCondition))
-                TermChip(Icons.Filled.Search, "${deal.inspectionDays}-day inspection")
-            }
-            deal.description?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    // Plain block on the page background (no card): title, price, status tag, terms.
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(deal.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        MoneyText(deal.price, style = MaterialTheme.typography.headlineMedium)
+        StatusChip(deal.status)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            deal.myRole?.let { TermChip(Icons.Filled.Person, if (it == "buyer") "You're buying" else "You're selling") }
+            TermChip(Icons.Filled.Category, categoryLabel(deal.category))
+            TermChip(Icons.Filled.Star, conditionLabel(deal.itemCondition))
+            TermChip(Icons.Filled.Search, "${deal.inspectionDays}-day inspection")
+        }
+        deal.description?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -98,7 +96,7 @@ fun DealSummaryCard(deal: DealDto) {
 @Composable
 private fun TermChip(icon: ImageVector, text: String) {
     Row(
-        Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))

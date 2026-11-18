@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +58,8 @@ import com.trustbridge.app.data.DealRepository
 import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.ui.components.ErrorText
+import com.trustbridge.app.ui.components.OutlinedCard
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Blue
 import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
 import com.trustbridge.app.ui.theme.Warning
@@ -167,12 +167,14 @@ fun DealDetailScreen(
     var reviewDialog by remember { mutableStateOf(false) }
 
     Scaffold(topBar = {
+        // Plain bar in the page colour (no tint, no shadow)
         TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background),
             title = { Text(vm.deal?.let { "Deal ${it.code}" } ?: "Deal") },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             actions = { IconButton(onClick = vm::load) { Icon(Icons.Filled.Refresh, "Refresh") } },
         )
-    }) { padding ->
+    }, containerColor = MaterialTheme.colorScheme.background) { padding ->
         val deal = vm.deal
         if (deal == null) {
             Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -209,7 +211,7 @@ fun DealDetailScreen(
             // ---- Invite (still waiting for the other person to join) ----
             if (deal.status == "PENDING_ACCEPTANCE" && deal.openRole != null) {
                 var showQr by remember { mutableStateOf(false) }
-                Card(Modifier.fillMaxWidth()) {
+                OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Invite the ${deal.openRole}", style = MaterialTheme.typography.titleMedium)
                         if (showQr) deal.shareUrl?.let { com.trustbridge.app.ui.components.QrCode(it, sizeDp = 180) }
@@ -220,7 +222,7 @@ fun DealDetailScreen(
             }
 
             // ---- People ----
-            Card(Modifier.fillMaxWidth()) {
+            OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     deal.seller?.let { PartyLine(if (deal.myRole == "seller") "Seller (you)" else "Seller", it, onClick = onPartyClick) }
                         ?: Text("Seller: waiting for someone to join")
@@ -232,7 +234,7 @@ fun DealDetailScreen(
                     if (me != null && me.area == null && !deal.isFinalStatus()) {
                         val shareArea = com.trustbridge.app.ui.location.rememberShareArea(onPosition = vm::shareArea)
                         Row(
-                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)).padding(start = 12.dp),
+                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp)).padding(start = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -359,7 +361,7 @@ fun DealDetailScreen(
                 InfoSection("History") {
                     deal.timeline.forEach { e ->
                         Row(verticalAlignment = Alignment.Top) {
-                            Box(Modifier.padding(top = 6.dp).size(10.dp).background(statusLabel(e.toStatus).second, CircleShape))
+                            Box(Modifier.padding(top = 6.dp).size(10.dp).background(statusColor(e.toStatus), CircleShape))
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(statusLabel(e.toStatus).first, fontWeight = FontWeight.SemiBold)
@@ -434,28 +436,39 @@ private fun ActionPanel(
         else -> deal.status
     }
 
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium)
             ErrorText(vm.error)
 
             val actions = deal.availableActions
-            if ("pay" in actions) {
-                PrimaryButton(if (deal.status == "PAYMENT_PENDING") "Open payment page again" else "Pay ${formatPrice(deal.price)}", vm.busy, onClick = onPay)
+            // Only the first main action is filled (the next thing to do); any other one is outlined.
+            var filledUsed = false
+            @Composable
+            fun MainAction(text: String, onClick: () -> Unit) {
+                if (!filledUsed) {
+                    filledUsed = true
+                    PrimaryButton(text, vm.busy, onClick = onClick)
+                } else {
+                    OutlinedButton(onClick = onClick, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text(text) }
+                }
             }
-            if ("ship" in actions) PrimaryButton("Mark as shipped", vm.busy, onClick = onShip)
-            if ("confirm" in actions) PrimaryButton("Item received and OK", vm.busy, onClick = onConfirm)
+            if ("pay" in actions) {
+                MainAction(if (deal.status == "PAYMENT_PENDING") "Open payment page again" else "Pay ${formatPrice(deal.price)}", onPay)
+            }
+            if ("ship" in actions) MainAction("Mark as shipped", onShip)
+            if ("confirm" in actions) MainAction("Item received and OK", onConfirm)
             if ("dispute" in actions) {
-                OutlinedButton(onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = Danger) }
+                OutlinedButton(onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = statusColor("DISPUTED")) }
                 deal.inspectionEndsAt?.let {
                     Text("You can report a problem until ${formatDateTime(it)}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if ("respond" in actions) PrimaryButton("Respond to dispute", vm.busy, onClick = onRespond)
-            if ("review" in actions) PrimaryButton("Rate the ${if (seller) "buyer" else "seller"}", vm.busy, onClick = onReview)
+            if ("respond" in actions) MainAction("Respond to dispute", onRespond)
+            if ("review" in actions) MainAction("Rate the ${if (seller) "buyer" else "seller"}", onReview)
             if ("cancel" in actions) {
                 OutlinedButton(onClick = onCancel, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (deal.status == "FUNDS_HELD") "Cancel and refund the buyer" else "Cancel deal", color = Danger)
+                    Text(if (deal.status == "FUNDS_HELD") "Cancel and refund the buyer" else "Cancel deal", color = statusColor("DISPUTED"))
                 }
             }
         }
@@ -474,7 +487,7 @@ private fun TrackingRow(courier: String, number: String, url: String?) {
         Text("$courier · tracking ")
         Text(
             number,
-            color = Blue,
+            color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
             textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
             modifier = if (url != null) Modifier.clickable { openInBrowserTab(context, url) } else Modifier,
@@ -536,10 +549,10 @@ private fun CancelDialog(deal: DealDto?, onDismiss: () -> Unit, onConfirm: (Stri
     )
 }
 
-/** A titled white card (Shipping, Dispute, Seller payout, Ratings, History). */
+/** A titled flat card (Shipping, Dispute, Seller payout, Ratings, History). */
 @Composable
 private fun InfoSection(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()

@@ -16,9 +16,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,12 +24,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.trustbridge.app.data.api.DealDto
+import com.trustbridge.app.ui.components.OutlinedCard
 import com.trustbridge.app.ui.theme.Danger
+import com.trustbridge.app.ui.theme.tealLine
 import com.trustbridge.app.ui.theme.Warning
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -146,33 +149,43 @@ fun rememberNow(): Instant {
 // UI
 // =====================================================================================
 
-/** Deal Detail: step tracker (Created → Joined → Paid → Shipped → Completed) + live countdown. */
+/** Deal Detail: step tracker (Created > Joined > Paid > Shipped > Completed) + one countdown line. */
 @Composable
 fun DealProgressCard(deal: DealDto) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            StepTracker(progressSteps(deal))
+            StepTracker(progressSteps(deal), moneyHeld = deal.status in listOf("FUNDS_HELD", "SHIPPED", "DISPUTED"))
             currentDeadline(deal)?.let { DeadlineCountdown(it) }
         }
     }
 }
 
+/** Colour of one step: teal from "Paid" onward (money is with Stripe), blue before that, red for a problem. */
 @Composable
-private fun StepTracker(steps: List<ProgressStep>) {
-    val reachedLine = MaterialTheme.colorScheme.primary
+private fun stepColor(index: Int, state: StepState, moneyHeld: Boolean): Color = when {
+    state == StepState.PROBLEM -> Danger
+    state == StepState.TODO || state == StepState.STOPPED -> MaterialTheme.colorScheme.outline
+    index >= 2 && (state == StepState.DONE || moneyHeld) -> tealLine()
+    else -> MaterialTheme.colorScheme.primary
+}
+
+/** The path: dots joined by a 2dp line, label under each dot. */
+@Composable
+private fun StepTracker(steps: List<ProgressStep>, moneyHeld: Boolean) {
     val emptyLine = MaterialTheme.colorScheme.outlineVariant
     Row(Modifier.fillMaxWidth()) {
         steps.forEachIndexed { i, step ->
+            val color = stepColor(i, step.state, moneyHeld)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Line to the previous step (coloured once this step is reached)
                     Box(Modifier.weight(1f).height(2.dp).background(
-                        when { i == 0 -> Color.Transparent; step.state == StepState.TODO -> emptyLine; else -> reachedLine },
+                        when { i == 0 -> Color.Transparent; step.state == StepState.TODO || step.state == StepState.STOPPED -> emptyLine; else -> color },
                     ))
-                    StepDot(i + 1, step.state)
+                    StepDot(i + 1, step.state, color)
                     // Line to the next step
                     Box(Modifier.weight(1f).height(2.dp).background(
-                        when { i == steps.lastIndex -> Color.Transparent; steps[i + 1].state == StepState.TODO -> emptyLine; else -> reachedLine },
+                        when { i == steps.lastIndex -> Color.Transparent; steps[i + 1].state == StepState.TODO || steps[i + 1].state == StepState.STOPPED -> emptyLine; else -> stepColor(i + 1, steps[i + 1].state, moneyHeld) },
                     ))
                 }
                 Text(
@@ -181,7 +194,7 @@ private fun StepTracker(steps: List<ProgressStep>) {
                     textAlign = TextAlign.Center,
                     fontWeight = if (step.state == StepState.CURRENT || step.state == StepState.PROBLEM) FontWeight.Bold else FontWeight.Normal,
                     color = when (step.state) {
-                        StepState.TODO -> MaterialTheme.colorScheme.onSurfaceVariant
+                        StepState.TODO, StepState.STOPPED -> MaterialTheme.colorScheme.onSurfaceVariant
                         StepState.PROBLEM -> Danger
                         else -> MaterialTheme.colorScheme.onSurface
                     },
@@ -192,51 +205,46 @@ private fun StepTracker(steps: List<ProgressStep>) {
     }
 }
 
+/** One dot: filled with a tick (done), red with "!" (problem), ring with number (current), hollow grey (todo), hollow dashed (stopped). */
 @Composable
-private fun StepDot(number: Int, state: StepState) {
-    val primary = MaterialTheme.colorScheme.primary
-    val grey = MaterialTheme.colorScheme.outline
-    val base = Modifier.size(26.dp)
+private fun StepDot(number: Int, state: StepState, color: Color) {
+    val base = Modifier.size(24.dp)
     when (state) {
-        StepState.DONE -> Box(base.background(primary, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, "Done", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+        StepState.DONE -> Box(base.background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Check, "Done", tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(15.dp))
         }
-        StepState.PROBLEM -> Box(base.background(Danger, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.PriorityHigh, "Problem", tint = Color.White, modifier = Modifier.size(16.dp))
+        StepState.PROBLEM -> Box(base.background(color, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.PriorityHigh, "Problem", tint = Color.White, modifier = Modifier.size(15.dp))
         }
-        StepState.STOPPED -> Box(base.background(grey, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Close, "Stopped", tint = Color.White, modifier = Modifier.size(16.dp))
+        StepState.STOPPED -> Box(
+            base.drawBehind {
+                drawCircle(color, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Close, "Stopped", tint = color, modifier = Modifier.size(14.dp))
         }
-        StepState.CURRENT -> Box(base.border(3.dp, primary, CircleShape), contentAlignment = Alignment.Center) {
-            Text("$number", style = MaterialTheme.typography.labelMedium, color = primary, fontWeight = FontWeight.Bold)
+        StepState.CURRENT -> Box(base.border(2.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$number", style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.Bold)
         }
-        StepState.TODO -> Box(base.border(1.5.dp, grey, CircleShape), contentAlignment = Alignment.Center) {
-            Text("$number", style = MaterialTheme.typography.labelMedium, color = grey)
+        StepState.TODO -> Box(base.border(1.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$number", style = MaterialTheme.typography.labelMedium, color = color)
         }
     }
 }
 
+/** One line under the tracker: "Time left to ship: 4 days 2 hours". Amber when under 24 hours. */
 @Composable
 private fun DeadlineCountdown(deadline: Deadline) {
     val now = rememberNow()
     val left = Duration.between(now, deadline.end)
-    // Amber when less than a day is left
-    val color = if (left.toHours() < 24) Warning else MaterialTheme.colorScheme.primary
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Timer, null, tint = color, modifier = Modifier.size(20.dp))
-            Text("  ${deadline.title}: ", style = MaterialTheme.typography.bodyMedium)
-            Text(formatRemaining(left), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = color)
-        }
-        LinearProgressIndicator(
-            progress = { elapsedFraction(deadline, now) },
-            color = color,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val urgent = left.toHours() < 24
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Timer, null, tint = if (urgent) Warning else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Text("  ${deadline.title}: ", style = MaterialTheme.typography.bodyMedium)
         Text(
-            "${deadline.explanation} (${formatDateTime(deadline.end.toString())})",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            formatRemaining(left), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+            color = if (urgent) Warning else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

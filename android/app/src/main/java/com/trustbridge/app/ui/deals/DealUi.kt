@@ -162,7 +162,7 @@ fun RatingBadge(rating: com.trustbridge.app.data.api.RatingDto) {
     Text(
         if (average == null) "New" else "★ %.1f (%d)".format(average, rating.count),
         style = MaterialTheme.typography.labelMedium,
-        color = if (average == null) MaterialTheme.colorScheme.onSurfaceVariant else Warning,
+        color = if (average == null) MaterialTheme.colorScheme.onSurfaceVariant else statusColor("AWAITING_PAYMENT"),
         fontWeight = FontWeight.SemiBold,
     )
 }
@@ -181,8 +181,8 @@ fun PartyLine(label: String, party: PartyDto, onClick: ((Long) -> Unit)? = null)
             Text(party.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             if (party.isVerified) {
                 Spacer(Modifier.width(6.dp))
-                Icon(Icons.Filled.Verified, null, tint = Success, modifier = Modifier.size(18.dp))
-                Text(" Verified", color = Success, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Filled.Verified, null, tint = statusColor("COMPLETED"), modifier = Modifier.size(18.dp))
+                Text(" Verified", color = statusColor("COMPLETED"), style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.width(8.dp))
             RatingBadge(party.rating)
@@ -208,11 +208,11 @@ fun PartyLine(label: String, party: PartyDto, onClick: ((Long) -> Unit)? = null)
                 Modifier.fillMaxWidth().background(Danger.copy(alpha = 0.1f), RoundedCornerShape(8.dp)).padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.WarningAmber, null, tint = Danger)
+                Icon(Icons.Filled.WarningAmber, null, tint = statusColor("DISPUTED"))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Flagged by admin. This user was reported for suspicious behaviour. Trade with extra care.",
-                    color = Danger, style = MaterialTheme.typography.bodySmall,
+                    color = statusColor("DISPUTED"), style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
