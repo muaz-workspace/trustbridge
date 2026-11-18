@@ -235,7 +235,7 @@ fun HomeScreen(
                             SegmentedButton(
                                 selected = vm.tab == i,
                                 onClick = { vm.tab = i; vm.loadDeals() },
-                                shape = SegmentedButtonDefaults.itemShape(i, labels.size),
+                                shape = SegmentedButtonDefaults.itemShape(i, labels.size, baseShape = MaterialTheme.shapes.small),
                             ) { Text(label) }
                         }
                     }

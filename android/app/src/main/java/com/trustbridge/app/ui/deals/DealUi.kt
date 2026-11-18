@@ -80,11 +80,24 @@ fun statusLabel(status: String): Pair<String, Color> = when (status) {
     else -> status to Color(0xFF6B7280)
 }
 
-/** "● Shipped" in the status colour on a light background of the same colour. */
+/** The status colour, brighter in dark mode so the tag text stays readable on the dark card. */
+@Composable
+fun statusColor(status: String): Color {
+    val light = statusLabel(status).second
+    if (!androidx.compose.foundation.isSystemInDarkTheme()) return light
+    return when (light) {
+        Blue -> Color(0xFF93B4FF)
+        Success -> Color(0xFF4ADE80)
+        Warning -> Color(0xFFFBBF24)
+        Danger -> Color(0xFFF87171)
+        else -> Color(0xFF98A2B3)
+    }
+}
+
+/** Status label in the status colour on a light tint of the same colour. */
 @Composable
 fun StatusChip(status: String) {
-    val (label, color) = statusLabel(status)
-    com.trustbridge.app.ui.components.StatusTag(label, color)
+    com.trustbridge.app.ui.components.StatusTag(statusLabel(status).first, statusColor(status))
 }
 
 /** Icon for each category (shown when a deal has no photo). */
