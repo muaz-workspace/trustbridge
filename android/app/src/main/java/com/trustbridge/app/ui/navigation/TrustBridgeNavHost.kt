@@ -49,6 +49,8 @@ import com.trustbridge.app.ui.auth.RegisterScreen
 import com.trustbridge.app.ui.auth.RegisterViewModel
 import com.trustbridge.app.ui.home.HomeScreen
 import com.trustbridge.app.ui.home.HomeViewModel
+import com.trustbridge.app.ui.inbox.InboxScreen
+import com.trustbridge.app.ui.inbox.InboxViewModel
 import com.trustbridge.app.ui.deals.CreateDealScreen
 import com.trustbridge.app.ui.deals.CreateDealViewModel
 import com.trustbridge.app.ui.deals.DealCreatedScreen
@@ -84,6 +86,7 @@ object Routes {
     const val FORGOT_PASSWORD = "forgot-password"
     const val HOME = "home"
     const val VERIFY = "verify"
+    const val INBOX = "inbox"
     const val PAYOUT = "payout"
     const val CREATE_DEAL = "deals/create"
     const val DEAL_CREATED = "deals/created/{id}"
@@ -209,6 +212,7 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onJoinDeal = { nav.navigate(Routes.joinDeal()) },
                 onProfileClick = { nav.navigate(Routes.PROFILE) },
                 onDealClick = { deal -> nav.navigate(Routes.dealDetail(deal.id)) },
+                onInboxClick = { nav.navigate(Routes.INBOX) },
             )
         }
         composable(Routes.PAYOUT) {
@@ -321,6 +325,15 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onJoined = { deal -> nav.navigate(Routes.dealDetail(deal.id)) { popUpTo(Routes.HOME) } },
                 onSetUpPayout = { nav.navigate(Routes.PAYOUT) },
                 onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.INBOX) {
+            InboxScreen(
+                vm = appViewModel { InboxViewModel(container.profileRepository) },
+                onBack = { nav.popBackStack() },
+                onOpenDeal = { id -> nav.navigate(Routes.dealDetail(id)) },
+                onOpenVerify = { nav.navigate(Routes.VERIFY) },
+                onOpenHome = { nav.popBackStack(Routes.HOME, inclusive = false) },
             )
         }
         composable(Routes.VERIFY) {

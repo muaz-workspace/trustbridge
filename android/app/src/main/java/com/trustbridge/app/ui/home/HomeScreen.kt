@@ -89,6 +89,11 @@ import com.trustbridge.app.ui.theme.Warning
 import com.trustbridge.app.ui.theme.dangerColor
 import com.trustbridge.app.ui.theme.warningColor
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.IconButton
+import com.trustbridge.app.ui.inbox.badgeText
 import com.trustbridge.app.ui.theme.tealText
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -157,6 +162,7 @@ fun HomeScreen(
     onJoinDeal: () -> Unit,
     onProfileClick: () -> Unit,
     onDealClick: (DealDto) -> Unit,
+    onInboxClick: () -> Unit,
 ) {
     // Reload every time Home is shown again (e.g. after paying or shipping on Deal Detail).
     LifecycleResumeEffect(Unit) {
@@ -181,7 +187,7 @@ fun HomeScreen(
         ) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding()) {
                 val user = vm.user
-                HomeTopRow(user, onProfileClick)
+                HomeTopRow(user, vm.summary?.unreadNotifications ?: 0, onInboxClick, onProfileClick)
                 if (user == null) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (vm.loading) CircularProgressIndicator()
@@ -264,11 +270,17 @@ fun HomeScreen(
 
 /** Logo mark + "TrustBridge" on the left, profile photo on the right (tap = Profile). */
 @Composable
-private fun HomeTopRow(user: UserDto?, onProfileClick: () -> Unit) {
+private fun HomeTopRow(user: UserDto?, unread: Int, onInboxClick: () -> Unit, onProfileClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         BrandMark(32)
         Spacer(Modifier.width(10.dp))
         Text("TrustBridge", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        // Bell with the unread count (hidden when 0)
+        IconButton(onClick = onInboxClick, modifier = Modifier.size(48.dp)) {
+            BadgedBox(badge = { badgeText(unread)?.let { Badge { Text(it) } } }) {
+                Icon(Icons.Outlined.Notifications, contentDescription = "Notifications")
+            }
+        }
         // 48dp touch area around the 40dp photo
         Box(
             Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Profile", onClick = onProfileClick),
