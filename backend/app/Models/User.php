@@ -153,6 +153,12 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    /** Notifications saved for this user's in-app inbox. */
+    public function inboxMessages(): HasMany
+    {
+        return $this->hasMany(InboxMessage::class);
+    }
+
     /** Phones this user receives push notifications on. */
     public function deviceTokens(): HasMany
     {
