@@ -1,5 +1,6 @@
 package com.trustbridge.app.ui.deals
 
+import com.trustbridge.app.ui.components.OutlinedCard
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Storefront
@@ -145,7 +146,6 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
     FormScreen(
         title = "Create deal",
         intro = "Set the terms. The other person joins with a code, link or QR, then the money is held safely.",
-        icon = Icons.Filled.Handshake,
         onBack = onBack,
     ) {
         val e = vm.form.fieldErrors
@@ -158,9 +158,9 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
                 OptionTile(Icons.Filled.ShoppingBag, "Buyer", "I pay; the seller is paid after I confirm", vm.role == "buyer", { vm.role = "buyer" }, Modifier.weight(1f))
             }
             if (vm.role == "seller" && vm.payoutReady == false) {
-                Card(colors = CardDefaults.cardColors(containerColor = Warning.copy(alpha = 0.12f))) {
+                OutlinedCard {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Add your bank account first", color = Warning, style = MaterialTheme.typography.titleSmall)
+                        Text("Add your bank account first", color = statusColor("AWAITING_PAYMENT"), style = MaterialTheme.typography.titleSmall)
                         Text("Sellers need a bank account so TrustBridge can pay them.", style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
                     }
@@ -218,7 +218,7 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
                         ImageFiles.thumbnail(file)?.let {
                             androidx.compose.foundation.Image(
                                 it.asImageBitmap(), null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(14.dp)),
+                                modifier = Modifier.size(88.dp).clip(RoundedCornerShape(12.dp)),
                             )
                         }
                         IconButton(onClick = { vm.removePhoto(file) }, modifier = Modifier.align(Alignment.TopEnd).size(28.dp)) {
@@ -232,7 +232,9 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
                         Card(
                             onClick = { pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             enabled = !vm.processingPhotos,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.size(88.dp),
                         ) {
                             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

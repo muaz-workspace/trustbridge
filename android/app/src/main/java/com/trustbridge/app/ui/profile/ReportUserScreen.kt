@@ -1,5 +1,6 @@
 package com.trustbridge.app.ui.profile
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material3.Card
@@ -74,7 +75,6 @@ fun ReportUserScreen(vm: ReportUserViewModel, userName: String, onBack: () -> Un
     FormScreen(
         title = "Report $userName",
         intro = "Reports go to the TrustBridge admin, never to the other user.",
-        icon = Icons.Filled.Flag,
         onBack = onBack,
     ) {
         val sent = vm.sent
@@ -85,7 +85,7 @@ fun ReportUserScreen(vm: ReportUserViewModel, userName: String, onBack: () -> Un
             return@FormScreen
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(12.dp)) {
             Text(
                 "Problem with a paid item? Use \"Report a problem\" on the deal instead, so the money stays held.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,

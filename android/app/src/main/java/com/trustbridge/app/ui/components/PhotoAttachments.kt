@@ -113,7 +113,7 @@ fun PhotoAttachments(
                 items(files, key = { it.path }) { file ->
                     Box(Modifier.size(96.dp)) {
                         ImageFiles.thumbnail(file)?.let {
-                            Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)))
+                            Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)))
                         }
                         IconButton(onClick = { onRemove(file) }, modifier = Modifier.align(Alignment.TopEnd).size(30.dp)) {
                             Icon(Icons.Filled.Close, "Remove photo", tint = Color.White)
@@ -124,13 +124,13 @@ fun PhotoAttachments(
         }
         if (room > 0) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = !busy, onClick = {
+                OutlinedButton(enabled = !busy, shape = RoundedCornerShape(8.dp), onClick = {
                     if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
                     else requestCamera.launch(Manifest.permission.CAMERA)
                 }) {
                     Icon(Icons.Filled.PhotoCamera, null); Spacer(Modifier.width(6.dp)); Text("Camera")
                 }
-                OutlinedButton(enabled = !busy, onClick = {
+                OutlinedButton(enabled = !busy, shape = RoundedCornerShape(8.dp), onClick = {
                     val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     if (room > 1) pickMany.launch(request) else pickOne.launch(request)
                 }) {

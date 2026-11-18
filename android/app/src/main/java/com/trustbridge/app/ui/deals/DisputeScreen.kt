@@ -80,7 +80,6 @@ fun DisputeScreen(vm: DisputeViewModel, onDone: () -> Unit, onBack: () -> Unit) 
         title = if (vm.isResponse) "Respond to dispute" else "Report a problem",
         intro = if (vm.isResponse) "Tell the admin your side. Photos of the item before sending or of the packing help."
         else "The money stays held while an admin looks at both sides, then decides a full refund or a full release.",
-        icon = if (vm.isResponse) Icons.Filled.Gavel else Icons.Filled.ReportProblem,
         onBack = onBack,
     ) {
         ErrorText(vm.form.error)

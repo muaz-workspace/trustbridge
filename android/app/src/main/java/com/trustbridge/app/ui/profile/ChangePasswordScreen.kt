@@ -1,5 +1,6 @@
 package com.trustbridge.app.ui.profile
 
+import com.trustbridge.app.ui.deals.statusColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,16 +60,15 @@ fun ChangePasswordScreen(vm: ChangePasswordViewModel, onBack: () -> Unit) {
     FormScreen(
         title = "Change password",
         intro = "For your safety, all your other phones are logged out after the change.",
-        icon = Icons.Filled.Lock,
         onBack = onBack,
     ) {
         vm.done?.let { message ->
             Row(
-                Modifier.fillMaxWidth().background(Success.copy(alpha = 0.10f), RoundedCornerShape(14.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(Success.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.CheckCircle, null, tint = Success)
-                Text("  $message", color = Success, style = MaterialTheme.typography.titleSmall)
+                Icon(Icons.Filled.CheckCircle, null, tint = statusColor("COMPLETED"))
+                Text("  $message", color = statusColor("COMPLETED"), style = MaterialTheme.typography.titleSmall)
             }
         }
         ErrorText(vm.form.error)

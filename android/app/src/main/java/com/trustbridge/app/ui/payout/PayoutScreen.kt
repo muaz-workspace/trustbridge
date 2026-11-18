@@ -38,10 +38,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import com.trustbridge.app.ui.components.StatusBarScrim
-import com.trustbridge.app.ui.components.GradientHeader
-import com.trustbridge.app.ui.components.HeaderBackRow
-import com.trustbridge.app.ui.components.Pill
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.ScreenHeader
+import com.trustbridge.app.ui.components.StatusTag
+import com.trustbridge.app.ui.deals.statusColor
 import com.trustbridge.app.ui.theme.Navy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -104,27 +104,29 @@ fun PayoutScreen(vm: PayoutViewModel, onBack: () -> Unit) {
     val scroll = rememberScrollState()
     Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(scroll).imePadding()) {
-            // ---- Header: how the seller gets paid ----
-            GradientHeader {
-                HeaderBackRow("Payout bank account", onBack)
-                Spacer(Modifier.height(8.dp))
-                Text("How you get paid", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FlowStep(Icons.Filled.ShoppingCart, "Buyer pays", Modifier.weight(1f))
-                    FlowArrow()
-                    FlowStep(Icons.Filled.Lock, "Held safely", Modifier.weight(1f))
-                    FlowArrow()
-                    FlowStep(Icons.Filled.AccountBalance, "Sent to your bank", Modifier.weight(1f))
-                }
-            }
+            ScreenHeader("Payout bank account", onBack)
 
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // ---- Current account, shown like a bank card ----
+                // ---- How you get paid: three plain steps in a flat card ----
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("How you get paid", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            FlowStep(Icons.Filled.ShoppingCart, "Buyer pays", Modifier.weight(1f))
+                            FlowArrow()
+                            FlowStep(Icons.Filled.Lock, "Held safely", Modifier.weight(1f))
+                            FlowArrow()
+                            FlowStep(Icons.Filled.AccountBalance, "Sent to your bank", Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                // ---- Current account (masked number) ----
                 vm.current?.takeIf { it.payoutReady }?.let { BankCard(it, justSaved = vm.saved) }
 
                 // ---- Form ----
-                Card(Modifier.fillMaxWidth()) {
+                OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             if (vm.current?.payoutReady == true) "Change bank account" else "Add your bank account",
@@ -145,7 +147,7 @@ fun PayoutScreen(vm: PayoutViewModel, onBack: () -> Unit) {
                             keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
                         )
                         Row(
-                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)).padding(12.dp),
+                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp)).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Icons.Filled.Shield, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
@@ -166,32 +168,28 @@ fun PayoutScreen(vm: PayoutViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
-        StatusBarScrim(scroll)
     }
 }
 
-/** The saved account drawn like a bank card (dark navy, masked number). */
+/** The saved account in a flat card: bank name, Saved / Ready tag, masked number, holder. */
 @Composable
 private fun BankCard(payout: PayoutDto, justSaved: Boolean) {
-    Column(
-        Modifier.fillMaxWidth()
-            .background(Brush.linearGradient(listOf(Navy, Color(0xFF1E3A8A))), RoundedCornerShape(20.dp))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.AccountBalance, null, tint = Color.White)
-            Spacer(Modifier.width(8.dp))
-            Text(payout.bankName.orEmpty(), color = Color.White, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Pill(if (justSaved) "Saved" else "Ready", Icons.Filled.CheckCircle, background = Success.copy(alpha = 0.35f))
-        }
-        Text(
-            payout.accountNumber.orEmpty().chunked(4).joinToString(" "),
-            color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 22.sp, letterSpacing = 2.sp,
-        )
-        Column {
-            Text("ACCOUNT HOLDER", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-            Text(payout.accountHolder.orEmpty().uppercase(), color = Color.White, style = MaterialTheme.typography.titleSmall)
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.AccountBalance, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                Text(payout.bankName.orEmpty(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                StatusTag(if (justSaved) "Saved" else "Ready", statusColor("COMPLETED"))
+            }
+            Text(
+                payout.accountNumber.orEmpty().chunked(4).joinToString(" "),
+                fontFamily = FontFamily.Monospace, fontSize = 20.sp, letterSpacing = 2.sp,
+            )
+            Column {
+                Text("ACCOUNT HOLDER", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                Text(payout.accountHolder.orEmpty().uppercase(), style = MaterialTheme.typography.titleSmall)
+            }
         }
     }
 }
@@ -199,15 +197,13 @@ private fun BankCard(payout: PayoutDto, justSaved: Boolean) {
 @Composable
 private fun FlowStep(icon: ImageVector, label: String, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(44.dp).background(Color.White.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-        }
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(6.dp))
-        Text(label, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 private fun FlowArrow() {
-    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(18.dp).padding(bottom = 0.dp))
+    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
 }

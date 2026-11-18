@@ -2,6 +2,8 @@ package com.trustbridge.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,42 +42,36 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Shared layout for the form screens (Create deal, Ship, Dispute, Report, Change password):
- * gradient header with back button, an icon and a one-line explanation, then the form below.
+ * plain header with a back arrow, a one-line explanation, then the form below.
  * Put each part of the form in a [FormCard].
  */
 @Composable
 fun FormScreen(
     title: String,
     intro: String,
-    icon: ImageVector,
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
     Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(scroll).imePadding()) {
-            GradientHeader {
-                HeaderBackRow(title, onBack)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Text(intro, color = Color.White.copy(alpha = 0.88f), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            ScreenHeader(title, onBack)
+            Text(
+                intro,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
             Spacer(Modifier.navigationBarsPadding())
         }
-        StatusBarScrim(scroll)
     }
 }
 
-/** White card with a title (and optional hint) for one part of a form. */
+/** Flat outlined card with a title (and optional hint) for one part of a form. */
 @Composable
 fun FormCard(title: String, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -90,7 +86,7 @@ fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     Row(
         Modifier.fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(14.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(8.dp))
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -100,34 +96,37 @@ fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Big tappable option with an icon (e.g. "I'm selling" / "I'm buying"). */
+/** Big tappable option with a plain icon (e.g. "I'm selling" / "I'm buying"). Selected = 2dp blue border + light tint. */
 @Composable
 fun OptionTile(icon: ImageVector, title: String, subtitle: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val primary = MaterialTheme.colorScheme.primary
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) primary else MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainerHighest),
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier
+            .background(if (selected) primary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHighest, shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .clip(shape)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            IconBubble(icon, if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant, size = 44)
-            Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) primary else MaterialTheme.colorScheme.onSurface)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, color = if (selected) primary else MaterialTheme.colorScheme.onSurface)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
 /** Big centred result (success / sent / failed) inside a card. */
 @Composable
 fun ResultCard(icon: ImageVector, color: Color, title: String, text: String, content: @Composable ColumnScope.() -> Unit = {}) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            IconBubble(icon, color, size = 80)
+            Icon(icon, null, tint = color, modifier = Modifier.size(32.dp))
             Text(title, style = MaterialTheme.typography.titleLarge, color = color, textAlign = TextAlign.Center)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             content()

@@ -64,7 +64,6 @@ fun ShipScreen(vm: ShipViewModel, onShipped: () -> Unit, onBack: () -> Unit) {
     FormScreen(
         title = "Mark as shipped",
         intro = "Send the item first, then enter the details. The buyer's inspection period starts now.",
-        icon = Icons.Filled.LocalShipping,
         onBack = onBack,
     ) {
         ErrorText(vm.form.error)

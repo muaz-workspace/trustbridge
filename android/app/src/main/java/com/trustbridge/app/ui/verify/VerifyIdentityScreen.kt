@@ -38,6 +38,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -47,10 +48,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.ui.text.style.TextAlign
-import com.trustbridge.app.ui.components.StatusBarScrim
-import com.trustbridge.app.ui.components.GradientHeader
-import com.trustbridge.app.ui.components.HeaderBackRow
-import com.trustbridge.app.ui.components.IconBubble
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.ScreenHeader
+import com.trustbridge.app.ui.deals.statusColor
 import com.trustbridge.app.ui.components.StepBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -221,25 +221,23 @@ fun VerifyIdentityScreen(vm: VerifyIdentityViewModel, onBack: () -> Unit) {
             val showForm = !vm.loadingStatus && status?.verificationStatus !in listOf("verified", "pending")
 
             // ---- Header: why we verify + progress of the 3 steps ----
-            GradientHeader {
-                HeaderBackRow("Verify identity", onBack)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "We check that every trader is a real person. It takes about 2 minutes.",
-                    color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium,
-                )
-                if (showForm) {
-                    Spacer(Modifier.height(16.dp))
-                    val detailsDone = vm.fullName.isNotBlank() && vm.icNumber.isNotBlank()
-                    val photosDone = vm.icFrontPreview != null && vm.icBackPreview != null
-                    val videoDone = vm.faceVideo != null
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        HeaderStep("Details", detailsDone)
-                        HeaderLine(detailsDone)
-                        HeaderStep("IC photos", photosDone)
-                        HeaderLine(photosDone)
-                        HeaderStep("Face video", videoDone)
-                    }
+            ScreenHeader("Verify identity", onBack)
+            Text(
+                "We check that every trader is a real person. It takes about 2 minutes.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            if (showForm) {
+                Spacer(Modifier.height(16.dp))
+                val detailsDone = vm.fullName.isNotBlank() && vm.icNumber.isNotBlank()
+                val photosDone = vm.icFrontPreview != null && vm.icBackPreview != null
+                val videoDone = vm.faceVideo != null
+                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HeaderStep("Details", detailsDone)
+                    HeaderLine(detailsDone)
+                    HeaderStep("IC photos", photosDone)
+                    HeaderLine(photosDone)
+                    HeaderStep("Face video", videoDone)
                 }
             }
 
@@ -274,7 +272,6 @@ fun VerifyIdentityScreen(vm: VerifyIdentityViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
-        StatusBarScrim(scroll)
     }
 }
 
@@ -345,7 +342,7 @@ private fun VerificationForm(
 /** White card with a numbered (or ticked) circle, a title and a hint, then the step's fields. */
 @Composable
 private fun StepCard(number: Int, title: String, hint: String, done: Boolean, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StepBadge(number, done)
@@ -358,23 +355,30 @@ private fun StepCard(number: Int, title: String, hint: String, done: Boolean, co
     }
 }
 
+/** One step of the progress row: a blue circle with a tick when done, grey outline when not. */
 @Composable
 private fun RowScope.HeaderStep(label: String, done: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(28.dp).background(if (done) Color.White else Color.White.copy(alpha = 0.2f), CircleShape),
+            Modifier.size(28.dp)
+                .background(if (done) statusColor("COMPLETED") else Color.Transparent, CircleShape)
+                .border(1.5.dp, if (done) statusColor("COMPLETED") else MaterialTheme.colorScheme.outline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) Icon(Icons.Filled.Check, "Done", tint = Success, modifier = Modifier.size(18.dp))
+            if (done) Icon(Icons.Filled.Check, "Done", tint = Color.White, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.height(4.dp))
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelSmall)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
     }
 }
 
+/** The line between two progress steps. */
 @Composable
 private fun RowScope.HeaderLine(done: Boolean) {
-    Box(Modifier.weight(1f).padding(bottom = 18.dp).height(2.dp).background(Color.White.copy(alpha = if (done) 0.9f else 0.3f)))
+    Box(
+        Modifier.weight(1f).padding(bottom = 18.dp).height(2.dp)
+            .background(if (done) statusColor("COMPLETED") else MaterialTheme.colorScheme.outlineVariant),
+    )
 }
 
 @Composable
@@ -411,9 +415,9 @@ private fun PhotoSlot(label: String, preview: Bitmap?, error: String?, onTake: (
 /** Big centred result for verified / under review. */
 @Composable
 private fun StatusCard(icon: ImageVector, color: Color, title: String, text: String) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBubble(icon, color, size = 80)
+            Icon(icon, null, tint = color, modifier = Modifier.size(32.dp))
             Text(title, style = MaterialTheme.typography.titleLarge, color = color)
             Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -422,9 +426,9 @@ private fun StatusCard(icon: ImageVector, color: Color, title: String, text: Str
 
 @Composable
 private fun InfoCard(icon: ImageVector, color: Color, title: String, text: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f)), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp)) {
-            IconBubble(icon, color)
+            Icon(icon, null, tint = color, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = color)
