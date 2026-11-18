@@ -191,6 +191,8 @@ private fun StepTracker(steps: List<ProgressStep>, moneyHeld: Boolean) {
                 Text(
                     step.label,
                     style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    softWrap = false,
                     textAlign = TextAlign.Center,
                     fontWeight = if (step.state == StepState.CURRENT || step.state == StepState.PROBLEM) FontWeight.Bold else FontWeight.Normal,
                     color = when (step.state) {

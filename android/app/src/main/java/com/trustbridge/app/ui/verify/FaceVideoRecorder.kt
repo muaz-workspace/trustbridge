@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -217,7 +218,7 @@ fun FaceVideoRecorder(
                 },
                 color = Color.White,
                 modifier = Modifier
-                    .background(if (faceOk) Success else Danger, CircleShape)
+                    .background(if (faceOk) Success else Danger, RoundedCornerShape(6.dp))
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             )
             if (phase == Phase.RECORDING) {
@@ -254,10 +255,10 @@ fun FaceVideoRecorder(
                         color = Color.White, textAlign = TextAlign.Center,
                     )
                     challenges.forEachIndexed { i, c -> Text("${i + 1}. ${c.instruction}", color = Color.White) }
-                    Button(onClick = { cameraError = null; elapsedMs = 0; phase = Phase.COUNTDOWN }, modifier = Modifier.fillMaxWidth()) {
+                    Button(shape = MaterialTheme.shapes.small, onClick = { cameraError = null; elapsedMs = 0; phase = Phase.COUNTDOWN }, modifier = Modifier.fillMaxWidth()) {
                         Text("Start recording")
                     }
-                    TextButton(onClick = onCancel) { Text("Cancel", color = Color.White) }
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = onCancel) { Text("Cancel", color = Color.White) }
                 }
 
                 Phase.COUNTDOWN -> Text("$countdown", color = Color.White, style = MaterialTheme.typography.displayLarge)
@@ -278,7 +279,7 @@ fun FaceVideoRecorder(
                     val r = result
                     if (r != null && r.passed) {
                         Text("Looks good!", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                        Button(onClick = { onVideoReady(videoFile!!, challenges) }, modifier = Modifier.fillMaxWidth()) {
+                        Button(shape = MaterialTheme.shapes.small, onClick = { onVideoReady(videoFile!!, challenges) }, modifier = Modifier.fillMaxWidth()) {
                             Text("Use this video")
                         }
                     } else {
@@ -287,12 +288,12 @@ fun FaceVideoRecorder(
                         // The emulator's fake camera has no real face, so a test build may continue anyway.
                         // The admin still watches every video; a release build never shows this button.
                         if (BuildConfig.DEBUG && videoFile != null) {
-                            OutlinedButton(onClick = { onVideoReady(videoFile!!, challenges) }, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { onVideoReady(videoFile!!, challenges) }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Use anyway (test build only)", color = Color.White)
                             }
                         }
                     }
-                    TextButton(onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         videoFile?.delete(); videoFile = null; result = null
                         challenges = LivenessChecker.randomChallenges() // new random challenges each try
                         phase = Phase.READY

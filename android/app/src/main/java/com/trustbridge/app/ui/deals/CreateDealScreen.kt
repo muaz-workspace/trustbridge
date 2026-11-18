@@ -161,7 +161,7 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
                     Column(Modifier.padding(12.dp)) {
                         Text("Add your bank account first", color = warningColor(), style = MaterialTheme.typography.titleSmall)
                         Text("Sellers need a bank account so TrustBridge can pay them.", style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = onSetUpPayout) { Text("Set up payout") }
                     }
                 }
             }

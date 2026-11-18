@@ -65,10 +65,10 @@ fun ForgotPasswordScreen(vm: ForgotPasswordViewModel, onBack: () -> Unit, onPass
             )
             Spacer(Modifier.height(16.dp))
             PrimaryButton("Change password", vm.form.loading, onClick = { vm.reset(onPasswordChanged) })
-            TextButton(onClick = vm::sendCode, enabled = vm.resendIn == 0 && !vm.form.loading, modifier = Modifier.fillMaxWidth()) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = vm::sendCode, enabled = vm.resendIn == 0 && !vm.form.loading, modifier = Modifier.fillMaxWidth()) {
                 Text(if (vm.resendIn > 0) "Send a new code in ${vm.resendIn}s" else "Didn't get it? Send a new code")
             }
-            TextButton(onClick = vm::changeEmail, modifier = Modifier.fillMaxWidth()) { Text("Use a different email") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = vm::changeEmail, modifier = Modifier.fillMaxWidth()) { Text("Use a different email") }
         }
     }
 }

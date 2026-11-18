@@ -77,7 +77,7 @@ fun DealCreatedScreen(vm: DealCreatedViewModel, onDone: () -> Unit) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ErrorText(vm.error)
                     if (vm.error == null) CircularProgressIndicator()
-                    TextButton(onClick = onDone) { Text("Back to home") }
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = onDone) { Text("Back to home") }
                 }
                 return@Column
             }
@@ -115,7 +115,7 @@ fun DealCreatedScreen(vm: DealCreatedViewModel, onDone: () -> Unit) {
                         StatusChip(deal.status)
                     }
                 }
-                TextButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Back to home") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Back to home") }
             }
         }
     }

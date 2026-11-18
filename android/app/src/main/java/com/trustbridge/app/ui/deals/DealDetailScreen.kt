@@ -216,7 +216,7 @@ fun DealDetailScreen(
                         Text("Invite the ${deal.openRole}", style = MaterialTheme.typography.titleMedium)
                         if (showQr) deal.shareUrl?.let { com.trustbridge.app.ui.components.QrCode(it, sizeDp = 180) }
                         ShareDealButtons(deal)
-                        if (deal.shareUrl != null) TextButton(onClick = { showQr = !showQr }) { Text(if (showQr) "Hide QR code" else "Show QR code") }
+                        if (deal.shareUrl != null) TextButton(shape = MaterialTheme.shapes.small, onClick = { showQr = !showQr }) { Text(if (showQr) "Hide QR code" else "Show QR code") }
                     }
                 }
             }
@@ -242,7 +242,7 @@ fun DealDetailScreen(
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = shareArea.start, enabled = !shareArea.busy) { Text(if (shareArea.busy) "Detecting…" else "Detect") }
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = shareArea.start, enabled = !shareArea.busy) { Text(if (shareArea.busy) "Detecting…" else "Detect") }
                         }
                     }
                 }
@@ -298,6 +298,7 @@ fun DealDetailScreen(
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 var downloading by remember { mutableStateOf(false) }
                 OutlinedButton(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         downloading = true
                         scope.launch {
@@ -329,6 +330,7 @@ fun DealDetailScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     OutlinedButton(
+                        shape = MaterialTheme.shapes.small,
                         onClick = {
                             downloading = true
                             scope.launch {
@@ -395,12 +397,12 @@ fun DealDetailScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     confirmDialog = false
                     guard("Release payment", "${vm.deal?.let { formatPrice(it.price) } ?: "The money"} goes to the seller") { vm.confirm() }
                 }) { Text("Yes, release payment") }
             },
-            dismissButton = { TextButton(onClick = { confirmDialog = false }) { Text("Not yet") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirmDialog = false }) { Text("Not yet") } },
         )
     }
 
@@ -451,7 +453,7 @@ private fun ActionPanel(
                     filledUsed = true
                     PrimaryButton(text, vm.busy, onClick = onClick)
                 } else {
-                    OutlinedButton(onClick = onClick, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text(text) }
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onClick, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text(text) }
                 }
             }
             if ("pay" in actions) {
@@ -460,7 +462,7 @@ private fun ActionPanel(
             if ("ship" in actions) MainAction("Mark as shipped", onShip)
             if ("confirm" in actions) MainAction("Item received and OK", onConfirm)
             if ("dispute" in actions) {
-                OutlinedButton(onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = statusColor("DISPUTED")) }
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = statusColor("DISPUTED")) }
                 deal.inspectionEndsAt?.let {
                     Text("You can report a problem until ${formatDateTime(it)}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -468,7 +470,7 @@ private fun ActionPanel(
             if ("respond" in actions) MainAction("Respond to dispute", onRespond)
             if ("review" in actions) MainAction("Rate the ${if (seller) "buyer" else "seller"}", onReview)
             if ("cancel" in actions) {
-                OutlinedButton(onClick = onCancel, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onCancel, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (deal.status == "FUNDS_HELD") "Cancel and refund the buyer" else "Cancel deal", color = statusColor("DISPUTED"))
                 }
             }
@@ -485,15 +487,17 @@ private fun TrackingRow(courier: String, number: String, url: String?) {
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$courier · tracking ")
+        Text("$courier · tracking ", maxLines = 1)
         Text(
             number,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
             textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-            modifier = if (url != null) Modifier.clickable { openInBrowserTab(context, url) } else Modifier,
+            modifier = (if (url != null) Modifier.clickable { openInBrowserTab(context, url) } else Modifier).weight(1f, fill = false),
         )
-        IconButton(onClick = {
+        IconButton(modifier = Modifier.size(40.dp), onClick = {
             scope.launch {
                 clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("Tracking number", number)))
             }
@@ -527,8 +531,8 @@ private fun RateDialog(otherRole: String, onDismiss: () -> Unit, onSubmit: (Int,
                 OutlinedTextField(comment, { if (it.length <= 500) comment = it }, label = { Text("Comment (optional)") }, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(onClick = { onSubmit(rating, comment) }, enabled = rating > 0) { Text("Submit") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Later") } },
+        confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { onSubmit(rating, comment) }, enabled = rating > 0) { Text("Submit") } },
+        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Later") } },
     )
 }
 
@@ -545,8 +549,8 @@ private fun CancelDialog(deal: DealDto?, onDismiss: () -> Unit, onConfirm: (Stri
                 OutlinedTextField(reason, { reason = it }, label = { Text("Reason (optional)") }, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(reason) }) { Text(if (refund) "Cancel and refund" else "Cancel deal", color = Danger) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep deal") } },
+        confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { onConfirm(reason) }) { Text(if (refund) "Cancel and refund" else "Cancel deal", color = Danger) } },
+        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Keep deal") } },
     )
 }
 

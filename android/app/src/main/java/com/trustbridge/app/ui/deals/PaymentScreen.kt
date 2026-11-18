@@ -120,7 +120,7 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
                 ) {
                     ErrorText(vm.error)
                     PrimaryButton("Try again", vm.busy, onClick = { vm.reopen { openInBrowserTab(context, it) } })
-                    TextButton(onClick = onViewDeal) { Text("Back to deal") }
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = onViewDeal) { Text("Back to deal") }
                 }
 
             else -> // PAYMENT_PENDING or still loading
@@ -137,8 +137,8 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
                             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         ErrorText(vm.error)
-                        TextButton(onClick = { vm.reopen { openInBrowserTab(context, it) } }, enabled = !vm.busy) { Text("Open payment page again") }
-                        TextButton(onClick = onViewDeal) { Text("Back to deal") }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.reopen { openInBrowserTab(context, it) } }, enabled = !vm.busy) { Text("Open payment page again") }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = onViewDeal) { Text("Back to deal") }
                     }
                 }
         }

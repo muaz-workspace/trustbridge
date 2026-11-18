@@ -66,7 +66,7 @@ fun LocalNetworkGate(content: @Composable () -> Unit) {
                     "(${Uri.parse(BuildConfig.API_BASE_URL).host}). Android needs your permission for that.",
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = { launcher.launch(LOCAL_NETWORK_PERMISSION) }) { Text("Allow") }
+            Button(shape = MaterialTheme.shapes.small, onClick = { launcher.launch(LOCAL_NETWORK_PERMISSION) }) { Text("Allow") }
         }
     }
 }

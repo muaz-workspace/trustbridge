@@ -337,7 +337,7 @@ fun ProfileScreen(
                 }
 
                 // ---- Log out: a text button in the danger colour ----
-                TextButton(onClick = { vm.logout(onLoggedOut) }, modifier = Modifier.fillMaxWidth()) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.logout(onLoggedOut) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.AutoMirrored.Filled.Logout, null, tint = dangerColor())
                     Spacer(Modifier.width(8.dp))
                     Text("Log out", color = dangerColor(), style = MaterialTheme.typography.titleSmall)
@@ -362,21 +362,21 @@ fun ProfileScreen(
             text = { Text("Other people see this photo on your deals.") },
             confirmButton = {
                 Column {
-                    TextButton(onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         photoMenu = false
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera()
                         else askCamera.launch(Manifest.permission.CAMERA)
                     }) { Text("Take photo") }
-                    TextButton(onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         photoMenu = false
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }) { Text("Choose from gallery") }
                     if (vm.user?.avatarUrl != null) {
-                        TextButton(onClick = { photoMenu = false; vm.removePhoto() }) { Text("Remove photo", color = dangerColor()) }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { photoMenu = false; vm.removePhoto() }) { Text("Remove photo", color = dangerColor()) }
                     }
                 }
             },
-            dismissButton = { TextButton(onClick = { photoMenu = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { photoMenu = false }) { Text("Cancel") } },
         )
     }
 
@@ -399,8 +399,8 @@ fun ProfileScreen(
                     FormField(vm.editPhone, { vm.editPhone = it }, "Phone (e.g. 0123456789)", vm.editErrors["phone"], keyboardType = KeyboardType.Phone)
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.saveDetails() }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { vm.editing = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.saveDetails() }) { Text("Save") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.editing = false }) { Text("Cancel") } },
         )
     }
 }

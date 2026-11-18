@@ -9,6 +9,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,14 +89,14 @@ fun rememberMoneyGuard(): GuardedAction {
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     noLockAction = null
                     val settings = if (Build.VERSION.SDK_INT >= 30) Settings.ACTION_BIOMETRIC_ENROLL else Settings.ACTION_SECURITY_SETTINGS
                     runCatching { activity?.startActivity(Intent(settings)) }
                         .onFailure { activity?.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
                 }) { Text("Open Settings") }
             },
-            dismissButton = { TextButton(onClick = { noLockAction = null; pending() }) { Text("Continue anyway") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { noLockAction = null; pending() }) { Text("Continue anyway") } },
         )
     }
 

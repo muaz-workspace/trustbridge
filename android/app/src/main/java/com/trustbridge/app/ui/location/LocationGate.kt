@@ -145,8 +145,9 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
             CircularProgressIndicator()
         } else {
             Text(error!!, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-            Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+            Button(shape = MaterialTheme.shapes.small, onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
             OutlinedButton(
+                shape = MaterialTheme.shapes.small,
                 onClick = {
                     // No permission -> this app's settings page. Location off -> the phone's location settings.
                     val intent = if (permissionMissing) {
@@ -158,7 +159,7 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Open Settings") }
-            TextButton(onClick = onLogout) { Text("Log out") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onLogout) { Text("Log out") }
         }
     }
 }

@@ -84,6 +84,9 @@ import com.trustbridge.app.ui.deals.rememberNow
 import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
 import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.dangerColor
+import com.trustbridge.app.ui.theme.warningColor
+import androidx.compose.material.icons.outlined.Info
 import com.trustbridge.app.ui.theme.tealText
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -179,7 +182,7 @@ fun HomeScreen(
                         if (vm.loading) CircularProgressIndicator()
                         else {
                             ErrorText(vm.error)
-                            TextButton(onClick = { vm.refresh(onLoggedOut) }) { Text("Try again") }
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.refresh(onLoggedOut) }) { Text("Try again") }
                         }
                     }
                     return@Column
@@ -344,16 +347,16 @@ private fun EmptyDeals(canTrade: Boolean) {
 @Composable
 private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
     val banner = when {
-        user.isSuspended -> Banner(Icons.Filled.Block, Danger, "Account suspended",
+        user.isSuspended -> Banner(Icons.Filled.Block, dangerColor(), "Account suspended",
             "You can view your deals, but you cannot create, join or pay. Contact TrustBridge support.")
-        user.verificationStatus == "verified" && user.accountStatus == "flagged" -> Banner(Icons.Filled.WarningAmber, Warning, "Account flagged",
+        user.verificationStatus == "verified" && user.accountStatus == "flagged" -> Banner(Icons.Filled.WarningAmber, warningColor(), "Account flagged",
             "Your account is flagged by an admin. Others see a warning on your deals.")
         user.verificationStatus == "verified" -> return
-        user.verificationStatus == "pending" -> Banner(Icons.Filled.HourglassTop, Warning, "Verification under review",
+        user.verificationStatus == "pending" -> Banner(Icons.Filled.HourglassTop, warningColor(), "Verification under review",
             "An admin is checking your IC and face video. This usually takes a short while.")
-        user.verificationStatus == "rejected" -> Banner(Icons.Filled.WarningAmber, Danger, "Verification rejected",
+        user.verificationStatus == "rejected" -> Banner(Icons.Filled.WarningAmber, dangerColor(), "Verification rejected",
             "Please check the reason and submit again.")
-        else -> Banner(Icons.Filled.Verified, Success, "Verify your identity",
+        else -> Banner(Icons.Outlined.Info, warningColor(), "Verify your identity",
             "Verify your IC and a short face video to start creating and joining deals. It takes about 2 minutes.")
     }
 
@@ -376,7 +379,7 @@ private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
                     else -> null
                 }
                 if (action != null && !user.isSuspended) {
-                    TextButton(onClick = onVerifyClick, contentPadding = PaddingValues(0.dp)) { Text(action) }
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = onVerifyClick, contentPadding = PaddingValues(0.dp)) { Text(action) }
                 }
             }
         }

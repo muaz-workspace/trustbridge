@@ -315,9 +315,9 @@ private fun VerificationForm(
                     Text("You did: " + vm.challenges.joinToString(", ") { it.instruction.lowercase() }, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            OutlinedButton(onClick = onRecordVideo, modifier = Modifier.fillMaxWidth()) { Text("Record again") }
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onRecordVideo, modifier = Modifier.fillMaxWidth()) { Text("Record again") }
         } else {
-            OutlinedButton(onClick = onRecordVideo, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onRecordVideo, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Filled.Videocam, null)
                 Spacer(Modifier.width(8.dp))
                 Text("Record face video")

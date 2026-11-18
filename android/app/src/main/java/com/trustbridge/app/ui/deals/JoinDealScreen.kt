@@ -188,7 +188,7 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
                             Text("Add your bank account first to join as the seller.", color = warningColor())
-                            TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = onSetUpPayout) { Text("Set up payout") }
                         }
                     }
                 }
@@ -196,7 +196,7 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
                 ErrorText(vm.error)
                 val canJoin = !deal.isCreator && deal.myRole == null && deal.openRole != null && (deal.openRole != "seller" || vm.payoutReady)
                 PrimaryButton("Accept and join", vm.loading, onClick = { confirming = true }, enabled = canJoin)
-                TextButton(onClick = { vm.preview = null; vm.error = null }, modifier = Modifier.fillMaxWidth()) { Text("Enter a different code") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.preview = null; vm.error = null }, modifier = Modifier.fillMaxWidth()) { Text("Enter a different code") }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
             }
         }
@@ -208,8 +208,8 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
             onDismissRequest = { confirming = false },
             title = { Text("Join this deal?") },
             text = { Text("You agree to the terms above: ${deal.title} for ${formatPrice(deal.price)}, as the ${deal.openRole}.") },
-            confirmButton = { TextButton(onClick = { confirming = false; vm.accept(onJoined) }) { Text("Accept") } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirming = false; vm.accept(onJoined) }) { Text("Accept") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { confirming = false }) { Text("Cancel") } },
         )
     }
 }

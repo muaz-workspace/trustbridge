@@ -167,13 +167,13 @@ fun rememberShareArea(onPosition: (latitude: Double, longitude: Double) -> Unit)
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     explain = false
                     if (AreaLocator.hasFine(context)) locate()
                     else askPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }) { Text("Detect") }
             },
-            dismissButton = { TextButton(onClick = { explain = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { explain = false }) { Text("Cancel") } },
         )
     }
 
@@ -182,7 +182,7 @@ fun rememberShareArea(onPosition: (latitude: Double, longitude: Double) -> Unit)
             onDismissRequest = { error = null },
             title = { Text("Could not detect your location") },
             text = { Text(msg) },
-            confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { error = null }) { Text("OK") } },
         )
     }
 

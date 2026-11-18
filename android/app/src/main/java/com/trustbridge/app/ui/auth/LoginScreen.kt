@@ -29,8 +29,8 @@ fun LoginScreen(vm: LoginViewModel, onLoggedIn: () -> Unit, onRegisterClick: () 
             vm.password, { vm.password = it }, "Password", vm.form.fieldErrors["password"],
             isPassword = true, imeAction = ImeAction.Done, onDone = { vm.login(onLoggedIn) },
         )
-        TextButton(onClick = onForgotClick, modifier = Modifier.align(Alignment.End)) { Text("Forgot password?") }
+        TextButton(shape = MaterialTheme.shapes.small, onClick = onForgotClick, modifier = Modifier.align(Alignment.End)) { Text("Forgot password?") }
         PrimaryButton("Log in", vm.form.loading, onClick = { vm.login(onLoggedIn) })
-        TextButton(onClick = onRegisterClick, modifier = Modifier.fillMaxWidth()) { Text("No account yet? Register") }
+        TextButton(shape = MaterialTheme.shapes.small, onClick = onRegisterClick, modifier = Modifier.fillMaxWidth()) { Text("No account yet? Register") }
     }
 }

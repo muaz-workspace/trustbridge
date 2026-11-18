@@ -57,7 +57,7 @@ fun categoryLabel(code: String) = CATEGORIES.firstOrNull { it.first == code }?.s
 fun conditionLabel(code: String) = CONDITIONS.firstOrNull { it.first == code }?.second ?: code
 
 /** "4500.00" -> "RM4,500.00" */
-fun formatPrice(price: String): String = "RM" + moneyNumber(price)
+fun formatPrice(price: String): String = "RM " + moneyNumber(price)
 
 /** "2026-11-17T13:32:55.000000Z" -> "17 Nov 2026, 9:32 PM" in the phone's time zone. */
 fun formatDateTime(iso: String?): String {
@@ -142,16 +142,14 @@ fun DealCard(deal: DealDto, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(deal.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusChip(deal.status)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "${when (deal.myRole) { "buyer" -> "Buying"; "seller" -> "Selling"; else -> "Viewing" }} · ${deal.code}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                "${when (deal.myRole) { "buyer" -> "Buying"; "seller" -> "Selling"; else -> "Viewing" }} · ${deal.code}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            StatusChip(deal.status)
         }
         Spacer(Modifier.width(8.dp))
         MoneyText(deal.price, style = MaterialTheme.typography.titleSmall)
@@ -165,6 +163,7 @@ fun RatingBadge(rating: com.trustbridge.app.data.api.RatingDto) {
     Text(
         if (average == null) "New" else "★ %.1f (%d)".format(average, rating.count),
         style = MaterialTheme.typography.labelMedium,
+        maxLines = 1,
         color = if (average == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.SemiBold,
     )
@@ -180,17 +179,20 @@ fun PartyLine(label: String, party: PartyDto, onClick: ((Long) -> Unit)? = null)
         ) {
             com.trustbridge.app.ui.components.Avatar(party.name, party.avatarUrl, size = 32)
             Spacer(Modifier.width(8.dp))
-            Text("$label: ", style = MaterialTheme.typography.bodyMedium)
-            Text(party.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            if (party.isVerified) {
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.Filled.Verified, null, tint = tealText(), modifier = Modifier.size(18.dp))
-                Text(" Verified", color = tealText(), style = MaterialTheme.typography.labelMedium)
+            // Name and rating take the remaining width; the rating sits on its own line so it never wraps
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("$label: ", style = MaterialTheme.typography.bodyMedium)
+                    Text(party.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (party.isVerified) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Filled.Verified, null, tint = tealText(), modifier = Modifier.size(18.dp))
+                        Text(" Verified", color = tealText(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    }
+                }
+                RatingBadge(party.rating)
             }
-            Spacer(Modifier.width(8.dp))
-            RatingBadge(party.rating)
             if (onClick != null) {
-                Spacer(Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "View profile")
             }
         }
