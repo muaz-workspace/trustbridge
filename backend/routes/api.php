@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\ReportPackController;
 use App\Http\Controllers\Api\DealController;
 use App\Http\Controllers\Api\DealFileController;
 use App\Http\Controllers\Api\DeviceController;
+use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\DisputeController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\ProfileController;
@@ -71,6 +72,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Push notifications: the app registers this phone's Firebase token (and removes it on logout)
     Route::post('/devices', [DeviceController::class, 'store']);
     Route::delete('/devices', [DeviceController::class, 'destroy']);
+
+    // Notification inbox (every push is saved here)
+    Route::get('/notifications', [InboxController::class, 'index']);
+    Route::post('/notifications/read', [InboxController::class, 'markAllRead']);
 
     // Identity verification - for users who are NOT verified yet
     Route::get('/verification', [VerificationController::class, 'show']);

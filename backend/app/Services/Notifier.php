@@ -10,7 +10,7 @@ use Throwable;
 /**
  * Saves a message in the user's inbox, then sends it as a push notification to every phone of the user.
  * A failed notification must never break the action that caused it (payment, shipping, ...),
- * so all errors are caught and logged here.
+ * so errors in the inbox save and in every push are caught and logged here.
  */
 class Notifier
 {
@@ -24,12 +24,16 @@ class Notifier
         }
 
         // Save to the inbox first, so a failing push can never lose the message.
-        $user->inboxMessages()->create([
-            'title' => $title,
-            'body' => $body,
-            'deal_id' => $data['deal_id'] ?? null,
-            'screen' => $data['screen'] ?? null,
-        ]);
+        try {
+            $user->inboxMessages()->create([
+                'title' => $title,
+                'body' => $body,
+                'deal_id' => $data['deal_id'] ?? null,
+                'screen' => $data['screen'] ?? null,
+            ]);
+        } catch (Throwable $e) {
+            Log::warning("Inbox save for user {$user->id} failed: {$e->getMessage()}");
+        }
 
         foreach ($user->deviceTokens()->get() as $device) {
             try {

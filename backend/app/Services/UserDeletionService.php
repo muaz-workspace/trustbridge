@@ -145,6 +145,7 @@ class UserDeletionService
             $user->verifications()->delete();
             $user->tokens()->delete();        // logged out everywhere
             $user->deviceTokens()->delete();  // no more push notifications
+            $user->inboxMessages()->delete(); // old messages can mention deals and names
             $user->forceFill([
                 'name' => "Deleted user #{$user->id}",
                 'email' => "deleted-{$user->id}@deleted.trustbridge.invalid", // frees the email; login impossible

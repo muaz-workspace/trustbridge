@@ -98,6 +98,7 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 - **moderation_actions**: id, user_id, admin_id, action (flag/unflag/suspend/unsuspend), reason,
   dispute_id (nullable), created_at
 - **device_tokens**: id, user_id, token (unique, Firebase), platform, timestamps
+- **inbox_messages**: id, user_id (cascade delete), title, body, deal_id (nullable, no FK), screen (nullable), read_at (nullable), timestamps; written by `Notifier` before the push is sent, wiped when a user is anonymised
 - **user_reports**: id, reporter_id, reported_user_id, deal_id, reason, description, status (open/resolved),
   outcome (no_action/flagged/suspended), admin_note, resolved_by, resolved_at; **user_report_photos**: report_id, path
 - deals also has ship_reminder_sent_at / inspection_reminder_sent_at (24-hour reminder sent once)
@@ -127,7 +128,8 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | POST | /disputes/{id}/respond | Seller |
 | POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
 | POST, DELETE | /devices (Firebase token for push notifications) | User |
-| GET | /me/summary (counts + money held / waiting / paid out) | User |
+| GET, POST | /notifications (latest 50 + unread_count) · /notifications/read (mark all read) | User |
+| GET | /me/summary (counts + money held / waiting / paid out + unread_notifications) | User |
 | PUT | /me (phone; name only while NOT verified) · /me/password (logs out other devices) | User |
 | POST, DELETE | /me/avatar (profile photo, served by signed link) | User |
 | PUT, DELETE | /me/location (`latitude`, `longitude` from GPS -> server saves only "Kajang, Selangor"; coordinates not stored) | User |
