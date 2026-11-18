@@ -518,7 +518,7 @@ private fun RateDialog(otherRole: String, onDismiss: () -> Unit, onSubmit: (Int,
                             Icon(
                                 if (n <= rating) Icons.Filled.Star else Icons.Filled.StarBorder,
                                 contentDescription = "$n star${if (n > 1) "s" else ""}",
-                                tint = Warning, modifier = Modifier.size(36.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp),
                             )
                         }
                     }
