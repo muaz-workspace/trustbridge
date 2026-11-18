@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -19,24 +22,23 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.trustbridge.app.ui.components.BrandLogo
-import com.trustbridge.app.ui.components.GradientHeader
-import com.trustbridge.app.ui.components.Pill
-import com.trustbridge.app.ui.components.StatusBarScrim
+import com.trustbridge.app.ui.components.BrandMark
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.theme.Navy
 
 /**
- * Shared look for Login and Register: gradient header (logo, title, why TrustBridge is safe)
- * with the form on a white card that overlaps it.
+ * Shared flat look for Login, Register and Forgot password: brand mark and name at the top,
+ * then the screen title, then the form inside an outlined card on the page background.
+ * The status bar icons follow the system theme (enableEdgeToEdge in MainActivity), so nothing is set here.
  */
 @Composable
 fun AuthLayout(
@@ -47,37 +49,54 @@ fun AuthLayout(
     form: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).imePadding()) {
-        GradientHeader(bottomPadding = 64) {
-            if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
-                }
-            } else {
-                Spacer(Modifier.height(32.dp))
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .statusBarsPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp),
+    ) {
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
             }
-            BrandLogo(56)
-            Spacer(Modifier.height(16.dp))
-            Text(title, color = Color.White, style = MaterialTheme.typography.headlineMedium)
-            Text(subtitle, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyLarge)
-            if (showTrustPoints) {
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill("Verified users", Icons.Filled.Verified)
-                    Pill("Money held", Icons.Filled.Lock)
-                    Pill("Refunds", Icons.Filled.Replay)
-                }
-            }
+        } else {
+            Spacer(Modifier.height(24.dp))
         }
-        Card(
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            modifier = Modifier.padding(horizontal = 16.dp).offset(y = (-40).dp).fillMaxWidth(),
-        ) {
+        // Brand mark + name; Navy on the light page, onSurface on the dark page
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(40)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "TrustBridge",
+                style = MaterialTheme.typography.titleLarge,
+                color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        if (showTrustPoints) {
+            Spacer(Modifier.height(16.dp))
+            TrustPoint(Icons.Filled.Verified, "Verified users")
+            TrustPoint(Icons.Filled.Lock, "Money held")
+            TrustPoint(Icons.Filled.Replay, "Refunds")
+        }
+        Spacer(Modifier.height(24.dp))
+        OutlinedCard(Modifier) {
             Column(Modifier.padding(20.dp), content = form)
         }
+        Spacer(Modifier.height(24.dp))
         Spacer(Modifier.navigationBarsPadding())
     }
-    StatusBarScrim(scroll)
+}
+
+/** One plain row: small muted icon and text. */
+@Composable
+private fun TrustPoint(icon: ImageVector, text: String) {
+    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }

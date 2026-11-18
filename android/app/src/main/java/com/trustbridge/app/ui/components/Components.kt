@@ -69,6 +69,7 @@ fun FormField(
                 }
             }
         } else null,
+        shape = MaterialTheme.shapes.small,
         modifier = modifier.fillMaxWidth(),
     )
 }
@@ -79,7 +80,8 @@ fun PrimaryButton(text: String, loading: Boolean, onClick: () -> Unit, modifier:
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().height(48.dp),
+        shape = MaterialTheme.shapes.small,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (loading) {
