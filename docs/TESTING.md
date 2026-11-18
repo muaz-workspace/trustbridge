@@ -1,6 +1,7 @@
-# TrustBridge – Backend Testing
+# TrustBridge – Testing
 
-**311 automated tests, all passing** (PHPUnit 12, Laravel 13, run on 17 Nov 2026).
+**367 backend tests and 39 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 18 Nov 2026).
+Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
 
@@ -9,6 +10,9 @@ cd backend
 php artisan test                         # everything (about 4 seconds)
 php artisan test --filter=EndToEndTest   # one file
 php artisan test --testdox               # readable list of every test
+
+cd android
+./gradlew testDebugUnitTest              # Android unit tests (plain Kotlin logic, no phone needed)
 ```
 
 - Tests use their own MySQL database, `trustbridge_test` (see `phpunit.xml`), so they never touch
@@ -25,15 +29,15 @@ php artisan test --testdox               # readable list of every test
 | --- | ---: | --- |
 | `DealStateMachineTest` | 84 | Every allowed move (12) works and is logged; every other from→to pair (69) is refused and changes nothing; final states; rollback |
 | `DealApiTest` | 27 | Create, preview by code, accept, cancel, list, show, signed photo links |
-| `ModerationTest` | 22 | Flag / unflag / suspend / unsuspend rules, effect in the app, Users page, moderation from a dispute, dashboard counts |
+| `ModerationTest` | 23 | Flag / unflag / suspend / unsuspend rules, effect in the app, Users page, moderation from a dispute, dashboard counts |
 | `PaymentTest` | 17 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout |
 | `ShipAndDisputeTest` | 13 | Ship, raise dispute (inspection period), seller response, signed evidence links |
-| `AdminDisputeAndTransactionTest` | 13 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files |
+| `AdminDisputeAndTransactionTest` | 14 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files |
 | `StripeWebhookTest` | 11 | Signature, duplicates, wrong amount / session / unpaid, expiry, delayed payment success/failure |
 | `CoreRulesTest` | 10 | Gaps found in Step 8 (see below) |
 | `AuthTest` | 10 | Register, login, logout, `/me`, cannot self-promote to admin |
 | `VerificationApiTest` | 9 | IC + face video upload, one pending at a time, resubmit after rejection |
-| `VerificationReviewTest` | 9 | Admin approve / reject, Filament page, private IC files |
+| `VerificationReviewTest` | 10 | Admin approve / reject, Filament page, private IC files |
 | `MiddlewareTest` | 6 | `identity.verified` and `not.suspended` |
 | `EndToEndTest` | 6 | Whole deals from start to finish (see below) |
 | `PushNotificationTest` | 15 | Who is notified for each event, device registration, nothing sent on rollback, uninstalled phones, push failure never breaks an action |
@@ -44,6 +48,15 @@ php artisan test --testdox               # readable list of every test
 | `DashboardChartsTest` | 3 | Deals-per-week and deal-outcome charts: numbers and rendering |
 | `FcmPushSenderTest` | 4 | Firebase HTTP v1 message format (faked), invalid / temporary errors, log-only fallback |
 | `DeadlineTest` | 13 | Auto-release after the inspection period, auto-refund when not shipped in time, retries, schedule |
+| `LocationAreaTest` | 9 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion |
+| `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (super admin only, required details, every export logged) |
+| `PasswordResetTest` | 8 | 6-digit code: full flow, same answer for unknown emails, 5 wrong codes, 15-minute expiry, one code per minute, rate limit, email content |
+| `IcProtectionTest` | 7 | IC number encrypted at rest, hash search, masked in lists, IC access log (once per 5 minutes, survives deletion), same-IC warning |
+| `UserDeletionTest` | 6 | Removed vs anonymised, blocked while money is held or a payout is pending, super admin only |
+| `ShareLinkTest` | 5 | `share_url`, `/join/{code}` page shows no deal details, bad codes, `assetlinks.json` |
+| `AdminUserDetailsTest` | 5 | What super / reviewer / finance see on a user's page (IC vs bank details), IC search |
+| `AdminMoneyTabsTest` | 3 | Transactions tabs by where the money is, "Waiting for" and "Deadline" columns |
+| `AdminDesignTest` | 2 | Gradient header on every admin page, colour per staff role |
 
 ## State transitions → tests
 
@@ -81,6 +94,17 @@ not only through the state machine.
 | 7 | Idempotency keys for money moves | `PaymentTest::test_buyer_starts_checkout`, `test_seller_cancels_after_payment_and_buyer_is_refunded`, `CoreRulesTest::test_rule7_retrying_a_failed_refund_uses_the_same_key`, `EndToEndTest::test_expired_checkout_then_pay_again_with_a_new_session` |
 | 8 | Never store card data | `CoreRulesTest::test_rule8_no_table_has_card_data_columns`, `test_rule8_deal_json_never_contains_stripe_or_bank_secrets` |
 
+**Added later: mandatory GPS location.** A user must have a location detected by GPS in the last 2 hours to create or
+join a deal; the coordinates are never stored.
+
+| Rule | Tests |
+| --- | --- |
+| No fresh location -> cannot create a deal | `LocationAreaTest::test_cannot_create_a_deal_without_a_gps_location`, `test_cannot_create_a_deal_with_an_old_location` |
+| No fresh location -> cannot join a deal (deal unchanged) | `LocationAreaTest::test_cannot_join_a_deal_without_a_fresh_location` |
+| Detecting again unlocks it | `LocationAreaTest::test_detecting_again_allows_creating_the_deal` |
+| Area comes from GPS only, never typed; coordinates not stored | `LocationAreaTest::test_user_sends_gps_and_only_the_area_text_is_saved`, `test_typed_area_and_bad_positions_are_rejected` |
+| Correct town / state, outside Malaysia refused | `LocationAreaTest::test_resolver_turns_gps_into_town_and_state` |
+
 ## Do the tests catch real mistakes? (mutation check)
 
 To check the tests are not just passing by accident, a core rule was deliberately broken in the code,
@@ -114,4 +138,21 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 - **Line coverage** is not measured: no coverage driver (pcov/Xdebug) is installed. Coverage is shown by
   the rule and transition tables above instead. To measure it: `pecl install pcov`, then
   `php artisan test --coverage`.
-- The **Android app** is not built yet; its tests come with it.
+- **Android:** the unit tests cover plain Kotlin logic only (no phone needed). Screens, camera, GPS and
+  fingerprint were checked by hand on the emulator (e.g. the location gate: permission prompt, "Approximate"
+  refused and upgraded to "Precise", GPS fix -> server saved "Kajang, Selangor").
+- **GPS can be faked** by a rooted phone or by calling the API with made-up coordinates. The app refuses
+  mock-location apps and the server keeps the detection time, but no app can fully prove a position.
+
+## Android unit tests
+
+| File | Tests | What it covers |
+| --- | ---: | --- |
+| `LivenessCheckerTest` | 10 | Face video challenges: honest user passes, a still photo fails, challenge in the wrong part or with closed eyes / no real nod fails, missing face or a second person fails, 3 different random challenges |
+| `DealProgressTest` | 7 | Step tracker on Deal Detail (paid, completed, dispute, refund, cancelled), countdown only while shipping / inspecting, remaining-time text |
+| `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |
+| `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
+| `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
+| `LocationGateTest` | 3 | When the mandatory location screen runs again (new session, after 60 minutes) |
+| `ActionItemsTest` | 2 | "Needs your action" on Home: only deals with something to do, most urgent first |
+| `ForgotPasswordTest` | 1 | The reset code must be exactly 6 digits |

@@ -218,6 +218,7 @@ The Android app talks to 19 JSON endpoints under `/api`; all except register, lo
 | POST | /api/deals/{id}/dispute | Raise dispute with evidence | Buyer |
 | POST | /api/disputes/{id}/respond | Seller response and evidence | Seller |
 | POST | /api/stripe/webhook | Receive Stripe events (signature checked) | Stripe |
+| PUT, DELETE | /api/me/location | Send the GPS position once; the server saves only "Town, State" (added later, see section 11) | User |
 
 Admin actions (approve, reject, refund, release) run inside the Filament web pages, so they need no public API.
 
@@ -234,6 +235,7 @@ The design keeps the proposal's three modules and escrow lifecycle but changes t
 | Payment provider | Razorpay Curlec first, Stripe as alternative | Stripe test mode first, provider adapter kept | Test mode is usable immediately; Curlec can be added behind the same adapter |
 | Lifecycle | 11 steps incl. reconciliation | 9 states, full refund or full release only | Smaller scope for a working demo |
 | Security | Full list in section 5.10 | Core only: token auth, verified-only actions, server-side state rules, webhook signature, no card data stored | Focus on a working flow |
+| Location (added later) | Not in the proposal | Mandatory GPS location, shown as "Town, State" only (section 11) | A typed location could say anything, so the other party could not trust it |
 
 **Open items**
 
@@ -243,3 +245,55 @@ The design keeps the proposal's three modules and escrow lifecycle but changes t
   inspection period ends with no dispute; if the seller never ships, the buyer is refunded automatically
   5 days after payment (scheduled job `deals:process-deadlines`, every 15 minutes)
 - [x] Decide the hosting for the demo backend: the laptop runs the backend and a Cloudflare Tunnel gives it the public HTTPS address https://trustbridge.motoride.site (Stripe webhooks go to a test-mode endpoint on that address)
+
+## 11. Location: mandatory GPS, town and state only
+
+Buyers and sellers of high-value items want to know roughly where the other person is (same town, or
+another state that needs a courier). The first version let users type their area, but typed text can say
+anything, so it could not be trusted. The location now comes from the phone's GPS and cannot be typed.
+
+**Flow**
+
+1. Every time the app opens (a new session), after logout, and when it returns after more than 60 minutes,
+   a full-screen location step covers the app (`LocationGate.kt`). It runs by itself; the user only has to
+   allow the permission the first time.
+2. The app needs **precise** location. With "approximate" only, Android never uses the GPS chip (only Wi-Fi /
+   mobile network guesses), so it would not really be GPS.
+3. The phone takes one fresh GPS position (`AreaLocator.kt`). Positions from fake-GPS ("mock location") apps
+   are refused.
+4. The coordinates are sent once: `PUT /api/me/location { latitude, longitude }`.
+5. The **server** turns them into an area (`AreaResolver.php`), using an offline Malaysian place list
+   (`resources/geo/malaysia-areas.json`: GeoNames towns with 10,000+ people and geoBoundaries state borders,
+   both CC BY 4.0):
+   - state = the state border (polygon) the point falls inside (ray casting);
+   - town = the nearest town in that state within 30 km; none that close -> state only (e.g. "Sarawak").
+   - Outside Malaysia (e.g. Singapore) -> refused (422).
+6. Only the text ("Kajang, Selangor") and the time are saved in `users.location_area` / `location_updated_at`.
+7. Both parties see it under each other's name on the deal, e.g. "Kajang, Selangor · GPS, detected today",
+   and on the trust profile and the admin Users page.
+
+**Rules**
+
+| Rule | Where it is enforced |
+| --- | --- |
+| Creating or joining a deal needs a location detected in the last 2 hours (`TRUSTBRIDGE_LOCATION_MAX_AGE_MINUTES`), else 403 `LOCATION_REQUIRED` | Server: `User::hasFreshLocation()`, `DealService::create` / `accept` |
+| Area comes only from GPS; the old free-text field is refused | Server: `ProfileController::updateLocation` |
+| At most 10 location updates per hour | Server: route rate limit |
+| No permission / GPS off / fake GPS -> cannot continue (Try again, Open Settings, Log out) | App: `LocationGate.kt`, `AreaLocator.kt` |
+
+**Privacy**
+
+- GPS coordinates are used only for the lookup and are never stored or logged. Only "Town, State" is kept,
+  which is about as precise as telling someone which town you live in.
+- The conversion runs on our own server with an offline file, so no outside service (e.g. Google) receives
+  the user's position.
+- Deleting an account removes the area.
+
+**Why on the server and not on the phone?** If the phone turned GPS into text, anyone could send any text
+straight to the API. With the server doing it, the area is always a real place from the list.
+
+**Limits (for the viva).** No app can fully prove a GPS position: a rooted phone, or someone calling the API
+with made-up coordinates, could still send a false position. TrustBridge raises the bar (no typing, mock
+apps refused, fresh position needed for each deal, rate limit) and shows when the location was detected,
+so the other party can judge it. Users outside Malaysia cannot pass the location step; TrustBridge is a
+Malaysia-only platform.
