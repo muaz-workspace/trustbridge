@@ -47,7 +47,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Surface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -210,8 +209,10 @@ fun StatusBarScrim(scroll: androidx.compose.foundation.ScrollState) {
 /** The app mark: a navy rounded square with a white shield and tick. */
 @Composable
 fun BrandMark(size: Int = 32) {
+    // Navy is almost invisible on the dark page colour, so dark mode uses a lighter navy-blue.
+    val tile = if (isSystemInDarkTheme()) Color(0xFF1E3A8A) else Navy
     Box(
-        Modifier.size(size.dp).background(Navy, RoundedCornerShape(8.dp)),
+        Modifier.size(size.dp).background(tile, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Color.White, modifier = Modifier.size((size * 0.6f).dp))
@@ -274,16 +275,20 @@ fun MoneyPath(stages: List<MoneyStage>, modifier: Modifier = Modifier) {
     val teal = tealLine()
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val hollowColor = MaterialTheme.colorScheme.outline
-    val doneColor = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy
+    val dark = isSystemInDarkTheme()
+    val doneColor = if (dark) MaterialTheme.colorScheme.onSurface else Navy
+    // Warning / Danger are too dim on the dark page, so dark mode uses brighter versions.
+    val actionColor = if (dark) Color(0xFFFBBF24) else Warning
+    val problemColor = if (dark) Color(0xFFF87171) else Danger
     Column(modifier) {
         stages.forEachIndexed { index, stage ->
             val first = index == 0
             val last = index == stages.lastIndex
             val dotColor = when (stage.kind) {
                 StageKind.HELD -> teal
-                StageKind.ACTION -> Warning
+                StageKind.ACTION -> actionColor
                 StageKind.DONE -> doneColor
-                StageKind.PROBLEM -> Danger
+                StageKind.PROBLEM -> problemColor
                 StageKind.TODO -> Color.Transparent
             }
             // The line below a HELD dot is teal; every other piece of line is the neutral outline colour.

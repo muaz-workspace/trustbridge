@@ -5,42 +5,42 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -51,10 +51,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,27 +69,24 @@ import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.data.api.SummaryDto
 import com.trustbridge.app.data.api.UserDto
 import com.trustbridge.app.ui.components.Avatar
-import com.trustbridge.app.ui.components.BrandLogo
+import com.trustbridge.app.ui.components.BrandMark
 import com.trustbridge.app.ui.components.ErrorText
-import com.trustbridge.app.ui.components.GradientHeader
-import com.trustbridge.app.ui.components.HeaderStat
-import com.trustbridge.app.ui.components.IconBubble
-import com.trustbridge.app.ui.components.Pill
+import com.trustbridge.app.ui.components.MoneyPath
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.PrimaryButton
 import com.trustbridge.app.ui.components.SectionTitle
-import com.trustbridge.app.ui.components.StatusBarScrim
+import com.trustbridge.app.ui.components.StatusTag
+import com.trustbridge.app.ui.components.homeMoneyStages
 import com.trustbridge.app.ui.deals.DealCard
 import com.trustbridge.app.ui.deals.DealThumbnail
-import com.trustbridge.app.ui.deals.formatPrice
 import com.trustbridge.app.ui.deals.formatRemaining
 import com.trustbridge.app.ui.deals.rememberNow
-import com.trustbridge.app.ui.theme.Blue
 import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Teal
 import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.tealText
 import kotlinx.coroutines.launch
 import java.time.Duration
-import java.time.LocalTime
 
 class HomeViewModel(
     private val auth: AuthRepository,
@@ -99,7 +94,7 @@ class HomeViewModel(
     private val profile: ProfileRepository,
 ) : ViewModel() {
     var user by mutableStateOf<UserDto?>(null)
-    var summary by mutableStateOf<SummaryDto?>(null) // money held / waiting / paid out (header numbers)
+    var summary by mutableStateOf<SummaryDto?>(null) // money held / waiting / paid out (Your money card)
     var myDeals by mutableStateOf<List<DealDto>>(emptyList())
     var tab by mutableStateOf(0) // 0 = all, 1 = buying, 2 = selling
     var actions by mutableStateOf<List<ActionItem>>(emptyList()) // "Needs your action" (ActionItems.kt)
@@ -137,7 +132,13 @@ class HomeViewModel(
     }
 }
 
-/** A3 Home: branded header (greeting + money summary), Create / Join, "Needs your action", and my deals. */
+/** Create is the one filled button only when nothing is waiting for the user (the action list has its own). */
+fun createIsPrimary(actionCount: Int): Boolean = actionCount == 0
+
+/**
+ * Home: top row (logo, profile photo), name + Verified tag, "Needs your action", "Your money" (money path),
+ * Create / Join, and my deals. Flat cards on the page background, no gradient.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -164,18 +165,16 @@ fun HomeScreen(
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    // No top bar: the gradient header is the top of the screen (it draws behind the status bar).
-    val scroll = rememberScrollState()
-    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { padding ->
+    Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
         PullToRefreshBox(
             isRefreshing = vm.pulling,
             onRefresh = { vm.refresh(onLoggedOut, pulled = true) },
             modifier = Modifier.padding(padding).fillMaxSize(),
         ) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding()) {
                 val user = vm.user
+                HomeTopRow(user, onProfileClick)
                 if (user == null) {
-                    GradientHeader { HeaderTop(null, onProfileClick) }
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (vm.loading) CircularProgressIndicator()
                         else {
@@ -186,40 +185,46 @@ fun HomeScreen(
                     return@Column
                 }
 
-                // ---- Header ----
-                GradientHeader(bottomPadding = 60) {
-                    HeaderTop(user, onProfileClick)
-                    Spacer(Modifier.height(14.dp))
-                    StatusPill(user)
-                    vm.summary?.let { s ->
-                        Spacer(Modifier.height(16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            HeaderStat(formatPrice(s.heldForMyPurchases), "In escrow", Modifier.weight(1f))
-                            HeaderStat(formatPrice(s.waitingToBePaidToMe), "Coming to you", Modifier.weight(1f))
-                            HeaderStat("${s.completed}", "Completed", Modifier.weight(0.7f))
+                val canTrade = user.isVerified && !user.isSuspended // the server checks this too
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // ---- Name + Verified tag, or the banner that says what to do ----
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(user.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (user.verificationStatus == "verified") {
+                            Spacer(Modifier.width(8.dp))
+                            StatusTag("Verified", tealText())
                         }
                     }
-                }
-
-                // ---- Create / Join tiles, pulled up so they overlap the header ----
-                val canTrade = user.isVerified && !user.isSuspended // the server checks this too
-                Row(
-                    Modifier.padding(horizontal = 16.dp).pullUp(40),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    ActionTile(Icons.Filled.AddCircle, Blue, "Create deal", "Buy or sell safely", canTrade, onCreateDeal, Modifier.weight(1f))
-                    ActionTile(Icons.Filled.QrCodeScanner, Teal, "Join deal", "Code, link or QR", canTrade, onJoinDeal, Modifier.weight(1f))
-                }
-
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     StatusBanner(user, onVerifyClick) // only when there is something to tell
 
                     // ---- Needs your action ----
                     if (vm.actions.isNotEmpty()) {
                         SectionTitle("Needs your action", count = vm.actions.size)
                         val now = rememberNow()
-                        vm.actions.forEach { ActionRow(it, now, onDealClick) }
-                        Spacer(Modifier.height(4.dp))
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            vm.actions.forEachIndexed { i, item ->
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                ActionRow(item, now, filled = i == 0, onDealClick)
+                            }
+                        }
+                    }
+
+                    // ---- Your money ----
+                    vm.summary?.let { s ->
+                        SectionTitle("Your money")
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            MoneyPath(homeMoneyStages(s), Modifier.padding(16.dp))
+                        }
+                    }
+
+                    // ---- Create / Join ----
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (createIsPrimary(vm.actions.size)) {
+                            PrimaryButton("Create deal", loading = false, onClick = onCreateDeal, modifier = Modifier.weight(1f), enabled = canTrade)
+                        } else {
+                            OutlinedButton(onClick = onCreateDeal, enabled = canTrade, shape = MaterialTheme.shapes.small, colors = outlinedColors(), border = outlinedBorder(), modifier = Modifier.weight(1f).height(48.dp)) { Text("Create deal") }
+                        }
+                        OutlinedButton(onClick = onJoinDeal, enabled = canTrade, shape = MaterialTheme.shapes.small, colors = outlinedColors(), border = outlinedBorder(), modifier = Modifier.weight(1f).height(48.dp)) { Text("Join deal") }
                     }
 
                     // ---- My deals ----
@@ -235,102 +240,76 @@ fun HomeScreen(
                         }
                     }
                     if (vm.myDeals.isEmpty()) EmptyDeals(canTrade)
-                    vm.myDeals.forEach { deal -> DealCard(deal, onClick = { onDealClick(deal) }) }
-                    ErrorText(vm.error)
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
-        }
-        StatusBarScrim(scroll)
-    }
-}
-
-/** Logo + "Good morning, Siti" + profile photo (tap = Profile). */
-@Composable
-private fun HeaderTop(user: UserDto?, onProfileClick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BrandLogo(40)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(greeting(), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                user?.name?.substringBefore(' ') ?: "TrustBridge",
-                color = Color.White, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(Modifier.clickable(onClick = onProfileClick)) {
-            Avatar(user?.name ?: "?", user?.avatarUrl, size = 44)
-        }
-    }
-}
-
-private fun greeting(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Good morning,"
-    in 12..18 -> "Good afternoon,"
-    else -> "Good evening,"
-}
-
-@Composable
-private fun StatusPill(user: UserDto) {
-    when {
-        user.isSuspended -> Pill("Account suspended", Icons.Filled.Block)
-        user.verificationStatus == "verified" -> Pill(if (user.accountStatus == "flagged") "Verified · flagged" else "Verified member", Icons.Filled.Verified)
-        user.verificationStatus == "pending" -> Pill("Verification under review", Icons.Filled.HourglassTop)
-        else -> Pill("Not verified yet", Icons.Filled.WarningAmber)
-    }
-}
-
-/** Big white tile with a coloured icon. Greyed out until the user is verified. */
-@Composable
-private fun ActionTile(icon: ImageVector, tint: Color, title: String, subtitle: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    Card(
-        onClick = onClick,
-        enabled = enabled,
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        colors = CardDefaults.cardColors(disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-        modifier = modifier.alpha(if (enabled) 1f else 0.55f),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconBubble(icon, tint, size = 44)
-            Column {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-/** One deal waiting for me: coloured bar on the left (amber = less than a day left). */
-@Composable
-private fun ActionRow(item: ActionItem, now: java.time.Instant, onDealClick: (DealDto) -> Unit) {
-    val left = item.deadline?.let { Duration.between(now, it) }
-    val accent = when {
-        left != null && left.toHours() < 24 -> Warning
-        item.button == "Rate" -> Teal
-        else -> Blue
-    }
-    Card(onClick = { onDealClick(item.deal) }, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                DealThumbnail(item.deal, size = 52)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.deal.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(item.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (left != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Timer, null, tint = accent, modifier = Modifier.padding(end = 4.dp).height(14.dp))
-                            Text(formatRemaining(left) + " left", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = accent)
+                    else OutlinedCard(Modifier.fillMaxWidth()) {
+                        vm.myDeals.forEachIndexed { i, deal ->
+                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            DealCard(deal, onClick = { onDealClick(deal) })
                         }
                     }
+                    ErrorText(vm.error)
+                    Spacer(Modifier.height(8.dp))
                 }
-                Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onClick = { onDealClick(item.deal) }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(item.button) }
             }
         }
     }
 }
+
+/** Logo mark + "TrustBridge" on the left, profile photo on the right (tap = Profile). */
+@Composable
+private fun HomeTopRow(user: UserDto?, onProfileClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        BrandMark(32)
+        Spacer(Modifier.width(10.dp))
+        Text("TrustBridge", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Box(Modifier.clickable(onClick = onProfileClick)) {
+            Avatar(user?.name ?: "?", user?.avatarUrl, size = 40)
+        }
+    }
+}
+
+/** One deal waiting for me: photo, title, what to do, countdown, and a button (filled only on the first row). */
+@Composable
+private fun ActionRow(item: ActionItem, now: java.time.Instant, filled: Boolean, onDealClick: (DealDto) -> Unit) {
+    val left = item.deadline?.let { Duration.between(now, it) }
+    val urgent = left != null && left.toHours() < 24
+    val amber = if (isSystemInDarkTheme()) Color(0xFFFBBF24) else Color(0xFFB45309) // text-safe amber
+    Row(
+        Modifier.fillMaxWidth().clickable { onDealClick(item.deal) }.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DealThumbnail(item.deal, size = 48, corner = 8)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(item.deal.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            if (left != null) {
+                Text(
+                    formatRemaining(left) + " left",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (urgent) amber else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        val padding = PaddingValues(horizontal = 14.dp)
+        if (filled) {
+            Button(onClick = { onDealClick(item.deal) }, shape = MaterialTheme.shapes.small, contentPadding = padding) { Text(item.button) }
+        } else {
+            OutlinedButton(onClick = { onDealClick(item.deal) }, shape = MaterialTheme.shapes.small, colors = outlinedColors(), border = outlinedBorder(), contentPadding = padding) { Text(item.button) }
+        }
+    }
+}
+
+/** Outlined button look on Home: card colour inside, blue text, grey 1dp outline. */
+@Composable
+private fun outlinedColors() = ButtonDefaults.outlinedButtonColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor = MaterialTheme.colorScheme.primary,
+)
+
+@Composable
+private fun outlinedBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
 
 @Composable
 private fun EmptyDeals(canTrade: Boolean) {
@@ -339,7 +318,6 @@ private fun EmptyDeals(canTrade: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconBubble(Icons.Filled.Inventory2, MaterialTheme.colorScheme.primary, size = 64)
         Text("No deals here yet", style = MaterialTheme.typography.titleMedium)
         Text(
             if (canTrade) "Create one, or join with a code from the other person." else "Verify your identity to start trading.",
@@ -349,7 +327,7 @@ private fun EmptyDeals(canTrade: Boolean) {
     }
 }
 
-/** Coloured card that tells the user what to do (hidden for a normal verified, active account). */
+/** Flat tinted box that tells the user what to do (hidden for a normal verified, active account). */
 @Composable
 private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
     val banner = when {
@@ -366,12 +344,13 @@ private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
             "Verify your IC and a short face video to start creating and joining deals. It takes about 2 minutes.")
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = banner.color.copy(alpha = 0.10f)),
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = banner.color.copy(alpha = 0.10f),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            IconBubble(banner.icon, banner.color)
+            Icon(banner.icon, null, tint = banner.color)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(banner.title, style = MaterialTheme.typography.titleMedium, color = banner.color)
@@ -392,10 +371,3 @@ private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
 }
 
 private data class Banner(val icon: ImageVector, val color: Color, val title: String, val text: String)
-
-/** Moves this element [dp] up over the element above it, and takes [dp] less space (no gap left below). */
-private fun Modifier.pullUp(dp: Int) = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val shift = dp.dp.roundToPx()
-    layout(placeable.width, (placeable.height - shift).coerceAtLeast(0)) { placeable.place(0, -shift) }
-}

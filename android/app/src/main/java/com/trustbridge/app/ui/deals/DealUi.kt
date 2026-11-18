@@ -84,14 +84,7 @@ fun statusLabel(status: String): Pair<String, Color> = when (status) {
 @Composable
 fun StatusChip(status: String) {
     val (label, color) = statusLabel(status)
-    Row(
-        Modifier.background(color.copy(alpha = 0.12f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(6.dp).background(color, androidx.compose.foundation.shape.CircleShape))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-    }
+    com.trustbridge.app.ui.components.StatusTag(label, color)
 }
 
 /** Icon for each category (shown when a deal has no photo). */
@@ -105,10 +98,10 @@ fun categoryIcon(code: String): ImageVector = when (code) {
 
 /** Item photo (or the category icon on a soft blue tile when the deal has no photos). */
 @Composable
-fun DealThumbnail(deal: DealDto, size: Int = 64) {
+fun DealThumbnail(deal: DealDto, size: Int = 64, corner: Int = 14) {
     val url = deal.photos.firstOrNull()?.url
     Box(
-        Modifier.size(size.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+        Modifier.size(size.dp).clip(RoundedCornerShape(corner.dp)).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         if (url != null) {
@@ -119,25 +112,33 @@ fun DealThumbnail(deal: DealDto, size: Int = 64) {
     }
 }
 
-/** One row in "My deals": photo, title, "Buying · BQFU48", status, and the price on the right. */
+/**
+ * One flat row in "My deals": 48dp photo, title, status tag with "Buying · BQFU48", price on the right.
+ * No card of its own: the caller puts rows inside one OutlinedCard with dividers.
+ */
 @Composable
 fun DealCard(deal: DealDto, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            DealThumbnail(deal)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(deal.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DealThumbnail(deal, size = 48, corner = 8)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(deal.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusChip(deal.status)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     "${when (deal.myRole) { "buyer" -> "Buying"; "seller" -> "Selling"; else -> "Viewing" }} · ${deal.code}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
-                StatusChip(deal.status)
             }
-            Spacer(Modifier.width(8.dp))
-            Text(formatPrice(deal.price), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
+        Spacer(Modifier.width(8.dp))
+        com.trustbridge.app.ui.components.MoneyText(deal.price, style = MaterialTheme.typography.titleSmall)
     }
 }
 
