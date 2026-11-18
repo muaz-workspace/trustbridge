@@ -31,7 +31,7 @@ import com.trustbridge.app.ui.auth.FormState
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.PhotoAttachments
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Success
+import com.trustbridge.app.ui.theme.successColor
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -79,7 +79,7 @@ fun ReportUserScreen(vm: ReportUserViewModel, userName: String, onBack: () -> Un
     ) {
         val sent = vm.sent
         if (sent != null) {
-            ResultCard(Icons.Filled.CheckCircle, Success, sent, "The admin may flag or suspend this user. Your report is not shown to them.") {
+            ResultCard(Icons.Filled.CheckCircle, successColor(), sent, "The admin may flag or suspend this user. Your report is not shown to them.") {
                 PrimaryButton("Done", loading = false, onClick = onBack)
             }
             return@FormScreen

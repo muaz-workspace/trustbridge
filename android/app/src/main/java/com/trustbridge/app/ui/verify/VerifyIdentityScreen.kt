@@ -1,5 +1,8 @@
 package com.trustbridge.app.ui.verify
 
+import com.trustbridge.app.ui.theme.dangerColor
+import com.trustbridge.app.ui.theme.warningColor
+import com.trustbridge.app.ui.theme.successColor
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -50,7 +53,6 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.ui.text.style.TextAlign
 import com.trustbridge.app.ui.components.OutlinedCard
 import com.trustbridge.app.ui.components.ScreenHeader
-import com.trustbridge.app.ui.deals.statusColor
 import com.trustbridge.app.ui.components.StepBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,9 +81,6 @@ import com.trustbridge.app.ui.auth.FormState
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.FormField
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Danger
-import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Warning
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -246,18 +245,18 @@ fun VerifyIdentityScreen(vm: VerifyIdentityViewModel, onBack: () -> Unit) {
                     vm.loadingStatus -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
                     status?.verificationStatus == "verified" ->
-                        StatusCard(Icons.Filled.VerifiedUser, Success, "You are verified", "You can create and join deals. Other people see a Verified badge next to your name.")
+                        StatusCard(Icons.Filled.VerifiedUser, successColor(), "You are verified", "You can create and join deals. Other people see a Verified badge next to your name.")
 
                     status?.verificationStatus == "pending" ->
                         StatusCard(
-                            Icons.Filled.HourglassTop, Warning, "Under review",
+                            Icons.Filled.HourglassTop, warningColor(), "Under review",
                             "We received your IC and face video${latest?.let { " (IC ${it.icNumber})" } ?: ""}. " +
                                 "An admin will check them soon. You can come back to this page to see the result.",
                         )
 
                     else -> {
                         if (status?.verificationStatus == "rejected" && latest?.rejectReason != null) {
-                            InfoCard(Icons.Filled.WarningAmber, Danger, "Your last request was rejected", "Reason: ${latest.rejectReason}\n\nPlease fix it and submit again.")
+                            InfoCard(Icons.Filled.WarningAmber, dangerColor(), "Your last request was rejected", "Reason: ${latest.rejectReason}\n\nPlease fix it and submit again.")
                         }
                         VerificationForm(
                             vm = vm,
@@ -306,10 +305,10 @@ private fun VerificationForm(
     StepCard(3, "Face video", "$FACE_VIDEO_SECONDS seconds with the front camera. You follow 3 simple instructions, such as turning your head or blinking.", vm.faceVideo != null) {
         if (vm.faceVideo != null) {
             Row(
-                Modifier.fillMaxWidth().background(Success.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(successColor().copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.CheckCircle, null, tint = Success)
+                Icon(Icons.Filled.CheckCircle, null, tint = successColor())
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Video recorded (${vm.faceVideo!!.length() / 1024} KB)", style = MaterialTheme.typography.titleSmall)
@@ -361,8 +360,8 @@ private fun RowScope.HeaderStep(label: String, done: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(28.dp)
-                .background(if (done) statusColor("COMPLETED") else Color.Transparent, CircleShape)
-                .border(1.5.dp, if (done) statusColor("COMPLETED") else MaterialTheme.colorScheme.outline, CircleShape),
+                .background(if (done) successColor() else Color.Transparent, CircleShape)
+                .border(1.5.dp, if (done) successColor() else MaterialTheme.colorScheme.outline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (done) Icon(Icons.Filled.Check, "Done", tint = Color.White, modifier = Modifier.size(18.dp))
@@ -377,7 +376,7 @@ private fun RowScope.HeaderStep(label: String, done: Boolean) {
 private fun RowScope.HeaderLine(done: Boolean) {
     Box(
         Modifier.weight(1f).padding(bottom = 18.dp).height(2.dp)
-            .background(if (done) statusColor("COMPLETED") else MaterialTheme.colorScheme.outlineVariant),
+            .background(if (done) successColor() else MaterialTheme.colorScheme.outlineVariant),
     )
 }
 
@@ -390,7 +389,7 @@ private fun PhotoSlot(label: String, preview: Bitmap?, error: String?, onTake: (
             colors = CardDefaults.cardColors(
                 containerColor = if (error != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
             ),
-            border = BorderStroke(1.5.dp, if (preview != null) Success else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+            border = BorderStroke(1.5.dp, if (preview != null) successColor() else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (preview != null) {

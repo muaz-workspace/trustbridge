@@ -37,6 +37,18 @@ fun tealText(): Color = if (isSystemInDarkTheme()) Color(0xFF5EEAD4) else TealTe
 @Composable
 fun tealLine(): Color = if (isSystemInDarkTheme()) Color(0xFF2DD4BF) else Teal
 
+/** Green for success text, icons and fills: lighter in dark mode so it stays readable. */
+@Composable
+fun successColor(): Color = if (isSystemInDarkTheme()) Color(0xFF4ADE80) else Success
+
+/** Amber for warning text, icons and fills: lighter in dark mode so it stays readable. */
+@Composable
+fun warningColor(): Color = if (isSystemInDarkTheme()) Color(0xFFFBBF24) else Warning
+
+/** Red for error text, icons and fills: lighter in dark mode so it stays readable. */
+@Composable
+fun dangerColor(): Color = if (isSystemInDarkTheme()) Color(0xFFF87171) else Danger
+
 /** IBM Plex Sans (bundled in res/font, licence in assets/licenses), weights 400/500/600/700. */
 val PlexSans = FontFamily(
     Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),

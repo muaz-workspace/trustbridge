@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import com.trustbridge.app.ui.components.OutlinedCard
 import com.trustbridge.app.ui.components.ScreenHeader
 import com.trustbridge.app.ui.components.StatusTag
-import com.trustbridge.app.ui.deals.statusColor
 import com.trustbridge.app.ui.theme.Navy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,7 +60,7 @@ import com.trustbridge.app.ui.auth.FormState
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.FormField
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Success
+import com.trustbridge.app.ui.theme.successColor
 import kotlinx.coroutines.launch
 
 class PayoutViewModel(private val repository: PayoutRepository) : ViewModel() {
@@ -180,7 +179,7 @@ private fun BankCard(payout: PayoutDto, justSaved: Boolean) {
                 Icon(Icons.Filled.AccountBalance, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))
                 Text(payout.bankName.orEmpty(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                StatusTag(if (justSaved) "Saved" else "Ready", statusColor("COMPLETED"))
+                StatusTag(if (justSaved) "Saved" else "Ready", successColor())
             }
             Text(
                 payout.accountNumber.orEmpty().chunked(4).joinToString(" "),

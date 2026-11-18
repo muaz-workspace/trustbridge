@@ -64,7 +64,7 @@ import com.trustbridge.app.ui.auth.FormState
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.FormField
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.warningColor
 import com.trustbridge.app.ui.verify.ImageFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -160,7 +160,7 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
             if (vm.role == "seller" && vm.payoutReady == false) {
                 OutlinedCard {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Add your bank account first", color = statusColor("AWAITING_PAYMENT"), style = MaterialTheme.typography.titleSmall)
+                        Text("Add your bank account first", color = warningColor(), style = MaterialTheme.typography.titleSmall)
                         Text("Sellers need a bank account so TrustBridge can pay them.", style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
                     }

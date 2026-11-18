@@ -1,6 +1,5 @@
 package com.trustbridge.app.ui.profile
 
-import com.trustbridge.app.ui.deals.statusColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +30,7 @@ import com.trustbridge.app.ui.auth.FormState
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.FormField
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Success
+import com.trustbridge.app.ui.theme.successColor
 import kotlinx.coroutines.launch
 
 class ChangePasswordViewModel(private val repo: ProfileRepository) : ViewModel() {
@@ -64,11 +63,11 @@ fun ChangePasswordScreen(vm: ChangePasswordViewModel, onBack: () -> Unit) {
     ) {
         vm.done?.let { message ->
             Row(
-                Modifier.fillMaxWidth().background(Success.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(successColor().copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.CheckCircle, null, tint = statusColor("COMPLETED"))
-                Text("  $message", color = statusColor("COMPLETED"), style = MaterialTheme.typography.titleSmall)
+                Icon(Icons.Filled.CheckCircle, null, tint = successColor())
+                Text("  $message", color = successColor(), style = MaterialTheme.typography.titleSmall)
             }
         }
         ErrorText(vm.form.error)

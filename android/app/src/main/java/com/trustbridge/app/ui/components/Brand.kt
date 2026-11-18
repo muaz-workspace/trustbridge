@@ -181,7 +181,7 @@ fun RingedAvatar(name: String, url: String?, size: Int = 96) {
 /** Numbered circle for step-by-step forms; shows a tick when [done]. */
 @Composable
 fun StepBadge(number: Int, done: Boolean) {
-    val color = if (done) com.trustbridge.app.ui.theme.Success else MaterialTheme.colorScheme.primary
+    val color = if (done) com.trustbridge.app.ui.theme.successColor() else MaterialTheme.colorScheme.primary
     Box(Modifier.size(28.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
         if (done) Icon(androidx.compose.material.icons.Icons.Filled.Check, "Done", tint = Color.White, modifier = Modifier.size(16.dp))
         else Text("$number", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
