@@ -8,8 +8,11 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.trustbridge.app.R
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,9 +24,26 @@ val Navy = Color(0xFF0B1F4B)
 val Blue = Color(0xFF1D4ED8)
 val BlueLight = Color(0xFF93B4FF)
 val Teal = Color(0xFF0E9F9A)
+val TealText = Color(0xFF0B7C78)
 val Success = Color(0xFF15803D)
 val Warning = Color(0xFFB45309)
 val Danger = Color(0xFFB91C1C)
+
+/** Teal for text and icons on the current background: darker in light mode, lighter in dark mode. */
+@Composable
+fun tealText(): Color = if (isSystemInDarkTheme()) Color(0xFF5EEAD4) else TealText
+
+/** Teal for lines, borders and fills on the current background. */
+@Composable
+fun tealLine(): Color = if (isSystemInDarkTheme()) Color(0xFF2DD4BF) else Teal
+
+/** IBM Plex Sans (bundled in res/font, licence in assets/licenses), weights 400/500/600/700. */
+val PlexSans = FontFamily(
+    Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_bold, FontWeight.Bold),
+)
 
 /** Header gradient used on Login, Home and Deal Created (navy -> blue -> teal). */
 val BrandGradient = Brush.linearGradient(listOf(Navy, Blue, Color(0xFF0B8FB3)))
@@ -38,9 +58,9 @@ private val LightColors = lightColorScheme(
     secondaryContainer = Color(0xFFD5F5F2),
     onSecondaryContainer = Color(0xFF00413E),
     tertiary = Color(0xFF7C3AED),
-    background = Color(0xFFF3F5FA),
+    background = Color(0xFFF4F5F7),
     onBackground = Color(0xFF0F172A),
-    surface = Color(0xFFF3F5FA),
+    surface = Color(0xFFF4F5F7),
     onSurface = Color(0xFF0F172A),
     onSurfaceVariant = Color(0xFF5B6478),
     // Cards use surfaceContainerHighest: white cards on the light grey background.
@@ -51,7 +71,7 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = Color.White,
     surfaceVariant = Color(0xFFE8ECF4),
     outline = Color(0xFF94A0B8),
-    outlineVariant = Color(0xFFE1E6EF),
+    outlineVariant = Color(0xFFE2E5EB),
     error = Danger,
 )
 
@@ -64,37 +84,47 @@ private val DarkColors = darkColorScheme(
     onSecondary = Color(0xFF00332F),
     secondaryContainer = Color(0xFF0F4C49),
     onSecondaryContainer = Color(0xFFD5F5F2),
-    background = Color(0xFF0B1220),
-    surface = Color(0xFF0B1220),
-    surfaceContainerLowest = Color(0xFF111A2E),
-    surfaceContainerLow = Color(0xFF111A2E),
-    surfaceContainer = Color(0xFF141E33),
-    surfaceContainerHigh = Color(0xFF162138),
-    surfaceContainerHighest = Color(0xFF18243C),
+    background = Color(0xFF0D1117),
+    onBackground = Color(0xFFE6EAF2),
+    surface = Color(0xFF0D1117),
+    onSurface = Color(0xFFE6EAF2),
+    surfaceContainerLowest = Color(0xFF161B24),
+    surfaceContainerLow = Color(0xFF161B24),
+    surfaceContainer = Color(0xFF161B24),
+    surfaceContainerHigh = Color(0xFF161B24),
+    surfaceContainerHighest = Color(0xFF161B24),
     surfaceVariant = Color(0xFF1E2A44),
-    outlineVariant = Color(0xFF263350),
+    outlineVariant = Color(0xFF2A3140),
     error = Color(0xFFF87171),
 )
 
-/** Rounder corners than the Material default: friendlier, more "app-like". */
+/** Small corners: 6 tags, 8 buttons and fields, 12 cards, 16 dialogs and sheets. */
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
-/** Same font as before (system font), but bolder headings so screens have a clear hierarchy. */
+/** IBM Plex Sans on every text style; headings stay bold so screens have a clear hierarchy. */
 private val AppTypography = Typography().run {
     copy(
-        headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Bold),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 24.sp),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        displayLarge = displayLarge.copy(fontFamily = PlexSans),
+        displayMedium = displayMedium.copy(fontFamily = PlexSans),
+        displaySmall = displaySmall.copy(fontFamily = PlexSans),
+        headlineLarge = headlineLarge.copy(fontFamily = PlexSans, fontWeight = FontWeight.Bold),
+        headlineMedium = headlineMedium.copy(fontFamily = PlexSans, fontWeight = FontWeight.Bold),
+        headlineSmall = headlineSmall.copy(fontFamily = PlexSans, fontWeight = FontWeight.Bold, fontSize = 24.sp),
+        titleLarge = titleLarge.copy(fontFamily = PlexSans, fontWeight = FontWeight.Bold),
+        titleMedium = titleMedium.copy(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold),
+        titleSmall = titleSmall.copy(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold),
+        bodyLarge = bodyLarge.copy(fontFamily = PlexSans),
+        bodyMedium = bodyMedium.copy(fontFamily = PlexSans),
+        bodySmall = bodySmall.copy(fontFamily = PlexSans),
+        labelLarge = labelLarge.copy(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold),
+        labelMedium = labelMedium.copy(fontFamily = PlexSans),
+        labelSmall = labelSmall.copy(fontFamily = PlexSans),
     )
 }
 
