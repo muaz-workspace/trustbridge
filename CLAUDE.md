@@ -222,6 +222,7 @@ Then the Android app, screen by screen, against the working API.
   `/.well-known/assetlinks.json` lists the APK's signing key (`ANDROID_CERT_SHA256` in `.env` / `.env.demo`, debug key
   now); otherwise the web page has an "Open in TrustBridge" button (`trustbridge://join/CODE`). The app's link host
   comes from `api.baseUrl`. Logged-out users are sent to Join deal right after login.
+- **App look** (flat, no gradients): IBM Plex Sans is bundled in `res/font`; cards are flat with a 1dp outline; teal is used only for money held by Stripe and for "verified"; Home and Profile show the money path (held / waiting / paid out); each screen has one filled button (the next step), the rest are outlined or text. Shared components are in `ui/components/Brand.kt` and `ui/components/Money.kt`; dark-aware colour helpers (`tealText()`, `successColor()`, `warningColor()`, `dangerColor()`) are in `ui/theme/Theme.kt`.
 - App home shows "Needs your action" (`ActionItems.kt`, from `available_actions`); Deal Detail shows a step tracker and
   countdown (`DealProgress.kt`). Android unit tests: `cd android && ./gradlew testDebugUnitTest`.
 - **Location = GPS, town + state only, MANDATORY.** The user cannot type it. `LocationGate.kt` covers the whole app after login
