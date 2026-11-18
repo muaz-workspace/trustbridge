@@ -148,6 +148,8 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
         val code = pendingJoinCode ?: return@LaunchedEffect
         // Not logged in yet: wait. After login the app goes to Home and this runs again.
         if (currentRoute == null || currentRoute in listOf(Routes.LOGIN, Routes.REGISTER, Routes.FORGOT_PASSWORD)) return@LaunchedEffect
+        // Explainer first; Join opens after "Got it" lands on Home (the code is kept until then).
+        if (currentRoute.startsWith("how-it-works")) return@LaunchedEffect
         pendingJoinCode = null
         nav.navigate(Routes.joinDeal(code))
     }
@@ -155,7 +157,7 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
     // After login/logout, clear the back stack so "Back" does not return to the previous screen.
     fun goTo(route: String) = nav.navigate(route) { popUpTo(0) { inclusive = true } }
 
-    // After login or register: the explainer once per phone, then Home.
+    // After login or register: the explainer once per phone, then Home. Shown only after a login, not on app start.
     val introScope = rememberCoroutineScope()
     fun goHomeAfterLogin() {
         introScope.launch {
@@ -163,10 +165,6 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
         }
     }
 
-    // App opened while already logged in (e.g. an install from before the explainer existed): show it once too.
-    LaunchedEffect(Unit) {
-        if (startLoggedIn && !container.tokenStore.introSeen()) nav.navigate(Routes.howItWorks(first = true))
-    }
 
     // Mandatory GPS location (LocationGate.kt): a new app session or logging out means "detect again".
     val authRoutes = listOf(Routes.LOGIN, Routes.REGISTER, Routes.FORGOT_PASSWORD)
