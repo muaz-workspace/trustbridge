@@ -75,7 +75,7 @@ fun AuthLayout(
                 color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy,
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(if (title != null) 24.dp else 12.dp))
         if (title != null) {
             Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
         }

@@ -21,7 +21,6 @@ import com.trustbridge.app.ui.components.PrimaryButton
 fun LoginScreen(vm: LoginViewModel, onLoggedIn: () -> Unit, onRegisterClick: () -> Unit, onForgotClick: () -> Unit) {
     AuthLayout(title = null, subtitle = "Safe payments for second-hand gadgets") {
         Text("Welcome back", style = MaterialTheme.typography.titleLarge)
-        Text("Log in to continue your deals.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
         vm.notice?.let { Text(it, color = Success, style = MaterialTheme.typography.bodyMedium) }
         ErrorText(vm.form.error)
