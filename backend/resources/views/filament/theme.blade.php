@@ -1,8 +1,15 @@
 {{--
-    TrustBridge admin theme: the same look as the Android app (ui/theme/Theme.kt).
-      navy -> blue -> teal gradient for headers, white rounded cards on a light grey background.
-    Plain CSS added to every admin page by AdminPanelProvider (renderHook HEAD_END), so no build step (npm) is needed.
-    Colours match the app: Navy #0B1F4B, Blue #1D4ED8, Teal #0E9F9A. Reviewer / Finance accounts get violet / green (RoleTheme).
+    TrustBridge admin theme. Plain CSS added to every admin page by AdminPanelProvider (renderHook HEAD_END), no npm build.
+
+    Rules (so the panel reads as a work tool, not a template):
+      - Flat surfaces: white cards with a thin border on a light grey page. No gradients, no glow.
+      - Shadow only on things that float above the page (modals, dropdowns): Filament's own.
+      - Three corner sizes: 6px (pills, small controls), 8px (buttons, inputs: Filament default), 10px (cards).
+      - One accent colour per staff role (RoleTheme: Super = blue, Reviewer = violet, Finance = green),
+        used for buttons, links and the current menu item. Navy #0B1F4B (the app's brand colour) is the logo.
+      - Teal means "money is safe" (same as the app): only on the "Held by Stripe" part of the dashboard money path.
+      - Status colours (green / amber / red) only for real states: verified, pending, disputed, and so on.
+      - Font: IBM Plex Sans (AdminPanelProvider), amounts as small "RM" + tabular figures (partials/money.blade.php).
 --}}
 <script>
     // First visit: start with the slim icon menu (Filament remembers the choice after the admin clicks ☰).
@@ -15,325 +22,281 @@
 </script>
 @php($tbRole = \App\Filament\Support\RoleTheme::current())
 <style>
-    /* Colours change per staff role (App\Filament\Support\RoleTheme): Super = blue, Reviewer = violet, Finance = green.
-       --primary-* = Filament's own button / link / tab colour; printed after Filament's, so this one wins. */
+    /* --primary-* = Filament's own button / link / tab colour; printed after Filament's, so this one wins. */
     :root {
         --tb-navy: #0B1F4B;
-        --tb-blue: {{ $tbRole['accent'] }};
-        --tb-teal: #0E9F9A;
-        --tb-grad: {{ $tbRole['grad'] }};
+        --tb-accent: {{ $tbRole['accent'] }};
         --tb-soft: {{ $tbRole['soft'] }};
         --tb-dark-soft: {{ $tbRole['dark_soft'] }};
-        --tb-glow: {{ $tbRole['glow'] }};
         {{ \App\Filament\Support\RoleTheme::primaryCssVariables() }}
-        --tb-bg: #F3F5FA;
+        --tb-bg: #F4F5F7;
         --tb-card: #FFFFFF;
         --tb-text: #0F172A;
         --tb-muted: #5B6478;
-        --tb-line: #E1E6EF;
-        --tb-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06);
-        --tb-radius: 22px;
+        --tb-line: #E2E5EB;
+        --tb-hover: #F7F8FA;
+        --tb-radius: 10px;
+        /* Teal = "money is safe" (the app's meaning). Only on the held part of the money path and verified users. */
+        --tb-teal: #0E9F9A;      /* lines and dots (3.3:1 on white, enough for graphics) */
+        --tb-teal-text: #0B7C78; /* text (5:1 on white) */
+        --tb-teal-soft: #E6F6F5;
+        --tb-amber: #B45309;
+        --tb-red: #B91C1C;
     }
     .dark {
-        --tb-bg: #0B1220;
-        --tb-card: #141E33;
-        --tb-text: #E5E9F2;
-        --tb-muted: #94A0B8;
-        --tb-line: #263350;
-        --tb-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+        --tb-bg: #0D1117;
+        --tb-card: #161B24;
+        --tb-text: #E5E9F0;
+        --tb-muted: #98A2B3;
+        --tb-line: #2A3140;
+        --tb-hover: #1C2230;
+        --tb-soft: var(--tb-dark-soft);
+        --tb-teal: #2DD4BF;
+        --tb-teal-text: #5EEAD4;
+        --tb-teal-soft: #0F2E2D;
+        --tb-amber: #FBBF24;
+        --tb-red: #F87171;
     }
 
-    /* ---------- Page background ---------- */
+    /* ---------- Page ---------- */
     .fi-body, .fi-layout, .fi-main-ctn { background: var(--tb-bg) !important; }
-    .fi-header-heading { font-weight: 800; letter-spacing: -.02em; }
+    .fi-header-heading { font-weight: 700; letter-spacing: -.01em; }
 
-    /* ---------- Top bar = the app's gradient header ---------- */
-    .fi-topbar {
-        background: var(--tb-grad) !important;
-        border: 0 !important;
-        box-shadow: 0 4px 18px rgba(11, 31, 75, .25) !important;
-    }
-    .fi-topbar .fi-icon-btn, .fi-topbar .fi-icon-btn svg { color: #fff !important; }
-    .fi-topbar .fi-input-wrp {
-        background: rgba(255, 255, 255, .14) !important;
-        box-shadow: none !important;
-        border: 1px solid rgba(255, 255, 255, .22) !important;
-        border-radius: 999px !important;
-    }
-    .fi-topbar .fi-input-wrp input { color: #fff !important; }
-    .fi-topbar .fi-input-wrp input::placeholder { color: rgba(255, 255, 255, .75) !important; }
-    .fi-topbar .fi-input-wrp svg { color: rgba(255, 255, 255, .85) !important; }
-    .fi-topbar .fi-avatar { box-shadow: 0 0 0 2px #fff; }
+    /* ---------- Top bar: plain, separated from the page by a line ---------- */
+    .fi-topbar { background: var(--tb-card) !important; border-bottom: 1px solid var(--tb-line) !important; box-shadow: none !important; }
 
-    /* ---------- Logo ---------- */
-    .tb-brand { display: flex; align-items: center; gap: .6rem; }
+    /* ---------- Logo (filament/brand.blade.php) ---------- */
+    .tb-brand { display: flex; align-items: center; gap: .55rem; }
     .tb-brand-mark {
-        width: 2.25rem; height: 2.25rem; border-radius: 999px;
-        display: grid; place-items: center;
-        background: rgba(255, 255, 255, .16);
+        width: 2rem; height: 2rem; border-radius: 8px; flex: none;
+        display: grid; place-items: center; background: var(--tb-navy);
     }
-    .tb-brand-mark svg { width: 1.3rem; height: 1.3rem; color: #fff; }
-    .tb-brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; color: #fff; }
+    .tb-brand-mark svg { width: 1.15rem; height: 1.15rem; color: #fff; }
+    .tb-brand-name { font-weight: 700; font-size: 1.05rem; color: var(--tb-navy); }
+    .dark .tb-brand-mark { background: #1E3A8A; }
+    .dark .tb-brand-name { color: var(--tb-text); }
+    /* which staff account is logged in: the one place the role colour is a fill */
     .tb-brand-tag {
-        font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-        padding: .15rem .55rem; border-radius: 999px; color: #fff; background: rgba(255, 255, 255, .18);
+        font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 6px;
+        color: var(--tb-accent); background: var(--tb-soft);
     }
-    /* On light backgrounds (login card, mobile sidebar) the logo turns blue */
-    .fi-simple-layout .tb-brand-mark, .fi-sidebar .tb-brand-mark { background: var(--tb-grad); }
-    .fi-simple-layout .tb-brand-name, .fi-sidebar .tb-brand-name { color: var(--tb-text); }
-    .fi-simple-layout .tb-brand-tag, .fi-sidebar .tb-brand-tag { color: var(--tb-blue); background: var(--tb-soft); }
-    .dark .fi-simple-layout .tb-brand-tag, .dark .fi-sidebar .tb-brand-tag { color: var(--tb-soft); background: var(--tb-dark-soft); }
+    .dark .tb-brand-tag { color: #fff; }
 
     /* ---------- Sidebar ---------- */
-    .fi-sidebar { background: var(--tb-bg) !important; }
-    .fi-sidebar-item-btn { border-radius: 14px !important; padding-top: .6rem !important; padding-bottom: .6rem !important; }
-    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-        background: var(--tb-card) !important;
-        box-shadow: var(--tb-shadow);
-    }
-    .fi-sidebar-item.fi-active .fi-sidebar-item-label { font-weight: 700; }
+    .fi-sidebar { background: var(--tb-card) !important; border-right: 1px solid var(--tb-line); }
+    .fi-sidebar-item-btn { border-radius: 8px !important; }
+    /* current page: accent text + weight + tint, so it is not marked by colour alone */
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--tb-soft) !important; }
+    .fi-sidebar-item.fi-active .fi-sidebar-item-label { font-weight: 700; color: var(--tb-accent) !important; }
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn svg { color: var(--tb-accent) !important; }
+    .dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+    .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn svg { color: #fff !important; }
 
-    /* ---------- Collapsed menu = icon rail (sidebarCollapsibleOnDesktop) ---------- */
-    .fi-sidebar { border-right: 1px solid var(--tb-line); transition: width .2s ease; }
-    .fi-sidebar-item-btn .fi-icon, .fi-sidebar-item-btn svg { transition: transform .15s ease; }
-    .fi-sidebar-item-btn:hover .fi-icon, .fi-sidebar-item-btn:hover svg { transform: scale(1.12); }
-    /* closed (icons only): 48x48 tiles with the icon in the middle; the active page gets the brand gradient */
+    /* Collapsed menu = icon rail (sidebarCollapsibleOnDesktop): 44x44 tiles, current page = solid accent tile */
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-btn {
         position: relative; justify-content: center;
-        width: 48px; height: 48px; margin: 0 auto; padding: 0 !important;
+        width: 44px; height: 44px; margin: 0 auto; padding: 0 !important;
     }
-    .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-        background: var(--tb-grad) !important; box-shadow: 0 8px 18px rgba(var(--tb-glow), .3);
-    }
+    .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--tb-accent) !important; }
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item.fi-active > .fi-sidebar-item-btn svg { color: #fff !important; }
-    /* counts = phone-style notification bubble on the tile's top-right corner, outside the icon */
+    /* counts sit on the tile's top-right corner */
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-badge-ctn {
         display: flex !important; position: absolute; top: -5px; right: -7px; pointer-events: none;
     }
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-badge-ctn .fi-badge {
-        min-width: 18px; height: 18px; padding: 0 5px; justify-content: center;
-        font-size: 10px; font-weight: 800; line-height: 18px;
-        color: #fff !important; background: var(--tb-blue) !important;
-        box-shadow: 0 0 0 2px var(--tb-bg) !important; /* ring in the page colour separates it from the icon */
+        min-width: 18px; height: 18px; padding: 0 5px; justify-content: center; border-radius: 6px;
+        font-size: 10px; font-weight: 700; line-height: 18px;
+        color: #fff !important; background: #334155 !important;
+        box-shadow: 0 0 0 2px var(--tb-card) !important;
     }
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-badge-ctn .fi-badge.fi-color-danger { background: #B91C1C !important; }
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-badge-ctn .fi-badge.fi-color-warning { background: #B45309 !important; }
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-badge-ctn .fi-badge * { color: #fff !important; }
 
-    /* ---------- Cards: sections, tables, charts ---------- */
-    .fi-section:not(.fi-section-not-contained), .fi-ta-ctn, .fi-wi-stats-overview-stat, .fi-sc-tabs {
+    /* ---------- Cards: sections, tables, charts, tabs ---------- */
+    .fi-section:not(.fi-section-not-contained), .fi-ta-ctn, .fi-wi-stats-overview-stat, .fi-sc-tabs.fi-contained, .fi-wi-chart .fi-section,
+    .fi-sc-tabs:not(.fi-contained) > .fi-tabs /* list page tabs (Transactions): one flat bar, not a box in a box */ {
         background: var(--tb-card) !important;
         border-radius: var(--tb-radius) !important;
-        box-shadow: var(--tb-shadow) !important;
-        border: 0 !important;
+        border: 1px solid var(--tb-line) !important;
+        box-shadow: none !important;
         --tw-ring-shadow: 0 0 #0000 !important;
     }
-    .fi-section-header-heading { font-weight: 700; }
     .fi-ta-ctn { overflow: hidden; }
-    .fi-btn { border-radius: 999px !important; }
-    .fi-modal-window { border-radius: 26px !important; }
-    .fi-badge { border-radius: 999px !important; }
+    .fi-section-header-heading { font-weight: 600; }
+    /* cards inside cards (sections inside tabs) keep the line, lose nothing else */
+    .fi-sc-tabs .fi-section:not(.fi-section-not-contained),
+    .fi-section .fi-section:not(.fi-section-not-contained) { border-radius: 8px !important; }
 
-    /* ---------- Login page = the app's login screen ---------- */
-    .fi-simple-layout { background: var(--tb-grad) !important; min-height: 100vh; }
-    .fi-simple-main {
-        border-radius: 28px !important;
-        box-shadow: 0 30px 60px rgba(11, 31, 75, .35) !important;
-        --tw-ring-shadow: 0 0 #0000 !important;
-    }
-    .fi-simple-header-heading { font-weight: 800; letter-spacing: -.02em; }
+    /* ---------- Login ---------- */
+    .fi-simple-layout { background: var(--tb-bg) !important; min-height: 100vh; }
+    .fi-simple-main { border: 1px solid var(--tb-line); border-radius: 12px !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; }
 
-    /* ---------- Every other page: the title area is a gradient header (like the app's GradientHeader) ----------
-       Content under the title comes from App\Filament\Support\Hero (avatar, pills, numbers). */
-    .fi-page:not(.tb-dashboard) .fi-header {
-        position: relative; overflow: hidden;
-        background: var(--tb-grad); color: #fff;
-        border-radius: 28px; padding: 1.5rem 1.75rem;
-        box-shadow: 0 18px 40px rgba(var(--tb-glow), .22);
-        flex-wrap: wrap; align-items: flex-start; gap: 1rem;
-    }
-    .fi-page:not(.tb-dashboard) .fi-header::after {
-        content: ""; position: absolute; right: -90px; top: -120px; pointer-events: none;
-        width: 320px; height: 320px; border-radius: 999px; background: rgba(255, 255, 255, .07);
-    }
-    .fi-header > div:first-child { flex: 1 1 auto; width: 100%; min-width: 0; position: relative; z-index: 1; }
-    .fi-header .fi-header-heading { color: #fff !important; font-size: 1.85rem; }
-    .fi-header .fi-header-subheading { color: rgba(255, 255, 255, .9) !important; margin-top: .4rem; max-width: none !important; }
-    .fi-header .fi-breadcrumbs * { color: rgba(255, 255, 255, .72) !important; }
-    .fi-header .fi-breadcrumbs a:hover { color: #fff !important; }
-
-    /* Header buttons: white pills with coloured text, so they stand out on the gradient.
-       Wide screens: pinned top-right, so the numbers below the title can use the full width. */
-    .fi-header .fi-header-actions-ctn { position: relative; z-index: 1; }
+    /* ---------- Page header: title, then the App\Filament\Support\Hero line (pills + numbers) ---------- */
+    .fi-header { flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+    .fi-header > div:first-child { flex: 1 1 auto; width: 100%; min-width: 0; }
+    .fi-header .fi-header-subheading { color: var(--tb-muted) !important; margin-top: .35rem; max-width: none !important; }
+    /* Wide screens: header buttons top-right, so the numbers row below the title can use the full width */
     @media (min-width: 1100px) {
-        .fi-page:not(.tb-dashboard) .fi-header > div:first-child { flex-basis: 100%; }
-        .fi-page:not(.tb-dashboard) .fi-header .fi-header-actions-ctn {
-            position: absolute; top: 1.4rem; right: 1.75rem; z-index: 2;
-        }
-        /* keep the title and pills clear of the buttons (the numbers row goes full width) */
+        .fi-page:not(.tb-dashboard) .fi-header { position: relative; }
+        .fi-page:not(.tb-dashboard) .fi-header .fi-header-actions-ctn { position: absolute; top: 0; right: 0; }
         .fi-header:has(.fi-header-actions-ctn) .fi-breadcrumbs,
         .fi-header:has(.fi-header-actions-ctn) .fi-header-heading,
         .fi-header:has(.fi-header-actions-ctn) .tb-ph { max-width: calc(100% - 400px); }
     }
-    .fi-header .fi-btn {
-        background: #fff !important; color: var(--tb-navy) !important;
-        box-shadow: 0 4px 14px rgba(11, 31, 75, .25) !important; --tw-ring-shadow: 0 0 #0000 !important;
-    }
-    .fi-header .fi-btn:hover { background: #EEF2FF !important; }
-    .fi-header .fi-btn svg, .fi-header .fi-btn .fi-icon { color: inherit !important; }
-    .fi-header .fi-btn.fi-color-danger { color: #B91C1C !important; }
-    .fi-header .fi-btn.fi-color-success { color: #15803D !important; }
-    .fi-header .fi-btn.fi-color-warning { color: #B45309 !important; }
-    .fi-header .fi-btn.fi-color-primary { color: var(--tb-blue) !important; }
 
-    .tb-ph { display: flex; align-items: center; gap: 1rem; margin-top: .15rem; }
+    .tb-ph { display: flex; align-items: center; gap: .85rem; }
     .tb-ph-avatar {
-        width: 3.75rem; height: 3.75rem; border-radius: 999px; flex: none; overflow: hidden;
-        display: grid; place-items: center; font-size: 1.5rem; font-weight: 800;
-        background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 3px #fff;
+        width: 3rem; height: 3rem; border-radius: 999px; flex: none; overflow: hidden;
+        display: grid; place-items: center; font-size: 1.1rem; font-weight: 700;
+        background: var(--tb-soft); color: var(--tb-accent); border: 1px solid var(--tb-line);
     }
+    .dark .tb-ph-avatar { color: #fff; }
     .tb-ph-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .tb-ph-body { display: flex; flex-direction: column; gap: .55rem; min-width: 0; }
-    .tb-ph-text { font-size: .95rem; opacity: .9; }
-    .tb-ph-pills { display: flex; flex-wrap: wrap; gap: .4rem; }
-    .tb-ph-pill { padding: .25rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; }
-    .tb-ph-pill-white { background: rgba(255, 255, 255, .16); color: #fff; }
-    .tb-ph-pill-gray { background: rgba(255, 255, 255, .22); color: #fff; }
-    .tb-ph-pill-green { background: #DCF5E3; color: #15803D; }
-    .tb-ph-pill-amber { background: #FDEBD3; color: #B45309; }
-    .tb-ph-pill-red { background: #FDE2E2; color: #B91C1C; }
-    .tb-ph-pill-blue { background: #DCE6FF; color: #1D4ED8; }
+    .tb-ph-body { display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+    .tb-ph-text { font-size: .95rem; color: var(--tb-muted); }
+    .tb-ph-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .tb-ph-pill { padding: .15rem .5rem; border-radius: 6px; font-size: .78rem; font-weight: 600; border: 1px solid transparent; }
+    /* status words keep their meaning colours; "white" / "gray" = plain label */
+    .tb-ph-pill-white, .tb-ph-pill-gray { background: var(--tb-card); color: var(--tb-text); border-color: var(--tb-line); }
+    .tb-ph-pill-green { background: #DCF5E3; color: #166534; }
+    .tb-ph-pill-amber { background: #FDEBD3; color: #92400E; }
+    .tb-ph-pill-red { background: #FDE2E2; color: #991B1B; }
+    .tb-ph-pill-blue { background: #DCE6FF; color: #1E40AF; }
+    .dark .tb-ph-pill-green { background: #14532D; color: #DCF5E3; }
+    .dark .tb-ph-pill-amber { background: #78350F; color: #FDEBD3; }
+    .dark .tb-ph-pill-red { background: #7F1D1D; color: #FDE2E2; }
+    .dark .tb-ph-pill-blue { background: #1E3A8A; color: #DCE6FF; }
+
+    /* numbers row: one bordered strip split into cells, value on top */
     .tb-ph-stats {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-top: 1.1rem;
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 1rem;
+        background: var(--tb-card); border: 1px solid var(--tb-line); border-radius: var(--tb-radius); overflow: hidden;
     }
-    .tb-ph-stats .tb-hero-stat { display: flex; flex-direction: column; color: #fff; }
-    .tb-ph-stats .tb-hero-stat-value { font-size: 1.2rem; }
-
-    /* ---------- Tabs = the app's segmented buttons ---------- */
-    .fi-sc-tabs > .fi-tabs, .fi-tabs { gap: .35rem; }
-    .fi-tabs-item { border-radius: 999px !important; }
-    .fi-tabs-item.fi-active { background: #D5F5F2 !important; }
-    .fi-tabs-item.fi-active .fi-tabs-item-label, .fi-tabs-item.fi-active svg { color: #00413E !important; }
-    .dark .fi-tabs-item.fi-active { background: #0F4C49 !important; }
-    .dark .fi-tabs-item.fi-active .fi-tabs-item-label, .dark .fi-tabs-item.fi-active svg { color: #D5F5F2 !important; }
-
-    /* Cards inside cards (sections inside tabs): flat with a thin line, not another shadow */
-    .fi-sc-tabs .fi-section:not(.fi-section-not-contained),
-    .fi-section .fi-section:not(.fi-section-not-contained) {
-        box-shadow: none !important; border: 1px solid var(--tb-line) !important; border-radius: 18px !important;
+    .tb-hero-stat {
+        display: flex; flex-direction: column; gap: .1rem; padding: .75rem 1rem; min-width: 0;
+        box-shadow: -1px 0 0 var(--tb-line), 0 -1px 0 var(--tb-line); /* inner dividers that survive wrapping */
     }
+    .tb-hero-stat-value { font-size: 1.15rem; font-weight: 700; color: var(--tb-text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tb-hero-stat-label { font-size: .8rem; color: var(--tb-muted); }
 
     /* ---------- Tables ---------- */
-    .fi-ta-header-cell { background: #F7F9FC; }
-    .dark .fi-ta-header-cell { background: rgba(255, 255, 255, .03); }
-    .fi-ta-header-cell, .fi-ta-header-cell * {
-        font-size: .72rem !important; text-transform: uppercase; letter-spacing: .05em; color: var(--tb-muted) !important;
-    }
-    .fi-ta-row { transition: background .12s ease; }
-    .fi-ta-row:hover { background: #F5F8FF !important; }
-    .dark .fi-ta-row:hover { background: rgba(255, 255, 255, .03) !important; }
+    .fi-ta-header-cell { background: var(--tb-hover); }
+    .fi-ta-header-cell, .fi-ta-header-cell * { font-size: .8rem !important; font-weight: 600 !important; color: var(--tb-muted) !important; }
+    .fi-ta-row:hover { background: var(--tb-hover) !important; }
 
-    /* ---------- Detail pages: muted labels, like the app's info rows ---------- */
+    /* ---------- Detail pages ---------- */
     .fi-in-entry-label { color: var(--tb-muted) !important; font-size: .8rem !important; }
 
     @media (max-width: 600px) {
-        .fi-page:not(.tb-dashboard) .fi-header { padding: 1.25rem; border-radius: 24px; }
-        .fi-header .fi-header-heading { font-size: 1.45rem; }
-        .tb-ph-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-        .tb-ph-stats .tb-hero-stat-value { font-size: 1rem; }
+        .tb-ph-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .tb-hero-stat { padding: .6rem .75rem; }
+        .tb-hero-stat-value { font-size: 1rem; } /* "RM8,300.00" fits on a phone */
     }
 
-    /* ---------- Dashboard: hero (AdminHero) ---------- */
-    .tb-hero {
-        position: relative; overflow: hidden;
-        background: var(--tb-grad); color: #fff;
-        border-radius: 28px; padding: 1.75rem;
-        box-shadow: 0 18px 40px rgba(var(--tb-glow), .25);
-    }
-    .tb-hero::after { /* soft circle, for depth */
-        content: ""; position: absolute; right: -80px; top: -110px;
-        width: 320px; height: 320px; border-radius: 999px; background: rgba(255, 255, 255, .07);
-    }
-    .tb-hero-top { display: flex; align-items: center; gap: 1rem; }
-    .tb-hero-logo {
-        width: 3.25rem; height: 3.25rem; border-radius: 999px; flex: none;
-        display: grid; place-items: center; background: rgba(255, 255, 255, .16);
-    }
-    .tb-hero-logo svg { width: 1.8rem; height: 1.8rem; color: #fff; }
-    .tb-hero-greeting { font-size: 1rem; opacity: .85; }
-    .tb-hero-name { font-size: 1.85rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
-    .tb-pill {
-        display: inline-flex; align-items: center; gap: .35rem; margin-top: 1rem;
-        padding: .35rem .8rem; border-radius: 999px;
-        background: rgba(255, 255, 255, .16); font-size: .8rem; font-weight: 700;
-    }
-    .tb-pill svg { width: 1rem; height: 1rem; }
-    .tb-hero-job { display: inline-block; margin: 1rem 0 0 .5rem; font-size: .85rem; opacity: .85; }
-    .tb-hero-stats {
-        position: relative; z-index: 1;
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-top: 1.25rem;
-    }
-    .tb-hero-stat { background: rgba(255, 255, 255, .12); border-radius: 18px; padding: .9rem 1rem; min-width: 0; }
-    .tb-hero-stat-value { font-size: 1.4rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tb-hero-stat-label { font-size: .78rem; opacity: .8; margin-top: .15rem; }
-    @media (max-width: 900px) { .tb-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) {
-        .tb-hero { padding: 1.25rem; border-radius: 24px; }
-        .tb-hero-name { font-size: 1.45rem; }
-        .tb-hero-stats { gap: .6rem; }
-        .tb-hero-stat { padding: .75rem .8rem; }
-        .tb-hero-stat-value { font-size: 1.05rem; } /* "RM8,300.00" fits on a phone */
-        .tb-action { gap: .75rem; padding: .9rem; }
-        .tb-bubble { width: 2.5rem; height: 2.5rem; }
-        .tb-action-btn { padding: .5rem .9rem; }
+    /* ---------- Dashboard layout (wide screens) ----------
+       Two columns that stack on their own: left = work queue, then the weekly chart; right = money path, then the outcomes chart.
+       Without this, each grid row is as tall as the money path and a short queue leaves a gap. Order = widget $sort (0..3). */
+    @media (min-width: 1280px) {
+        .tb-dashboard .fi-grid:has(.tb-path) { align-items: start; }
+        .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(1), .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(1) > .fi-wi-widget { grid-column: 1 / span 2; grid-row: 1; }
+        .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(2), .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(2) > .fi-wi-widget { grid-column: 3; grid-row: 1 / span 2; }
+        .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(3), .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(3) > .fi-wi-widget { grid-column: 1 / span 2; grid-row: 2 / span 2; }
+        .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(4), .tb-dashboard .fi-grid:has(.tb-path) > :nth-child(4) > .fi-wi-widget { grid-column: 3; grid-row: 3; }
     }
 
-    /* ---------- Dashboard: Needs your action (NeedsAction) ---------- */
-    .tb-section-title {
-        display: flex; align-items: center; gap: .6rem;
-        font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; color: var(--tb-text);
-        margin: .25rem 0 .9rem;
+    /* ---------- Dashboard panels (NeedsAction, MoneyPath) ---------- */
+    .tb-panel { background: var(--tb-card); border: 1px solid var(--tb-line); border-radius: var(--tb-radius); overflow: hidden; }
+    .tb-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .tb-panel-title { font-size: 1rem; font-weight: 700; color: var(--tb-text); padding: 1rem 1.25rem .75rem; }
+    .tb-panel-head .tb-panel-title { padding-right: 0; }
+    .tb-panel-meta { font-size: .85rem; color: var(--tb-muted); padding-right: 1.25rem; }
+
+    /* Work queue: count | what | oldest wait | action */
+    .tb-queue-row {
+        display: grid; grid-template-columns: 3rem minmax(0, 1fr) 9rem auto; align-items: center; gap: 1rem;
+        padding: .9rem 1.25rem; border-top: 1px solid var(--tb-line);
+        color: var(--tb-text); text-decoration: none;
     }
-    .tb-count {
-        font-size: .8rem; font-weight: 800; color: #fff; background: var(--tb-blue);
-        padding: .1rem .55rem; border-radius: 999px;
+    .tb-queue-row:hover { background: var(--tb-hover); }
+    .tb-queue-row:focus-visible { outline: 2px solid var(--tb-accent); outline-offset: -2px; }
+    .tb-queue-count { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+    .tb-queue-text { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+    .tb-queue-title { font-weight: 600; }
+    .tb-queue-sub { font-size: .875rem; color: var(--tb-muted); }
+    .tb-queue-wait { display: flex; flex-direction: column; font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tb-queue-wait-label { font-size: .75rem; font-weight: 400; color: var(--tb-muted); }
+    /* Outlined button on every row; only the top row (longest wait = do this next) gets the filled one */
+    .tb-queue-go {
+        min-width: 5.5rem; text-align: center; /* same width on every row, so the columns line up */
+        font-size: .875rem; font-weight: 600; padding: .45rem .9rem; border-radius: 8px;
+        border: 1px solid var(--tb-line); color: var(--tb-text); background: var(--tb-card);
     }
-    .tb-action {
-        --tone: var(--tb-blue); --tone-bg: var(--tb-soft);
-        display: flex; align-items: center; gap: 1rem;
-        background: var(--tb-card); border-radius: 20px; padding: 1rem 1.1rem;
-        box-shadow: var(--tb-shadow); border-left: 5px solid var(--tone);
-        margin-bottom: .75rem; color: var(--tb-text); text-decoration: none;
-        transition: transform .15s ease, box-shadow .15s ease;
+    .tb-queue-row:hover .tb-queue-go { border-color: var(--tb-muted); }
+    .tb-queue-row:active .tb-queue-go { background: var(--tb-hover); }
+    .tb-queue-row.is-next .tb-queue-go { background: var(--primary-600); border-color: var(--primary-600); color: #fff; }
+    .tb-queue-row.is-next:hover .tb-queue-go { background: var(--primary-700); border-color: var(--primary-700); }
+    .tb-queue-row.is-next .tb-queue-count { font-size: 1.85rem; }
+    .tb-queue-empty { padding: 1.5rem 1.25rem 1.75rem; border-top: 1px solid var(--tb-line); }
+    .tb-queue-empty .tb-queue-sub { margin-top: .25rem; }
+    @media (max-width: 640px) {
+        .tb-queue-row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; row-gap: .4rem; }
+        .tb-queue-wait { grid-column: 2; grid-row: 2; flex-direction: row; gap: .3rem; }
+        .tb-queue-go { grid-column: 3; grid-row: 1 / span 2; }
     }
-    a.tb-action:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(15, 23, 42, .1); }
-    .tb-tone-blue { --tone: #1D4ED8; --tone-bg: #DCE6FF; }
-    .tb-tone-red { --tone: #B91C1C; --tone-bg: #FDE2E2; }
-    .tb-tone-amber { --tone: #B45309; --tone-bg: #FDEBD3; }
-    .tb-tone-teal { --tone: #0E9F9A; --tone-bg: #D5F5F2; }
-    .tb-tone-green { --tone: #15803D; --tone-bg: #DCF5E3; }
-    .dark .tb-action { --tone-bg: rgba(255, 255, 255, .08); }
-    .tb-bubble {
-        width: 2.9rem; height: 2.9rem; border-radius: 999px; flex: none;
-        display: grid; place-items: center; background: var(--tone-bg); color: var(--tone);
+
+    /* ---------- Amounts: small "RM", tabular figures (filament/partials/money.blade.php) ---------- */
+    .tb-money { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; color: var(--tb-text); }
+    .tb-money-cur { font-size: .72em; font-weight: 500; color: var(--tb-muted); margin-right: .15em; }
+
+    /* ---------- Money path (MoneyPath): a vertical track like the app's deal step tracker ----------
+       One grey line runs through every stage dot; the "Held by Stripe" part is drawn in teal on top of it. */
+    .tb-path { position: relative; padding: .25rem 0 .75rem; }
+    .tb-path::before {
+        content: ""; position: absolute; left: calc(1.25rem + 5px - 1px); top: 1.1rem; bottom: 1.6rem;
+        width: 2px; background: var(--tb-line);
     }
-    .dark .tb-bubble { color: #fff; }
-    .tb-bubble svg { width: 1.5rem; height: 1.5rem; }
-    .tb-action-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; flex: 1; }
-    .tb-action-title { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: .45rem; }
-    .tb-action-count {
-        font-size: .75rem; font-weight: 800; color: var(--tone); background: var(--tone-bg);
-        padding: .05rem .5rem; border-radius: 999px;
+    .tb-path-aside::before { display: none; } /* the "sent back" stages are off the path: no line */
+    .tb-stage-link, .tb-path-group-head {
+        position: relative; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: .85rem;
+        padding: .55rem 1.25rem; color: var(--tb-text); text-decoration: none;
     }
-    .dark .tb-action-count { color: #fff; }
-    .tb-action-sub { color: var(--tb-muted); font-size: .88rem; }
-    .tb-action-wait { display: inline-flex; align-items: center; gap: .3rem; color: var(--tb-blue); font-size: .8rem; font-weight: 700; }
-    .dark .tb-action-wait { color: #93B4FF; }
-    .tb-action-wait svg { width: .95rem; height: .95rem; }
-    .tb-action-btn {
-        flex: none; font-weight: 700; font-size: .9rem;
-        padding: .55rem 1.2rem; border-radius: 999px;
-        background: #D5F5F2; color: #00413E;
+    .tb-stage-link:hover, .tb-path-group-head:hover { background: var(--tb-hover); }
+    .tb-stage-link:focus-visible, .tb-path-group-head:focus-visible { outline: 2px solid var(--tb-accent); outline-offset: -2px; }
+
+    .tb-stage-dot {
+        position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 999px;
+        background: var(--tb-card); border: 2px solid var(--tb-muted);
     }
-    .dark .tb-action-btn { background: #0F4C49; color: #D5F5F2; }
+    .tb-stage-label { display: flex; flex-direction: column; font-size: .9rem; min-width: 0; }
+    .tb-stage-note { font-size: .75rem; color: var(--tb-muted); }
+    .tb-stage-figures { display: flex; flex-direction: column; align-items: flex-end; gap: .05rem; }
+    .tb-stage-count { font-size: .75rem; color: var(--tb-muted); font-variant-numeric: tabular-nums; }
+    .tb-stage-figures .tb-money { font-size: .95rem; }
+    .tb-path-aside .tb-stage-figures, .tb-path:not(:has(.tb-money)) .tb-stage-figures { flex-direction: row; align-items: baseline; gap: .5rem; }
+    .tb-path:not(:has(.tb-money)) .tb-stage-count { font-size: .95rem; font-weight: 600; color: var(--tb-text); }
+    .tb-stage.is-empty .tb-stage-label, .tb-stage.is-empty .tb-money { color: var(--tb-muted); }
+
+    /* stage colours = real states only */
+    .tb-stage-held .tb-stage-dot { background: var(--tb-teal); border-color: var(--tb-teal); }
+    .tb-stage-problem .tb-stage-dot { background: var(--tb-red); border-color: var(--tb-red); }
+    .tb-stage-action .tb-stage-dot { background: var(--tb-amber); border-color: var(--tb-amber); }
+    .tb-stage-done .tb-stage-dot { background: var(--tb-navy); border-color: var(--tb-navy); }
+    .dark .tb-stage-done .tb-stage-dot { background: var(--tb-text); border-color: var(--tb-text); }
+    .tb-stage-stopped .tb-stage-dot { border-style: dashed; }
+    .tb-stage.is-empty .tb-stage-dot { background: var(--tb-card); border-color: var(--tb-muted); }
+
+    /* the held group: teal line segment + tinted band, the one place teal is a fill */
+    .tb-path-group { position: relative; background: var(--tb-teal-soft); margin: .25rem 0; }
+    .tb-path-group::before {
+        content: ""; position: absolute; left: calc(1.25rem + 5px - 1px); top: 1.1rem; bottom: 1.1rem;
+        width: 2px; background: var(--tb-teal); z-index: 1;
+    }
+    .tb-path-group-head { font-weight: 700; color: var(--tb-teal-text); }
+    .tb-path-group-head .tb-stage-dot { width: 10px; height: 10px; background: var(--tb-teal); border-color: var(--tb-teal); }
+    .tb-path-group-head .tb-money { color: var(--tb-teal-text); font-size: 1.15rem; font-weight: 700; }
+    .tb-path-group-head .tb-money-cur { color: var(--tb-teal-text); }
+    .tb-path-group .tb-stage-link:hover, .tb-path-group-head:hover { background: color-mix(in srgb, var(--tb-teal) 12%, var(--tb-card)); }
+
+    .tb-path-aside-title { font-size: .8rem; font-weight: 600; color: var(--tb-muted); padding: .75rem 1.25rem 0; border-top: 1px solid var(--tb-line); }
 </style>

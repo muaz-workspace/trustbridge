@@ -49,6 +49,11 @@ class UsersTable
                     User::VERIFICATION_VERIFIED => 'Verified',
                     User::VERIFICATION_REJECTED => 'Rejected',
                 ]),
+                // App users vs staff (the dashboard "Where users are" links use role = user, so the counts match)
+                SelectFilter::make('role')->label('Type')->options([
+                    User::ROLE_USER => 'App users',
+                    User::ROLE_ADMIN => 'Staff',
+                ]),
             ])
             ->recordActions([
                 ViewAction::make(),

@@ -6,7 +6,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 
 /**
- * The content under a page title, inside the gradient page header (styles: filament/theme.blade.php).
+ * The content under a page title, in the page header (styles: filament/theme.blade.php).
  * Same building blocks as the app's headers: avatar, Pill(...) and HeaderStat(...).
  *
  *   Hero::make('Check each IC and face video.', pills: [Hero::pill('verified', 'green')], stats: [Hero::stat('3', 'Pending')])

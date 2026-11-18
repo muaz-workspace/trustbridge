@@ -1,4 +1,4 @@
-{{-- Under the page title in the gradient header (see App\Filament\Support\Hero). Spans only: Filament wraps this in <p>. --}}
+{{-- Under the page title (see App\Filament\Support\Hero). Spans only: Filament wraps this in <p>. --}}
 <span class="tb-ph">
     @if ($avatarUrl || $initials)
         <span class="tb-ph-avatar">

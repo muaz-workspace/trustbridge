@@ -7,7 +7,6 @@ use Filament\Resources\Pages\ListRecords;
 use App\Filament\Support\Hero;
 use Illuminate\Contracts\Support\Htmlable;
 use App\Models\Deal;
-use App\Filament\Widgets\AdminHero;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -18,7 +17,7 @@ class ListDeals extends ListRecords
     /** Gradient header: where the money is right now. */
     public function getSubheading(): Htmlable
     {
-        $held = Deal::whereIn('status', AdminHero::HELD_STATUSES);
+        $held = Deal::whereIn('status', Deal::HELD_STATUSES);
         $payouts = Deal::where('status', Deal::STATUS_COMPLETED)->whereNull('seller_paid_at');
 
         return Hero::make('Every deal, its status history and where the money is.', stats: [
@@ -35,7 +34,7 @@ class ListDeals extends ListRecords
      */
     public const TABS = [
         // key => [label, statuses, badge colour]
-        'money_held' => ['Money held', AdminHero::HELD_STATUSES, 'info'],
+        'money_held' => ['Money held', Deal::HELD_STATUSES, 'info'],
         'to_ship' => ['Waiting to ship', [Deal::STATUS_FUNDS_HELD], 'info'],
         'to_confirm' => ['Waiting for buyer', [Deal::STATUS_SHIPPED], 'info'],
         'disputed' => ['Disputed', [Deal::STATUS_DISPUTED], 'danger'],

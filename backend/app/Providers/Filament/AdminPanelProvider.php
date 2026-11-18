@@ -43,9 +43,11 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->profile() // top-right menu > Profile: the admin can change their own password
             ->brandName('TrustBridge Admin')
-            // Same look as the Android app (ui/theme/Theme.kt): logo, colours, and the CSS in filament/theme.blade.php
+            // Logo + flat theme CSS in filament/theme.blade.php (role accent colour from RoleTheme)
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('2.25rem')
+            // IBM Plex Sans: an institutional, bank-like voice and clear tabular figures for RM amounts (instead of the default Inter)
+            ->font('IBM Plex Sans')
             ->colors([
                 // Tailwind palettes; buttons (shade 600) use the app's own Blue #1D4ED8 (= Tailwind blue-700)
                 'primary' => array_replace(Color::Blue, [600 => Color::Blue[700], 700 => Color::Blue[800]]),
@@ -62,7 +64,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
-                Dashboard::class, // App\Filament\Pages\Dashboard: gradient header + "Needs your action"
+                Dashboard::class, // App\Filament\Pages\Dashboard: work queue + totals + charts
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([

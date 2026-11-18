@@ -61,7 +61,7 @@ class DashboardChartsTest extends TestCase
         $this->assertContains(DealOutcomesChart::class, $widgets);
 
         // ...and that each one renders with its title.
-        Livewire::test(DealsPerWeekChart::class)->assertSee('Deals per week');
-        Livewire::test(DealOutcomesChart::class)->assertSee('Deal outcomes');
+        Livewire::test(DealsPerWeekChart::class)->assertSee('Are deals being finished as fast as they start?');
+        Livewire::test(DealOutcomesChart::class)->assertSee('How have deals ended?');
     }
 }

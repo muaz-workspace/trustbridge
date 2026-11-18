@@ -2,18 +2,26 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\RoleTheme;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 /**
- * Admin home. Same idea as the app's Home screen: a gradient header with the money numbers
- * (AdminHero), then "Needs your action" (NeedsAction), then the charts.
- * No "Dashboard" heading: the gradient header greets the admin instead.
+ * Admin home. Built around one question: "what is waiting for me?"
+ *   Wide screens: work queue (NeedsAction, 2/3 width) + Totals (KeyNumbers, 1/3), then the two charts.
+ *   Narrow screens: everything stacked, queue first.
  */
 class Dashboard extends BaseDashboard
 {
-    public function getHeading(): string
+    public function getColumns(): int|array
     {
-        return '';
+        return ['default' => 1, 'xl' => 3];
+    }
+
+    public function getSubheading(): ?string
+    {
+        $theme = RoleTheme::current();
+
+        return auth()->user()->name.' · '.$theme['tag'].'. '.$theme['job'];
     }
 
     public function getPageClasses(): array

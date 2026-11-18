@@ -11,9 +11,11 @@ class DealsPerWeekChart extends ChartWidget
 {
     protected static ?int $sort = 2;
 
-    protected ?string $heading = 'Deals per week';
+    protected ?string $heading = 'Are deals being finished as fast as they start?';
 
-    protected ?string $description = 'Created vs completed, last 8 weeks';
+    protected ?string $description = 'Deals created and completed each week, last 8 weeks';
+
+    protected int|string|array $columnSpan = ['default' => 'full', 'xl' => 2];
 
     protected ?string $maxHeight = '260px';
 
@@ -40,7 +42,7 @@ class DealsPerWeekChart extends ChartWidget
             'labels' => $labels,
             'datasets' => [
                 ['label' => 'Created', 'data' => $created, 'borderColor' => '#1D4ED8', 'backgroundColor' => '#1D4ED833'],
-                ['label' => 'Completed', 'data' => $completed, 'borderColor' => '#0E9F9A', 'backgroundColor' => '#0E9F9A33'],
+                ['label' => 'Completed', 'data' => $completed, 'borderColor' => '#15803D', 'backgroundColor' => '#15803D33'],
             ],
         ];
     }

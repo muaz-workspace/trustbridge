@@ -49,6 +49,13 @@ class Deal extends Model
         self::STATUS_CANCELLED,
     ];
 
+    /** Money is held by Stripe in these states (paid, not yet refunded or released). */
+    public const HELD_STATUSES = [
+        self::STATUS_FUNDS_HELD,
+        self::STATUS_SHIPPED,
+        self::STATUS_DISPUTED,
+    ];
+
     /**
      * `status`, the stripe_* ids and the seller_paid_* fields are NOT fillable: they are only
      * set by the state machine and the payment code, never from user input.

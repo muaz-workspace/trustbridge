@@ -7,7 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Disputes\Pages\ViewDispute;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
-use App\Filament\Widgets\AdminHero;
+use App\Filament\Widgets\MoneyPath;
 use App\Filament\Widgets\NeedsAction;
 use App\Models\Deal;
 use App\Models\Dispute;
@@ -270,10 +270,10 @@ class ModerationTest extends TestCase
         $this->actingAs($this->admin);
 
         $this->get('/admin')->assertOk();
-        Livewire::test(AdminHero::class)
-            ->assertSee('RM1,500.00')                // FUNDS_HELD + SHIPPED
-            ->assertSee('2 deal(s) held by Stripe')
-            ->assertSee('1 seller payout(s) to send'); // completed, seller not paid yet
+        Livewire::test(MoneyPath::class)
+            ->assertSeeInOrder(['Held by Stripe', '1,500.00'])     // FUNDS_HELD + SHIPPED
+            ->assertSeeInOrder(['Waiting to ship', '1 deal', '1,000.00'])
+            ->assertSeeInOrder(['Payout to send', '1 deal', '300.00']); // completed, seller not paid yet
         Livewire::test(NeedsAction::class)
             ->assertSee('Verifications to review')
             ->assertSee('RM300.00 to transfer by bank')
@@ -296,6 +296,17 @@ class ModerationTest extends TestCase
             ->assertDontSee('Seller payouts to send');  // reviewer cannot move money
 
         Verification::query()->update(['status' => Verification::STATUS_APPROVED]);
-        Livewire::test(NeedsAction::class)->assertSee('All clear');
+        Livewire::test(NeedsAction::class)->assertSee('Nothing is waiting for you');
+    }
+
+    public function test_work_queue_puts_the_longest_wait_first(): void
+    {
+        $this->travelTo(now()->subDays(3));
+        \App\Models\UserReport::create(['reporter_id' => User::factory()->verified()->create()->id, 'reported_user_id' => User::factory()->verified()->create()->id, 'reason' => 'scam', 'description' => 'x']);
+        $this->travelBack();
+        Verification::factory()->for(User::factory()->pendingVerification())->create(); // just now
+
+        $this->actingAs(User::factory()->reviewer()->create());
+        Livewire::test(NeedsAction::class)->assertSeeInOrder(['Open reports', 'Verifications to review']);
     }
 }

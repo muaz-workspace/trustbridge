@@ -10,9 +10,11 @@ class DealOutcomesChart extends ChartWidget
 {
     protected static ?int $sort = 3;
 
-    protected ?string $heading = 'Deal outcomes';
+    protected ?string $heading = 'How have deals ended?';
 
-    protected ?string $description = 'All deals by result';
+    protected ?string $description = 'Every deal so far, by result';
+
+    protected int|string|array $columnSpan = ['default' => 'full', 'xl' => 1];
 
     protected ?string $maxHeight = '260px';
 

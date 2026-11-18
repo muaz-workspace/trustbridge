@@ -149,10 +149,10 @@ dispute refund/release; no IC files, no moderation). Permissions are Gates in `A
 AND again inside the services. New staff: `php artisan admin:create email "Name" --role=reviewer`.
 
 ## Admin (Filament) pages
-Dashboard (same look as the app's Home): gradient header `AdminHero` (money held, payouts to send, completed deals,
-verified users) and `NeedsAction` (verifications, disputes, payouts, reports, flagged users, with how long the oldest has
-waited; each role sees only what it can act on) ·
-Verifications (view IC images, play face video, approve / reject with reason) · Transactions (tabs by where the money is: Money held · Waiting to ship · Waiting for buyer · Disputed · Payout to send ·
+Dashboard (built around "what is waiting for me"): `NeedsAction` work queue "Waiting on you" (verifications, disputes, payouts, reports,
+flagged users; count + how long the oldest has waited; longest wait first, only that row has a filled button; each role sees only what it can act on)
+next to `MoneyPath` "Where the money is" (the escrow path: not paid -> held by Stripe (ship / buyer / disputed, in teal) -> payout to send -> paid,
+plus refunded; real counts + RM, each stage opens its Transactions tab; the reviewer gets "Where users are" instead, no money) · Verifications (view IC images, play face video, approve / reject with reason) · Transactions (tabs by where the money is: Money held · Waiting to ship · Waiting for buyer · Disputed · Payout to send ·
 Not paid yet · Finished, each with a count; columns "Waiting for" + "Deadline" from `DealResource::moneyStep()` (auto-refund /
 auto-release countdown, or how long a dispute / payout has waited); dashboard "Pay" opens `?tab=payout`; filter by show parties, Stripe ids, status history, "record seller payout" with bank reference) · Disputes (both sides' evidence, refund or release with
 reason, optional flag/suspend) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
@@ -161,9 +161,10 @@ logins & devices; search by IC number for super/reviewer; **Delete user** (super
 removed; has deals -> personal data wiped, deals kept as "Deleted user #id", open no-money deals cancelled; blocked while a
 deal holds money or seller payout is pending); flag/suspend/unflag/unsuspend with reason). The dashboard also has two charts:
 deals per week (created vs completed) and deal outcomes. Reject IC and dispute refund/release have "Quick reasons" (`app/Support/ReasonTemplates.php`): pick one or more, the reason
-text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; app colours Navy #0B1F4B, Blue #1D4ED8,
-Teal #0E9F9A, gradient top bar, white rounded cards, gradient login page, dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Super admin = navy/blue, Reviewer = violet, Finance = green (gradient, buttons, logo tag "Reviewer" / "Finance", dashboard icon); the dashboard header numbers follow the role's job (reviewer: IC checks, reports, flagged users, no money; finance: money held, payouts, disputes, paid this month). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
-the ☰ button opens the full menu and the choice is remembered in the browser. Every list/detail page has a gradient header with pills and numbers
+text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; flat: no gradients or glow, white cards with a thin border,
+3 corner sizes, shadow only on modals/dropdowns; Navy #0B1F4B logo; teal = "money is safe" only on the held part of the money path;
+font IBM Plex Sans (`->font()` in AdminPanelProvider), amounts as small "RM" + tabular figures (`filament/partials/money.blade.php`); dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Super admin = blue, Reviewer = violet, Finance = green (one accent: buttons, links, current menu item, logo tag "Reviewer" / "Finance"); the dashboard path follows the role's job (reviewer: users, no money; super / finance: money). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
+the ☰ button opens the full menu and the choice is remembered in the browser. Every list/detail page has a header line with pills and a numbers strip
 (`getSubheading()` in each page, built with `App\Filament\Support\Hero`). Authority requests (super only: from a user's page "Authority request" records the official police / court request, then
 downloads the disclosure PDF with IC, bank, deals, reports, moderation; `AuthorityDisclosureService`; list page has "Download again").
 IC access log (super only, read-only: who opened whose IC number / photos / video). IC numbers are masked
