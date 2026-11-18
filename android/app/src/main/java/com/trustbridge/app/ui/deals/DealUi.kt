@@ -46,6 +46,8 @@ import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
 import com.trustbridge.app.ui.theme.Warning
 import com.trustbridge.app.ui.theme.dangerColor
+import com.trustbridge.app.ui.theme.successColor
+import com.trustbridge.app.ui.theme.warningColor
 import com.trustbridge.app.ui.theme.tealText
 import java.util.Locale
 
@@ -90,9 +92,9 @@ fun statusColor(status: String): Color {
     if (!androidx.compose.foundation.isSystemInDarkTheme()) return light
     return when (light) {
         Blue -> Color(0xFF93B4FF)
-        Success -> Color(0xFF4ADE80)
-        Warning -> Color(0xFFFBBF24)
-        Danger -> Color(0xFFF87171)
+        Success -> successColor()
+        Warning -> warningColor()
+        Danger -> dangerColor()
         else -> Color(0xFF98A2B3)
     }
 }
@@ -114,7 +116,7 @@ fun categoryIcon(code: String): ImageVector = when (code) {
 
 /** Item photo (or the category icon on a soft blue tile when the deal has no photos). */
 @Composable
-fun DealThumbnail(deal: DealDto, size: Int = 64, corner: Int = 14) {
+fun DealThumbnail(deal: DealDto, size: Int = 48, corner: Int = 8) {
     val url = deal.photos.firstOrNull()?.url
     Box(
         Modifier.size(size.dp).clip(RoundedCornerShape(corner.dp)).background(MaterialTheme.colorScheme.primaryContainer),
@@ -164,7 +166,7 @@ fun RatingBadge(rating: com.trustbridge.app.data.api.RatingDto) {
         if (average == null) "New" else "★ %.1f (%d)".format(average, rating.count),
         style = MaterialTheme.typography.labelMedium,
         maxLines = 1,
-        color = if (average == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.SemiBold,
     )
 }

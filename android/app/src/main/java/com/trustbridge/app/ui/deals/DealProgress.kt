@@ -33,9 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.ui.components.OutlinedCard
-import com.trustbridge.app.ui.theme.Danger
+import com.trustbridge.app.ui.theme.dangerColor
 import com.trustbridge.app.ui.theme.tealLine
-import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.warningColor
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -128,7 +128,7 @@ fun formatRemaining(left: Duration): String {
     }
 }
 
-/** How much of the deadline has passed, 0.0 to 1.0 (for the progress bar). */
+/** How much of the deadline has passed, 0.0 to 1.0. Kept for the unit tests and for a future progress bar; no screen draws it now. */
 fun elapsedFraction(deadline: Deadline, now: Instant): Float {
     val start = deadline.start ?: return 0f
     val total = Duration.between(start, deadline.end).toMillis().toFloat()
@@ -163,7 +163,7 @@ fun DealProgressCard(deal: DealDto) {
 /** Colour of one step: teal from "Paid" onward (money is with Stripe), blue before that, red for a problem. */
 @Composable
 private fun stepColor(index: Int, state: StepState, moneyHeld: Boolean): Color = when {
-    state == StepState.PROBLEM -> Danger
+    state == StepState.PROBLEM -> dangerColor()
     state == StepState.TODO || state == StepState.STOPPED -> MaterialTheme.colorScheme.outline
     index >= 2 && (state == StepState.DONE || moneyHeld) -> tealLine()
     else -> MaterialTheme.colorScheme.primary
@@ -197,7 +197,7 @@ private fun StepTracker(steps: List<ProgressStep>, moneyHeld: Boolean) {
                     fontWeight = if (step.state == StepState.CURRENT || step.state == StepState.PROBLEM) FontWeight.Bold else FontWeight.Normal,
                     color = when (step.state) {
                         StepState.TODO, StepState.STOPPED -> MaterialTheme.colorScheme.onSurfaceVariant
-                        StepState.PROBLEM -> Danger
+                        StepState.PROBLEM -> dangerColor()
                         else -> MaterialTheme.colorScheme.onSurface
                     },
                     modifier = Modifier.padding(top = 4.dp),
@@ -242,11 +242,11 @@ private fun DeadlineCountdown(deadline: Deadline) {
     val left = Duration.between(now, deadline.end)
     val urgent = left.toHours() < 24
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Timer, null, tint = if (urgent) Warning else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.Timer, null, tint = if (urgent) warningColor() else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         Text("  ${deadline.title}: ", style = MaterialTheme.typography.bodyMedium)
         Text(
             formatRemaining(left), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
-            color = if (urgent) Warning else MaterialTheme.colorScheme.onSurface,
+            color = if (urgent) warningColor() else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

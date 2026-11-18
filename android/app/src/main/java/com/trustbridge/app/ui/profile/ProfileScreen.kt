@@ -313,9 +313,9 @@ fun ProfileScreen(
                         onClick = shareArea.start.takeIf { !shareArea.busy },
                         extra = if (area != null) {
                             {
-                                // Plain text link (32dp tall touch area) so it lines up with the value above; its own click does not reach the row.
+                                // Plain text link (44dp tall touch area) so it lines up with the value above; its own click does not reach the row.
                                 Box(
-                                    Modifier.heightIn(min = 32.dp).clickable(role = Role.Button, onClickLabel = "Remove location", onClick = vm::clearArea),
+                                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClickLabel = "Remove location", onClick = vm::clearArea),
                                     contentAlignment = Alignment.CenterStart,
                                 ) { Text("Remove", color = dangerColor(), style = MaterialTheme.typography.labelMedium) }
                             }

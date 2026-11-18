@@ -1,5 +1,10 @@
 package com.trustbridge.app.ui.deals
 
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,9 +65,9 @@ import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.OutlinedCard
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Danger
-import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.dangerColor
+import com.trustbridge.app.ui.theme.successColor
+import com.trustbridge.app.ui.theme.warningColor
 import kotlinx.coroutines.launch
 
 class DealDetailViewModel(
@@ -275,7 +280,7 @@ fun DealDetailScreen(
                     if (d.decision != null) {
                         Text(
                             if (d.decision == "refund") "Admin decision: full refund to the buyer" else "Admin decision: money released to the seller",
-                            color = if (d.decision == "refund") Warning else Success, fontWeight = FontWeight.SemiBold,
+                            color = if (d.decision == "refund") warningColor() else successColor(), fontWeight = FontWeight.SemiBold,
                         )
                         d.decisionReason?.let { Text("Reason: $it") }
                     }
@@ -444,65 +449,69 @@ private fun ActionPanel(
             ErrorText(vm.error)
 
             val actions = deal.availableActions
-            // Only the first main action is filled (the next thing to do); any other one is outlined.
-            // Safe during composition: the buttons below always run in the same order and this panel recomposes as a whole.
-            var filledUsed = false
-            @Composable
-            fun MainAction(text: String, onClick: () -> Unit) {
-                if (!filledUsed) {
-                    filledUsed = true
-                    PrimaryButton(text, vm.busy, onClick = onClick)
-                } else {
-                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onClick, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text(text) }
-                }
-            }
+            // Decided first, as plain data: only this action is filled, the others are outlined.
+            val primary = primaryAction(actions)
             if ("pay" in actions) {
-                MainAction(if (deal.status == "PAYMENT_PENDING") "Open payment page again" else "Pay ${formatPrice(deal.price)}", onPay)
+                MainAction("pay" == primary, vm.busy, if (deal.status == "PAYMENT_PENDING") "Open payment page again" else "Pay ${formatPrice(deal.price)}", onPay)
             }
-            if ("ship" in actions) MainAction("Mark as shipped", onShip)
-            if ("confirm" in actions) MainAction("Item received and OK", onConfirm)
+            if ("ship" in actions) MainAction("ship" == primary, vm.busy, "Mark as shipped", onShip)
+            if ("confirm" in actions) MainAction("confirm" == primary, vm.busy, "Item received and OK", onConfirm)
             if ("dispute" in actions) {
-                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = statusColor("DISPUTED")) }
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = dangerColor()) }
                 deal.inspectionEndsAt?.let {
                     Text("You can report a problem until ${formatDateTime(it)}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if ("respond" in actions) MainAction("Respond to dispute", onRespond)
-            if ("review" in actions) MainAction("Rate the ${if (seller) "buyer" else "seller"}", onReview)
+            if ("respond" in actions) MainAction("respond" == primary, vm.busy, "Respond to dispute", onRespond)
+            if ("review" in actions) MainAction("review" == primary, vm.busy, "Rate the ${if (seller) "buyer" else "seller"}", onReview)
             if ("cancel" in actions) {
                 OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onCancel, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (deal.status == "FUNDS_HELD") "Cancel and refund the buyer" else "Cancel deal", color = statusColor("DISPUTED"))
+                    Text(if (deal.status == "FUNDS_HELD") "Cancel and refund the buyer" else "Cancel deal", color = dangerColor())
                 }
             }
         }
     }
 }
 
+/** The next thing to do: the first of these actions the deal offers (pay, ship, confirm, respond, review), or null. */
+fun primaryAction(actions: List<String>): String? =
+    listOf("pay", "ship", "confirm", "respond", "review").firstOrNull { it in actions }
+
+/** One main action button: filled when it is the primary action, outlined otherwise. */
+@Composable
+private fun MainAction(filled: Boolean, busy: Boolean, text: String, onClick: () -> Unit) {
+    if (filled) {
+        PrimaryButton(text, busy, onClick = onClick)
+    } else {
+        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onClick, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(text) }
+    }
+}
+
 private fun stars(rating: Int) = "★".repeat(rating) + "☆".repeat(5 - rating)
 
-/** "Pos Laju · tracking EP123..." - tap the number to open the tracking page, or copy it. */
+/** "Pos Laju" on one line, the full tracking number under it (wraps, never cut). Tap the number to track, or copy it. */
 @Composable
 private fun TrackingRow(courier: String, number: String, url: String?) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val clipboard = androidx.compose.ui.platform.LocalClipboard.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$courier · tracking ", maxLines = 1)
-        Text(
-            number,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-            modifier = (if (url != null) Modifier.clickable { openInBrowserTab(context, url) } else Modifier).weight(1f, fill = false),
-        )
-        IconButton(modifier = Modifier.size(40.dp), onClick = {
-            scope.launch {
-                clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("Tracking number", number)))
-            }
-            android.widget.Toast.makeText(context, "Tracking number copied", android.widget.Toast.LENGTH_SHORT).show()
-        }) { Icon(Icons.Filled.ContentCopy, "Copy tracking number", modifier = Modifier.size(18.dp)) }
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    Column {
+        Text("$courier · tracking number", style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                number,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = TextDecoration.Underline,
+                modifier = (if (url != null) Modifier.clickable { openInBrowserTab(context, url) } else Modifier).weight(1f),
+            )
+            IconButton(onClick = {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(android.content.ClipData.newPlainText("Tracking number", number)))
+                }
+                android.widget.Toast.makeText(context, "Tracking number copied", android.widget.Toast.LENGTH_SHORT).show()
+            }) { Icon(Icons.Filled.ContentCopy, "Copy tracking number", modifier = Modifier.size(18.dp)) }
+        }
     }
 }
 
@@ -549,7 +558,7 @@ private fun CancelDialog(deal: DealDto?, onDismiss: () -> Unit, onConfirm: (Stri
                 OutlinedTextField(reason, { reason = it }, label = { Text("Reason (optional)") }, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { onConfirm(reason) }) { Text(if (refund) "Cancel and refund" else "Cancel deal", color = Danger) } },
+        confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { onConfirm(reason) }) { Text(if (refund) "Cancel and refund" else "Cancel deal", color = dangerColor()) } },
         dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Keep deal") } },
     )
 }

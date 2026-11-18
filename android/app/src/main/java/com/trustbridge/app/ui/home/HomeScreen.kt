@@ -1,5 +1,7 @@
 package com.trustbridge.app.ui.home
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.Role
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -135,8 +137,11 @@ class HomeViewModel(
     }
 }
 
-/** Create is the one filled button only when nothing is waiting for the user (the action list has its own). */
-fun createIsPrimary(actionCount: Int): Boolean = actionCount == 0
+/**
+ * Create is the one filled button only when the user can trade and nothing is waiting for them
+ * (the action list has its own filled button; before verification the banner's Verify button is the filled one).
+ */
+fun createIsPrimary(actionCount: Int, canTrade: Boolean): Boolean = canTrade && actionCount == 0
 
 /**
  * Home: top row (logo, profile photo), name + Verified tag, "Needs your action", "Your money" (money path),
@@ -198,7 +203,7 @@ fun HomeScreen(
                             StatusTag("Verified", tealText())
                         }
                     }
-                    StatusBanner(user, onVerifyClick) // only when there is something to tell
+                    StatusBanner(user, filledAction = !canTrade, onVerifyClick) // only when there is something to tell
 
                     // ---- Needs your action ----
                     if (vm.actions.isNotEmpty()) {
@@ -222,7 +227,7 @@ fun HomeScreen(
 
                     // ---- Create / Join ----
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (createIsPrimary(vm.actions.size)) {
+                        if (createIsPrimary(vm.actions.size, canTrade)) {
                             PrimaryButton("Create deal", loading = false, onClick = onCreateDeal, modifier = Modifier.weight(1f), enabled = canTrade)
                         } else {
                             HomeOutlinedButton("Create deal", onCreateDeal, canTrade, Modifier.weight(1f).height(48.dp))
@@ -264,7 +269,11 @@ private fun HomeTopRow(user: UserDto?, onProfileClick: () -> Unit) {
         BrandMark(32)
         Spacer(Modifier.width(10.dp))
         Text("TrustBridge", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        Box(Modifier.clickable(onClick = onProfileClick)) {
+        // 48dp touch area around the 40dp photo
+        Box(
+            Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Profile", onClick = onProfileClick),
+            contentAlignment = Alignment.Center,
+        ) {
             Avatar(user?.name ?: "?", user?.avatarUrl, size = 40)
         }
     }
@@ -275,7 +284,7 @@ private fun HomeTopRow(user: UserDto?, onProfileClick: () -> Unit) {
 private fun ActionRow(item: ActionItem, now: java.time.Instant, filled: Boolean, onDealClick: (DealDto) -> Unit) {
     val left = item.deadline?.let { Duration.between(now, it) }
     val urgent = left != null && left.toHours() < 24
-    val amber = if (isSystemInDarkTheme()) Color(0xFFFBBF24) else Color(0xFFB45309) // text-safe amber
+    val amber = warningColor()
     Row(
         Modifier.fillMaxWidth().clickable { onDealClick(item.deal) }.padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -345,7 +354,7 @@ private fun EmptyDeals(canTrade: Boolean) {
 
 /** Flat tinted box that tells the user what to do (hidden for a normal verified, active account). */
 @Composable
-private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
+private fun StatusBanner(user: UserDto, filledAction: Boolean, onVerifyClick: () -> Unit) {
     val banner = when {
         user.isSuspended -> Banner(Icons.Filled.Block, dangerColor(), "Account suspended",
             "You can view your deals, but you cannot create, join or pay. Contact TrustBridge support.")
@@ -379,7 +388,13 @@ private fun StatusBanner(user: UserDto, onVerifyClick: () -> Unit) {
                     else -> null
                 }
                 if (action != null && !user.isSuspended) {
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = onVerifyClick, contentPadding = PaddingValues(0.dp)) { Text(action) }
+                    // The next step for someone who cannot trade yet: filled button (the one main action of this screen).
+                    if (filledAction) {
+                        Spacer(Modifier.height(12.dp))
+                        PrimaryButton(action, loading = false, onClick = onVerifyClick)
+                    } else {
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = onVerifyClick, contentPadding = PaddingValues(0.dp)) { Text(action) }
+                    }
                 }
             }
         }

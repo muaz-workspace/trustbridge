@@ -175,6 +175,7 @@ fun CreateDealScreen(vm: CreateDealViewModel, onCreated: (DealDto) -> Unit, onSe
                 CATEGORIES.forEach { (value, label) ->
                     FilterChip(
                         selected = vm.category == value, onClick = { vm.category = value }, label = { Text(label) },
+                        shape = MaterialTheme.shapes.extraSmall,
                         leadingIcon = { Icon(categoryIcon(value), null, modifier = Modifier.size(18.dp)) },
                     )
                 }
@@ -260,7 +261,7 @@ private fun ChipRow(options: List<Pair<String, String>>, selected: String, onSel
     // FlowRow wraps to a new line on narrow screens
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         options.forEach { (value, label) ->
-            FilterChip(selected = selected == value, onClick = { onSelect(value) }, label = { Text(label) })
+            FilterChip(selected = selected == value, onClick = { onSelect(value) }, label = { Text(label) }, shape = MaterialTheme.shapes.extraSmall)
         }
     }
 }

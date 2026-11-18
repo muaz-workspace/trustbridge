@@ -9,7 +9,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.trustbridge.app.ui.theme.Success
+import com.trustbridge.app.ui.theme.successColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -22,7 +22,7 @@ fun LoginScreen(vm: LoginViewModel, onLoggedIn: () -> Unit, onRegisterClick: () 
     AuthLayout(title = null, subtitle = "Safe payments for second-hand gadgets") {
         Text("Welcome back", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
-        vm.notice?.let { Text(it, color = Success, style = MaterialTheme.typography.bodyMedium) }
+        vm.notice?.let { Text(it, color = successColor(), style = MaterialTheme.typography.bodyMedium) }
         ErrorText(vm.form.error)
         FormField(vm.email, { vm.email = it }, "Email", vm.form.fieldErrors["email"], keyboardType = KeyboardType.Email)
         FormField(

@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.trustbridge.app.ui.theme.Danger
+import com.trustbridge.app.ui.theme.dangerColor
 import com.trustbridge.app.ui.theme.Navy
-import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.successColor
+import com.trustbridge.app.ui.theme.warningColor
 import com.trustbridge.app.ui.theme.tealLine
 import com.trustbridge.app.ui.theme.tealText
 import androidx.compose.foundation.BorderStroke
@@ -65,10 +67,11 @@ fun SectionTitle(title: String, count: Int? = null, modifier: Modifier = Modifie
 /** Numbered circle for step-by-step forms; shows a tick when [done]. */
 @Composable
 fun StepBadge(number: Int, done: Boolean) {
-    val color = if (done) com.trustbridge.app.ui.theme.successColor() else MaterialTheme.colorScheme.primary
+    val color = if (done) successColor() else MaterialTheme.colorScheme.primary
     Box(Modifier.size(28.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
-        if (done) Icon(androidx.compose.material.icons.Icons.Filled.Check, "Done", tint = Color.White, modifier = Modifier.size(16.dp))
-        else Text("$number", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        // Dark tick on the green fill, onPrimary number on the blue fill: both stay readable in dark mode.
+        if (done) Icon(Icons.Filled.Check, "Done", tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(16.dp))
+        else Text("$number", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -92,7 +95,7 @@ fun BrandMark(size: Int = 32) {
 fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, subtitle: String? = null) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            androidx.compose.material3.IconButton(onClick = onBack) {
+            IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
             }
         } else {
@@ -143,11 +146,10 @@ fun MoneyPath(stages: List<MoneyStage>, modifier: Modifier = Modifier) {
     val teal = tealLine()
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val hollowColor = MaterialTheme.colorScheme.outline
-    val dark = isSystemInDarkTheme()
-    val doneColor = if (dark) MaterialTheme.colorScheme.onSurface else Navy
-    // Warning / Danger are too dim on the dark page, so dark mode uses brighter versions.
-    val actionColor = if (dark) Color(0xFFFBBF24) else Warning
-    val problemColor = if (dark) Color(0xFFF87171) else Danger
+    val doneColor = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy
+    // The helpers pick brighter amber / red in dark mode.
+    val actionColor = warningColor()
+    val problemColor = dangerColor()
     Column(modifier) {
         stages.forEachIndexed { index, stage ->
             val first = index == 0

@@ -100,48 +100,48 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
 
     // Plain header, then one flat result card in the middle of the page.
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-    ScreenHeader("Payment", onViewDeal)
-    Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-        val deal = vm.deal
-        when (deal?.status) {
-            "FUNDS_HELD", "SHIPPED", "COMPLETED", "DISPUTED" ->
-                ResultCard(
-                    Icons.Filled.Lock, successColor(), "Payment received",
-                    "${formatPrice(deal.price)} is now held safely by TrustBridge. The seller has been told to ship, " +
-                        "and is only paid after you confirm the item is OK.",
-                ) {
-                    PrimaryButton("View deal", loading = false, onClick = onViewDeal)
-                }
-
-            "AWAITING_PAYMENT" ->
-                ResultCard(
-                    Icons.Filled.WarningAmber, warningColor(), "Payment not completed",
-                    "No money was taken. The payment page expired or the payment failed. You can try again.",
-                ) {
-                    ErrorText(vm.error)
-                    PrimaryButton("Try again", vm.busy, onClick = { vm.reopen { openInBrowserTab(context, it) } })
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = onViewDeal) { Text("Back to deal") }
-                }
-
-            else -> // PAYMENT_PENDING or still loading
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+        ScreenHeader("Payment", onViewDeal)
+        Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            val deal = vm.deal
+            when (deal?.status) {
+                "FUNDS_HELD", "SHIPPED", "COMPLETED", "DISPUTED" ->
+                    ResultCard(
+                        Icons.Filled.Lock, successColor(), "Payment received",
+                        "${formatPrice(deal.price)} is now held safely by TrustBridge. The seller has been told to ship, " +
+                            "and is only paid after you confirm the item is OK.",
                     ) {
-                        CircularProgressIndicator(Modifier.size(64.dp), strokeWidth = 5.dp)
-                        Text("Waiting for confirmation", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "We are waiting for Stripe to confirm your payment. This usually takes a few seconds after you pay.",
-                            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        PrimaryButton("View deal", loading = false, onClick = onViewDeal)
+                    }
+
+                "AWAITING_PAYMENT" ->
+                    ResultCard(
+                        Icons.Filled.WarningAmber, warningColor(), "Payment not completed",
+                        "No money was taken. The payment page expired or the payment failed. You can try again.",
+                    ) {
                         ErrorText(vm.error)
-                        TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.reopen { openInBrowserTab(context, it) } }, enabled = !vm.busy) { Text("Open payment page again") }
+                        PrimaryButton("Try again", vm.busy, onClick = { vm.reopen { openInBrowserTab(context, it) } })
                         TextButton(shape = MaterialTheme.shapes.small, onClick = onViewDeal) { Text("Back to deal") }
                     }
-                }
+
+                else -> // PAYMENT_PENDING or still loading
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            CircularProgressIndicator(Modifier.size(64.dp), strokeWidth = 5.dp)
+                            Text("Waiting for confirmation", style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                "We are waiting for Stripe to confirm your payment. This usually takes a few seconds after you pay.",
+                                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            ErrorText(vm.error)
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.reopen { openInBrowserTab(context, it) } }, enabled = !vm.busy) { Text("Open payment page again") }
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = onViewDeal) { Text("Back to deal") }
+                        }
+                    }
+            }
         }
-    }
     }
 }

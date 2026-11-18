@@ -3,6 +3,7 @@ package com.trustbridge.app.ui.verify
 import com.trustbridge.app.ui.theme.dangerColor
 import com.trustbridge.app.ui.theme.warningColor
 import com.trustbridge.app.ui.theme.successColor
+import com.trustbridge.app.ui.theme.tealText
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -245,7 +246,7 @@ fun VerifyIdentityScreen(vm: VerifyIdentityViewModel, onBack: () -> Unit) {
                     vm.loadingStatus -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
 
                     status?.verificationStatus == "verified" ->
-                        StatusCard(Icons.Filled.VerifiedUser, successColor(), "You are verified", "You can create and join deals. Other people see a Verified badge next to your name.")
+                        StatusCard(Icons.Filled.VerifiedUser, tealText(), "You are verified", "You can create and join deals. Other people see a Verified badge next to your name.")
 
                     status?.verificationStatus == "pending" ->
                         StatusCard(
@@ -364,7 +365,7 @@ private fun RowScope.HeaderStep(label: String, done: Boolean) {
                 .border(1.5.dp, if (done) successColor() else MaterialTheme.colorScheme.outline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) Icon(Icons.Filled.Check, "Done", tint = Color.White, modifier = Modifier.size(18.dp))
+            if (done) Icon(Icons.Filled.Check, "Done", tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.height(4.dp))
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)

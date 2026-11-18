@@ -60,7 +60,7 @@ Each screen has a **ViewModel** holding its state (what is typed, loading, error
 
 ## Look of the app
 
-Flat and plain: IBM Plex Sans is bundled in `res/font` (with its OFL licence), cards are flat with a 1dp
+Flat and plain: IBM Plex Sans is bundled in `res/font` (its OFL licence is in `app/src/main/assets/licenses/IBM-Plex-OFL.txt`), cards are flat with a 1dp
 outline, and teal is used only for money held by Stripe and for "verified". Home and Profile show the money
 path (held / waiting / paid out). Each screen has one filled button (the next step); everything else is
 outlined or text. Shared components are in `ui/components/Brand.kt` and `ui/components/Money.kt`; the

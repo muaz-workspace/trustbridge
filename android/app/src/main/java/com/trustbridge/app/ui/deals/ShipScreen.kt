@@ -1,5 +1,6 @@
 package com.trustbridge.app.ui.deals
 
+import androidx.compose.material3.MaterialTheme
 import com.trustbridge.app.ui.components.FormCard
 import com.trustbridge.app.ui.components.FormScreen
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ fun ShipScreen(vm: ShipViewModel, onShipped: () -> Unit, onBack: () -> Unit) {
 
         FormCard("Courier and tracking", "The tracking number is your proof if there is a dispute.") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                COURIERS.forEach { c -> FilterChip(selected = vm.courier == c, onClick = { vm.courier = c }, label = { Text(c) }) }
+                COURIERS.forEach { c -> FilterChip(selected = vm.courier == c, onClick = { vm.courier = c }, label = { Text(c) }, shape = MaterialTheme.shapes.extraSmall) }
             }
             FormField(vm.courier, { vm.courier = it }, "Courier", e["courier"])
             // Don't change the text while typing (it can make the keyboard drop letters); the keyboard types capitals.
