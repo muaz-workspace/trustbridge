@@ -1,0 +1,1626 @@
+{
+  "info": {
+    "name": "TrustBridge API (local)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Act as the app users without the Android app.\n\n1. Start the backend: `cd backend && composer serve`\n2. For payments also run `stripe listen ...` (command in CLAUDE.md).\n3. Run '0. Log in' first (saves tokens). Then go folder by folder, top to bottom.\n\nSeeded users (password: password): ali@ (verified, has bank details), siti@ (verified, has bank details), abu@ (unverified).\nOpen the Postman Console (View > Show Postman Console) to see the deal status after each request."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token_ali",
+      "value": ""
+    },
+    {
+      "key": "token_siti",
+      "value": ""
+    },
+    {
+      "key": "token_abu",
+      "value": ""
+    },
+    {
+      "key": "deal_id",
+      "value": ""
+    },
+    {
+      "key": "deal_code",
+      "value": ""
+    },
+    {
+      "key": "dispute_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Log in (run first)",
+      "item": [
+        {
+          "name": "Login as Ali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Saves the token into the collection variable token_ali.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "email",
+                  "value": "ali@trustbridge.test",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "device_name",
+                  "value": "postman",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged in', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_ali', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Siti",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Saves the token into the collection variable token_siti.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "email",
+                  "value": "siti@trustbridge.test",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "device_name",
+                  "value": "postman",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged in', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_siti', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as Abu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Saves the token into the collection variable token_abu.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "email",
+                  "value": "abu@trustbridge.test",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "device_name",
+                  "value": "postman",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logged in', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_abu', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ali: GPS location -> \"Shah Alam, Selangor\"",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/location",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "location"
+              ]
+            },
+            "description": "Needed before creating or joining a deal (detected in the last 2 hours, else 403 LOCATION_REQUIRED). The app does this automatically with GPS every time it opens. The server keeps only the town + state, never the coordinates.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\": 3.0738, \"longitude\": 101.5183}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Siti: GPS location -> \"Kajang, Selangor\"",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/location",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "location"
+              ]
+            },
+            "description": "Needed before creating or joining a deal (detected in the last 2 hours, else 403 LOCATION_REQUIRED). The app does this automatically with GPS every time it opens. The server keeps only the town + state, never the coordinates.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"latitude\": 2.9927, \"longitude\": 101.7909}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Me (Siti)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Verification (Abu, unverified)",
+      "item": [
+        {
+          "name": "Abu tries to create a deal -> 403 NOT_VERIFIED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_abu}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "role",
+                  "value": "buyer",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Test",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "camera",
+                  "type": "text"
+                },
+                {
+                  "key": "item_condition",
+                  "value": "good",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "100",
+                  "type": "text"
+                },
+                {
+                  "key": "inspection_days",
+                  "value": "3",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Abu submits verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verification"
+              ]
+            },
+            "description": "Pick two images and a short MP4 (dummy data only). Then approve it in /admin > Verifications.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_abu}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "full_name",
+                  "value": "Abu Bin Bakar",
+                  "type": "text"
+                },
+                {
+                  "key": "ic_number",
+                  "value": "900101-14-5678",
+                  "type": "text"
+                },
+                {
+                  "key": "liveness_challenge",
+                  "value": "turn_left,blink",
+                  "type": "text"
+                },
+                {
+                  "key": "ic_front",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                },
+                {
+                  "key": "ic_back",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                },
+                {
+                  "key": "face_video",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Abu checks verification status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "verification"
+              ]
+            },
+            "description": "After the admin approves/rejects, verification_status changes; a rejection shows reject_reason.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_abu}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Seller bank details",
+      "item": [
+        {
+          "name": "Ali views bank details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ali updates bank details",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payout"
+              ]
+            },
+            "description": "Postman sends PUT form-data; Laravel reads it fine. Account number comes back masked.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "bank_name",
+                  "value": "Maybank",
+                  "type": "text"
+                },
+                {
+                  "key": "account_holder",
+                  "value": "Ali Seller",
+                  "type": "text"
+                },
+                {
+                  "key": "account_number",
+                  "value": "112233445566",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Happy path: create -> join -> pay -> ship -> confirm",
+      "item": [
+        {
+          "name": "Ali creates a deal as seller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals"
+              ]
+            },
+            "description": "Saves deal_id and deal_code. Photo is optional (untick the photos[] row if you don't pick one).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "role",
+                  "value": "seller",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Sony A7 III",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Shutter count 12k, with box",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "camera",
+                  "type": "text"
+                },
+                {
+                  "key": "item_condition",
+                  "value": "good",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "4500.00",
+                  "type": "text"
+                },
+                {
+                  "key": "inspection_days",
+                  "value": "3",
+                  "type": "text"
+                },
+                {
+                  "key": "photos[]",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data || pm.response.json().deal;",
+                  "if (d) { pm.collectionVariables.set('deal_id', d.id); pm.collectionVariables.set('deal_code', d.code); }",
+                  "pm.test('status ' + (d ? d.status : pm.response.code), () => pm.expect(pm.response.code).to.be.below(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Abu previews by code -> 403 (unverified)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/code/{{deal_code}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "code",
+                "{{deal_code}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_abu}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti previews by code",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/code/{{deal_code}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "code",
+                "{{deal_code}}"
+              ]
+            },
+            "description": "Shows the seller's verified badge, is_flagged warning and open_role = buyer.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ali tries to join own deal -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "accept"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti joins (accept)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "accept"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti pays -> open checkout_url in browser",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "pay"
+              ]
+            },
+            "description": "Copy checkout_url into your browser and pay with test card 4242 4242 4242 4242, any future date, any CVC. Needs stripe listen running.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }",
+                  "console.log('OPEN THIS IN YOUR BROWSER:', pm.response.json().checkout_url);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti refreshes the deal (wait for FUNDS_HELD)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}"
+              ]
+            },
+            "description": "Only the Stripe webhook can change the status to FUNDS_HELD.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ali ships",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/ship",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "ship"
+              ]
+            },
+            "description": "Pick any image as the proof photo.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "courier",
+                  "value": "Pos Laju",
+                  "type": "text"
+                },
+                {
+                  "key": "tracking_number",
+                  "value": "EP123456789MY",
+                  "type": "text"
+                },
+                {
+                  "key": "proof_photo",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ali tries to confirm (release) -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "confirm"
+              ]
+            },
+            "description": "Core rule 6: the seller can never release the money.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti confirms received -> COMPLETED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "confirm"
+              ]
+            },
+            "description": "Then in /admin > Transactions, record the seller payout.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ali sees payout status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Dispute path (use instead of 'Siti confirms')",
+      "item": [
+        {
+          "name": "Siti raises a dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/dispute",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "dispute"
+              ]
+            },
+            "description": "Reasons: not_received, not_as_described, damaged, fake, other. Evidence photo is optional.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "reason",
+                  "value": "not_as_described",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Shutter count is 80k, not 12k.",
+                  "type": "text"
+                },
+                {
+                  "key": "evidence[]",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }",
+                  "const d = pm.response.json().data; if (d && d.dispute) pm.collectionVariables.set('dispute_id', d.dispute.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ali responds to the dispute",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/disputes/{{dispute_id}}/respond",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "disputes",
+                "{{dispute_id}}",
+                "respond"
+              ]
+            },
+            "description": "Then decide it in /admin > Disputes (refund or release, optional flag/suspend).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "response",
+                  "value": "The shutter count was shown in photo 2 of the listing.",
+                  "type": "text"
+                },
+                {
+                  "key": "evidence[]",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a JPG/PNG (or MP4 for face_video) from your computer"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Siti sees the admin decision",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Cancel / refund",
+      "item": [
+        {
+          "name": "Cancel before payment (either party)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Works in PENDING_ACCEPTANCE / AWAITING_PAYMENT.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "reason",
+                  "value": "Changed my mind",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seller cancels after payment -> Stripe refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Works in FUNDS_HELD (before shipping). The buyer gets a full refund through Stripe.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ali}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "reason",
+                  "value": "Item damaged before shipping",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. My deals",
+      "item": [
+        {
+          "name": "Siti: all my deals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Siti: deals where I am the buyer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals?role=buyer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals"
+              ],
+              "query": [
+                {
+                  "key": "role",
+                  "value": "buyer"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logout Siti",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

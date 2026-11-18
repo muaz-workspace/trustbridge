@@ -1,0 +1,27 @@
+$kind: http-request
+description: Saves the token into the collection variable token_ali.
+url: "{{baseUrl}}/login"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: email
+      value: ali@trustbridge.test
+    - type: text
+      key: password
+      value: password
+    - type: text
+      key: device_name
+      value: postman
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('logged in', () => pm.response.to.have.status(200));
+      pm.collectionVariables.set('token_ali', pm.response.json().token);
+    language: text/javascript
+order: 1000

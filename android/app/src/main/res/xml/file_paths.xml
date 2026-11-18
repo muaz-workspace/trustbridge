@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only this folder inside the app's private cache is shared with the camera app. -->
+<paths>
+    <cache-path name="verification" path="verification/" />
+    <cache-path name="receipts" path="receipts/" />
+</paths>

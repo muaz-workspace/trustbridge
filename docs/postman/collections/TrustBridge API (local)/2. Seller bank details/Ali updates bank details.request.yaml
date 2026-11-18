@@ -1,0 +1,23 @@
+$kind: http-request
+description: Postman sends PUT form-data; Laravel reads it fine. Account number comes back masked.
+url: "{{baseUrl}}/payout"
+method: PUT
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: bank_name
+      value: Maybank
+    - type: text
+      key: account_holder
+      value: Ali Seller
+    - type: text
+      key: account_number
+      value: "112233445566"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_ali}}"
+order: 2000

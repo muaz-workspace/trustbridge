@@ -1,0 +1,255 @@
+# TrustBridge – Project Brief for Claude Code
+
+TrustBridge is a Final Year Project (UniKL, BIT Software Engineering): an escrow system for peer-to-peer
+trading of high-value goods in Malaysia (cameras, laptops, watches). Buyer pays, Stripe holds the money,
+and it is released to the seller only after the buyer confirms receipt or an admin resolves a dispute.
+
+The full design (diagrams, tables, flows) is in `docs/DESIGN.md`. This file is the short version and
+the working rules.
+
+## Students working on this
+Two students. They must understand every part of the code for their viva, so:
+- Build in small steps. After each step, explain in plain words (Malay–English mix is fine) what was
+  built, which files changed, and how to test it.
+- Prefer simple, readable Laravel conventions over clever abstractions.
+- Never commit secrets. `.env` stays out of Git.
+
+## Repository layout
+```
+trustbridge/
+  backend/      Laravel 11/12 (REST API + Filament admin panel)
+  android/      Kotlin + Jetpack Compose app (built and run in Android Studio)
+  docs/         DESIGN.md and other report material
+```
+
+## Stack
+| Part | Tech |
+| --- | --- |
+| Android app (buyer + seller) | Kotlin, Jetpack Compose, Retrofit, Coil, CameraX, ML Kit Face Detection |
+| Backend API | Laravel + Sanctum (bearer tokens) |
+| Admin web | Filament (inside the same Laravel project, at `/admin`) |
+| Database | MySQL |
+| Files | Laravel private storage (`storage/app/private`), served only to owner and admins |
+| Payment | Stripe **test mode / sandbox** only. Stripe Checkout into the platform account; Stripe holds the money; refunds via Stripe. Seller payout = admin bank transfer, recorded in the system (see note below) |
+
+> **Payout note (changed in Step 5).** Stripe does not allow a Malaysian platform to create connected
+> accounts that receive transfers (the platform would have to be loss-liable, which is blocked in MY).
+> So there is no Stripe Connect / Transfer. Money is still collected and held by Stripe; on release the
+> deal becomes COMPLETED with "seller payout pending", and an admin pays the seller's saved bank account
+> and records the reference. Payment code sits behind `App\Contracts\PaymentGateway`, so Transfers can be
+> added later if Stripe enables it.
+
+## Core rules (do not break these)
+1. **Roles are per deal.** A user is buyer in one deal and seller in another. Either party may create a
+   deal and choose their role; the other party joins with a 6-character code and takes the open role.
+2. **Verification required.** A user must be `verified` (and not `suspended`) to create, join or pay.
+   Enforce in the backend, not only the app.
+3. **Seller payout required.** Whoever is the seller (creating or joining as seller) must have bank
+   details saved (`User::hasPayoutReady()`). The account number is stored encrypted.
+4. **State machine in one place.** All deal status changes go through one service
+   (e.g. `App\Services\DealStateMachine`) that checks the allowed transition, runs inside a DB
+   transaction, and writes a `transaction_events` row (actor, from, to, note).
+5. **Only the verified webhook marks a deal paid.** Returning from Stripe Checkout in the app never
+   changes status. Check the webhook signature, amount, and that the event id is not already in
+   `stripe_events`.
+6. **The seller can never trigger a release.** Only buyer confirmation, an admin dispute decision, or the
+   automatic release by the system after the inspection period ends with no dispute.
+7. **Stripe calls that move money use idempotency keys** based on the deal id (`Deal::idempotencyKey()`).
+8. **Never store card data.** Only Stripe ids (checkout session, payment intent, refund).
+
+## Deal states
+`PENDING_ACCEPTANCE → AWAITING_PAYMENT → PAYMENT_PENDING → FUNDS_HELD → SHIPPED → COMPLETED`
+plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
+
+| From | To | Trigger | Condition |
+| --- | --- | --- | --- |
+| (new) | PENDING_ACCEPTANCE | Buyer or seller creates deal | Creator verified, not suspended; if seller, payout ready |
+| PENDING_ACCEPTANCE | AWAITING_PAYMENT | Other party joins with code and accepts | Joiner verified, not suspended, not creator; if seller, payout ready |
+| PENDING_ACCEPTANCE, AWAITING_PAYMENT | CANCELLED | Buyer or seller | No payment made |
+| AWAITING_PAYMENT | PAYMENT_PENDING | Buyer taps Pay | Checkout Session created |
+| PAYMENT_PENDING | FUNDS_HELD | Webhook `checkout.session.completed` | Signature valid, amount matches, event not processed |
+| PAYMENT_PENDING | AWAITING_PAYMENT | Webhook | Session expired or payment failed |
+| FUNDS_HELD | SHIPPED | Seller marks shipped | Courier + tracking number |
+| FUNDS_HELD | REFUNDED | Seller cancels before shipping | Stripe refund succeeds |
+| FUNDS_HELD | REFUNDED | System (`deals:process-deadlines`) | Not shipped within `dispatch_days` (5) of payment; Stripe refund succeeds |
+| SHIPPED | COMPLETED | Buyer confirms received | Seller payout becomes pending; admin records bank transfer |
+| SHIPPED | COMPLETED | System (`deals:process-deadlines`) | inspection_days after shipped_at passed with no dispute |
+| SHIPPED | DISPUTED | Buyer raises dispute | Within inspection_days of shipped_at |
+| DISPUTED | COMPLETED | Admin decides release | Seller payout becomes pending; admin records bank transfer |
+| DISPUTED | REFUNDED | Admin decides refund | Stripe refund succeeds |
+
+## Database (MySQL, money as DECIMAL(10,2) MYR)
+- **users**: id, name, email (unique), phone, password, role (user/admin), admin_role (super/reviewer/finance), verification_status
+  (unverified/pending/verified/rejected), account_status (active/flagged/suspended), payout_bank_name,
+  payout_account_holder, payout_account_number (encrypted), avatar_path, location_area, location_updated_at, timestamps
+- **verifications**: id, user_id, full_name, ic_number (encrypted, `encrypted` cast), ic_number_hash (HMAC-SHA256 of the 12 digits, for search), ic_front_path, ic_back_path, face_video_path,
+  liveness_challenge, status (pending/approved/rejected), reject_reason, reviewed_by, reviewed_at, timestamps
+- **deals**: id, code (unique, 6 chars), creator_id, seller_id (nullable), buyer_id (nullable), title,
+  description, category, item_condition, price, inspection_days, status, stripe_checkout_session_id,
+  stripe_payment_intent_id, stripe_refund_id, accepted_at, paid_at, shipped_at, completed_at,
+  seller_paid_at, seller_payout_reference, seller_paid_by, timestamps
+- **deal_photos**: id, deal_id, path
+- **shipments**: id, deal_id (unique), courier, tracking_number, proof_photo_path, shipped_at
+- **disputes**: id, deal_id (unique), raised_by, reason, description, seller_response, status
+  (open/resolved), decision (refund/release), decision_reason, decided_by, decided_at
+- **dispute_evidence**: id, dispute_id, user_id, path
+- **transaction_events**: id, deal_id, actor_id (null = system/Stripe), from_status, to_status, note, created_at
+- **stripe_events**: id, stripe_event_id (unique), type, processed_at
+- **moderation_actions**: id, user_id, admin_id, action (flag/unflag/suspend/unsuspend), reason,
+  dispute_id (nullable), created_at
+- **device_tokens**: id, user_id, token (unique, Firebase), platform, timestamps
+- **user_reports**: id, reporter_id, reported_user_id, deal_id, reason, description, status (open/resolved),
+  outcome (no_action/flagged/suspended), admin_note, resolved_by, resolved_at; **user_report_photos**: report_id, path
+- deals also has ship_reminder_sent_at / inspection_reminder_sent_at (24-hour reminder sent once)
+- **account_deletions**: id, former_user_id (no FK), method (removed/anonymised), reason, deals_kept, deals_cancelled, admin_id, timestamps;
+  users also has account_deleted_at (set when anonymised)
+- **ic_access_logs**: id, admin_id, subject_user_id (no FK, log outlives the user), verification_id, action (viewed_user_identity /
+  viewed_verification / opened_ic_front / opened_ic_back / opened_face_video), ip_address, created_at. Written by `IcAccessLogger`;
+  same admin + same thing within 5 minutes counts once.
+- **authority_requests**: id, subject_user_id (no FK), deal_id, agency (pdrm/pdrm_ccid/mcmc/court/other), report_number, request_reference,
+  officer_name, officer_id, received_on, notes, admin_id, export_count, last_exported_at, timestamps. Every export also writes
+  ic_access_logs action `disclosed_to_authority` (no de-duplication).
+- **reviews**: id, deal_id, reviewer_id, reviewee_id, rating (1-5), comment, timestamps; unique (deal_id, reviewer_id).
+  Allowed once per party after COMPLETED or REFUNDED; the average shows next to the Verified badge.
+
+## API (`/api`, JSON, Sanctum token except register, login, webhook)
+| Method | Endpoint | Who |
+| --- | --- | --- |
+| POST | /register, /login | Anyone |
+| POST | /forgot-password (email: 6-digit code emailed) · /reset-password (email, code, password, password_confirmation) | Anyone |
+| POST | /logout · GET /me | User |
+| POST, GET | /verification (IC front, IC back, face video, multipart) | User |
+| GET, PUT | /payout (seller bank details; account number returned masked) | Verified user |
+| GET, POST | /deals (list mine / create with photos + creator role) | User / verified user |
+| GET | /deals/{id} | Party of the deal |
+| GET | /deals/code/{code} | Verified user |
+| POST | /deals/{id}/accept · /cancel · /pay · /ship · /confirm · /dispute | Per state table |
+| POST | /disputes/{id}/respond | Seller |
+| POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
+| POST, DELETE | /devices (Firebase token for push notifications) | User |
+| GET | /me/summary (counts + money held / waiting / paid out) | User |
+| PUT | /me (phone; name only while NOT verified) · /me/password (logs out other devices) | User |
+| POST, DELETE | /me/avatar (profile photo, served by signed link) | User |
+| PUT, DELETE | /me/location (`latitude`, `longitude` from GPS -> server saves only "Kajang, Selangor"; coordinates not stored) | User |
+| GET | /users/{id}/profile (public trust profile: rating, reviews, history) | Users who share a deal with them, or preview their open deal |
+| POST | /users/{id}/report (reason, description, photos[] up to 3) | Same people as above; one open report per pair |
+| GET | /files/receipts/{deal} (PDF receipt, signed link given as `receipt_url`, COMPLETED / REFUNDED only) | Parties, admin |
+| GET | /files/report-packs/{deal}/{user} ("police report pack" PDF, signed per user as `report_pack_url`; disputed or refunded deals; no IC / phone / email / bank of the other party) | Parties |
+| POST | /stripe/webhook | Stripe (signature checked) |
+| GET (web) | /join/{code} (share link page, no deal details) · /.well-known/assetlinks.json (App Links) | Anyone |
+
+Admin actions (approve/reject verification, refund/release dispute, record seller payout, flag/suspend
+user) live in Filament, not in the public API.
+
+## Admin roles (least privilege)
+Staff = users with `role = admin`, plus `admin_role`: **super** (everything, changes other admins' roles),
+**reviewer** (verifications incl. IC files, reports, flag/suspend; no money), **finance** (seller payouts,
+dispute refund/release; no IC files, no moderation). Permissions are Gates in `AppServiceProvider`
+(`review-verifications`, `resolve-reports`, `moderate-users`, `move-money`, `manage-admins`, `delete-users`, `disclose-to-authorities`), checked by Filament
+AND again inside the services. New staff: `php artisan admin:create email "Name" --role=reviewer`.
+
+## Admin (Filament) pages
+Dashboard (same look as the app's Home): gradient header `AdminHero` (money held, payouts to send, completed deals,
+verified users) and `NeedsAction` (verifications, disputes, payouts, reports, flagged users, with how long the oldest has
+waited; each role sees only what it can act on) ·
+Verifications (view IC images, play face video, approve / reject with reason) · Transactions (tabs by where the money is: Money held · Waiting to ship · Waiting for buyer · Disputed · Payout to send ·
+Not paid yet · Finished, each with a count; columns "Waiting for" + "Deadline" from `DealResource::moneyStep()` (auto-refund /
+auto-release countdown, or how long a dispute / payout has waited); dashboard "Pay" opens `?tab=payout`; filter by show parties, Stripe ids, status history, "record seller payout" with bank reference) · Disputes (both sides' evidence, refund or release with
+reason, optional flag/suspend) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
+only), bank details (full number for super/finance, masked for reviewer), deals, reports, reviews, moderation history,
+logins & devices; search by IC number for super/reviewer; **Delete user** (super only, `UserDeletionService`: no deals ->
+removed; has deals -> personal data wiped, deals kept as "Deleted user #id", open no-money deals cancelled; blocked while a
+deal holds money or seller payout is pending); flag/suspend/unflag/unsuspend with reason). The dashboard also has two charts:
+deals per week (created vs completed) and deal outcomes. Reject IC and dispute refund/release have "Quick reasons" (`app/Support/ReasonTemplates.php`): pick one or more, the reason
+text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; app colours Navy #0B1F4B, Blue #1D4ED8,
+Teal #0E9F9A, gradient top bar, white rounded cards, gradient login page, dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Super admin = navy/blue, Reviewer = violet, Finance = green (gradient, buttons, logo tag "Reviewer" / "Finance", dashboard icon); the dashboard header numbers follow the role's job (reviewer: IC checks, reports, flagged users, no money; finance: money held, payouts, disputes, paid this month). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
+the ☰ button opens the full menu and the choice is remembered in the browser. Every list/detail page has a gradient header with pills and numbers
+(`getSubheading()` in each page, built with `App\Filament\Support\Hero`). Authority requests (super only: from a user's page "Authority request" records the official police / court request, then
+downloads the disclosure PDF with IC, bank, deals, reports, moderation; `AuthorityDisclosureService`; list page has "Download again").
+IC access log (super only, read-only: who opened whose IC number / photos / video). IC numbers are masked
+(`******-**-5678`) in the Users and Verifications lists; search needs the full IC (matched by hash); the review page warns when the
+same IC is on another account. Reports (user reports: resolve with no action / flag /
+suspend, reporter is notified). Transactions has "Download receipt" for finished deals.
+
+## Out of scope (do not build unless asked)
+Partial refunds, email notifications (except the forgot-password code), in-app chat, live money, automatic IC checks against government
+records. (Auto-release, the seller dispatch deadline and push notifications were added after the build order.)
+
+## Build order (backend first)
+1. Laravel project in `backend/`, MySQL connection, all migrations + models + relationships, seeders
+   (1 admin, 2 verified test users, 1 unverified user).
+2. Sanctum auth endpoints + `EnsureVerified` / `EnsureNotSuspended` middleware.
+3. Verification upload API + Filament Verifications page.
+4. Deals: create, preview by code, accept, cancel, with `DealStateMachine` + `transaction_events`.
+5. Stripe: seller bank details, Checkout + webhook (Stripe CLI locally), confirm → payout pending, refunds.
+6. Ship, dispute, respond; Filament Disputes + Transactions pages.
+7. Moderation (flag/suspend) + Filament Users page + dashboard widgets.
+8. Feature tests for every state transition and for "seller cannot release" / "duplicate webhook ignored".
+   Done: see `docs/TESTING.md` (rule → test and transition → test maps). Run with `cd backend && php artisan test`.
+Then the Android app, screen by screen, against the working API.
+
+## Environment
+- Stripe keys go in `backend/.env`: `STRIPE_KEY=pk_test_...`, `STRIPE_SECRET=sk_test_...`,
+  `STRIPE_WEBHOOK_SECRET=whsec_...` (from `stripe listen` locally).
+- Run the backend with `composer serve` (loads `php-dev/uploads.ini` for bigger uploads).
+- Android app (`android/`, see `android/README.md`): AGP 9.4.0 (max for the installed Android Studio), Kotlin 2.4, compileSdk/targetSdk 37, minSdk 26.
+  Backend URL is `api.baseUrl` in `android/local.properties` (emulator: `http://10.0.2.2:8000/api/`).
+  Android 17 needs the runtime permission `ACCESS_LOCAL_NETWORK` to reach a local dev server;
+  `LocalNetworkGate.kt` asks for it only when the URL is a local address.
+- Face video for verification is **15 seconds** (3 random challenges, 5 s each), recorded in-app with
+  CameraX at 480p, checked on the phone by ML Kit (`LivenessChecker.kt`, unit-tested). The emulator's
+  front camera has no face, so debug builds offer "Use anyway (test build only)"; release builds do not.
+- Deadlines: `php artisan deals:process-deadlines` (auto-refund if not shipped in `TRUSTBRIDGE_DISPATCH_DAYS`,
+  auto-release after the inspection period) is scheduled every 15 minutes. Locally run `php artisan schedule:work`
+  in its own terminal; on the server add the usual cron line `* * * * * php artisan schedule:run`.
+- Push notifications (Firebase Cloud Messaging): every message text is in `app/Listeners/SendPushNotifications.php`,
+  fired after commit by `DealStatusChanged` (from `DealStateMachine`) and three other events. Needs
+  `backend/storage/app/firebase-service-account.json` (not in Git) and `android/app/google-services.json`;
+  without them the backend only logs notifications and the app skips Firebase.
+- **Public demo** (Cloudflare Tunnel `trustbridge`, config `~/.cloudflared/trustbridge.yml`):
+  `https://trustbridge.motoride.site` -> this Mac. Stop `composer serve`, then `cd backend && ./demo-start.sh`
+  (backend with `.env.demo` = debug off, scheduler, tunnel, keeps the Mac awake; Ctrl+C stops all).
+  Stripe sends webhooks to a test-mode endpoint for that URL (secret in `.env.demo`), so `stripe listen` is not
+  needed in demo mode. `api.motoride.site` belongs to another project: do not change it.
+  Demo APK: `cd android && ./gradlew assembleDebug -PapiBaseUrl=https://trustbridge.motoride.site/api/`.
+- Test the app endpoints without the Android app: import `docs/TrustBridge-API.postman_collection.json`
+  into Postman (logs in the seeded users and walks a deal through every step).
+- Forward webhooks locally (the CLI now requires `--events`):
+  `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,checkout.session.async_payment_failed --forward-to localhost:8000/api/stripe/webhook`
+- **Share link / QR:** every deal has `share_url` (`https://<server>/join/ABC123`). Deal Created shows it as a QR code;
+  Join deal has "Scan QR code" (Google code scanner, Play services). The link opens the app directly when
+  `/.well-known/assetlinks.json` lists the APK's signing key (`ANDROID_CERT_SHA256` in `.env` / `.env.demo`, debug key
+  now); otherwise the web page has an "Open in TrustBridge" button (`trustbridge://join/CODE`). The app's link host
+  comes from `api.baseUrl`. Logged-out users are sent to Join deal right after login.
+- App home shows "Needs your action" (`ActionItems.kt`, from `available_actions`); Deal Detail shows a step tracker and
+  countdown (`DealProgress.kt`). Android unit tests: `cd android && ./gradlew testDebugUnitTest`.
+- **Location = GPS, town + state only, MANDATORY.** The user cannot type it. `LocationGate.kt` covers the whole app after login
+  until the location is detected: every app start (new session), after logout, and when the app returns after 60 min. It needs
+  PRECISE permission (with "Approximate" Android never uses the GPS chip); no permission / GPS off -> Try again / Open Settings /
+  Log out. The server enforces it too: create or join a deal needs a location detected in the last
+  `TRUSTBRIDGE_LOCATION_MAX_AGE_MINUTES` (120), else 403 `LOCATION_REQUIRED` (`User::hasFreshLocation()`, `DealService`).
+  `AreaLocator.kt` reads the GPS chip (fallback fused), refuses fake-GPS (mock) positions, and sends the coordinates ONCE to
+  `PUT /me/location`. The server (`App\Services\AreaResolver`) finds the state (point-in-polygon) and the nearest town of
+  10,000+ people within 30 km, from `resources/geo/malaysia-areas.json` (GeoNames + geoBoundaries, CC BY, offline), and saves
+  only "Kajang, Selangor" + `location_updated_at`. Coordinates are never stored or logged; outside Malaysia -> 422. Rate limit 10/hour.
+  Shown under each party's name on deals as "Kajang, Selangor · GPS, detected 2 days ago", on the trust profile and in admin.
+  Emulator: choose "Precise", and feed GPS while the app waits (geo fix sends one point only):
+  `for i in $(seq 30); do adb emu geo fix 101.7909 2.9927; sleep 1; done` (Kajang).
+- **IC encryption:** decrypting needs `APP_KEY`. Losing or changing it makes IC numbers and bank account numbers unreadable,
+  so keep a safe copy of `.env` (never in Git).
+- **Fingerprint before money actions** (`ui/security/MoneyGuard.kt`, androidx.biometric): Pay, "Yes, release payment" and
+  "Save bank account" ask for fingerprint / face or the phone PIN. No screen lock -> "Protect your money" dialog
+  (Open Settings / Continue anyway). `MainActivity` is a `FragmentActivity` because BiometricPrompt needs it. Phone-side extra
+  layer only; the server still checks everything. Emulator: set a PIN in Settings > Security, add a fingerprint, then
+  `adb -e emu finger touch 1` when the prompt shows.
+- **Forgot password** (`PasswordResetService`): 6-digit code by email, only its hash stored in `password_reset_tokens`
+  (+ `attempts`); 15-minute expiry, single use, 5 wrong codes kills it, one new code per minute, same answer for unknown
+  emails; success logs the user out on every phone. With `MAIL_MAILER=log` + `MAIL_LOG_CHANNEL=mail` the email is written to
+  `storage/logs/mail.log` (works in demo mode too). Real emails now go through **Brevo SMTP** (`smtp-relay.brevo.com:587`, sender `noreply@trustbridge.motoride.site`;
+  domain authenticated with TXT brevo-code + 2 DKIM CNAMEs, "DNS only", under `trustbridge` in Cloudflare; Brevo IP blocking is
+  off). Login + SMTP key live only in `.env` / `.env.demo`. **After changing `.env` / `.env.demo`, restart `composer serve` /
+  `./demo-start.sh`**: `artisan serve` reads the env once at start, so changed values are not picked up until restart.
+- **Database viewer:** phpMyAdmin (`brew install phpmyadmin`, config `/opt/homebrew/etc/phpmyadmin.config.inc.php`, host 127.0.0.1,
+  root without password). Start with `cd backend && ./phpmyadmin-start.sh`, open http://127.0.0.1:8080 (this Mac only).
+  Do not install XAMPP: its own MySQL would clash with the Homebrew MySQL on port 3306 and hold none of the data.
+- Use only Stripe test cards and dummy IC data.

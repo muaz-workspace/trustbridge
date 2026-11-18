@@ -1,0 +1,35 @@
+$kind: http-request
+description: Pick two images and a short MP4 (dummy data only). Then approve it in /admin > Verifications.
+url: "{{baseUrl}}/verification"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: full_name
+      value: Abu Bin Bakar
+    - type: text
+      key: ic_number
+      value: 900101-14-5678
+    - type: text
+      key: liveness_challenge
+      value: turn_left,blink
+    - type: file
+      key: ic_front
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+    - type: file
+      key: ic_back
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+    - type: file
+      key: face_video
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_abu}}"
+order: 2000

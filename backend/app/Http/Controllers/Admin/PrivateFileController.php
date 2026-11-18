@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\DealPhoto;
+use App\Models\DisputeEvidence;
+use App\Models\Shipment;
+use App\Models\UserReportPhoto;
+use App\Models\Verification;
+use App\Services\IcAccessLogger;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Serves private files (IC images, face videos, deal photos, shipping proof, dispute evidence)
+ * to logged-in ADMINS only.
+ * The files live in storage/app/private, which has no public URL.
+ */
+class PrivateFileController extends Controller
+{
+    /** Which column holds the path for each file type in the URL. */
+    private const VERIFICATION_FILES = [
+        'ic-front' => 'ic_front_path',
+        'ic-back' => 'ic_back_path',
+        'face-video' => 'face_video_path',
+    ];
+
+    /** Deal-related files: URL type => [model, column holding the path]. */
+    private const DEAL_FILES = [
+        'deal-photos' => [DealPhoto::class, 'path'],
+        'shipments' => [Shipment::class, 'proof_photo_path'],
+        'dispute-evidence' => [DisputeEvidence::class, 'path'],
+        'report-photos' => [UserReportPhoto::class, 'path'],
+    ];
+
+    /** GET /admin/private/{type}/{id}, e.g. /admin/private/dispute-evidence/12 */
+    public function dealFile(Request $request, string $type, int $id): BinaryFileResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_unless(isset(self::DEAL_FILES[$type]), 404);
+
+        [$model, $column] = self::DEAL_FILES[$type];
+
+        return $this->serve($model::findOrFail($id)->{$column});
+    }
+
+    /** GET /admin/private/verifications/{verification}/{file} */
+    public function verification(Request $request, Verification $verification, string $file, IcAccessLogger $logger): BinaryFileResponse
+    {
+        // IC photos and face videos: only staff who review verifications (finance does not need them).
+        abort_unless($request->user()?->can('review-verifications'), 403);
+        abort_unless(isset(self::VERIFICATION_FILES[$file]), 404);
+
+        // e.g. "opened_ic_front" in the IC access log (a video's many range requests count once, see IcAccessLogger)
+        $logger->record($request->user(), $verification->user_id, 'opened_'.str_replace('-', '_', $file), $verification);
+
+        return $this->serve($verification->{self::VERIFICATION_FILES[$file]});
+    }
+
+    private function serve(?string $path): BinaryFileResponse
+    {
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        // response()->file() supports "Range" requests, so the browser can seek in the video.
+        return response()->file(Storage::disk('local')->path($path), [
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+}

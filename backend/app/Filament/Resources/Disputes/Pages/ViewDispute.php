@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Filament\Resources\Disputes\Pages;
+
+use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\Disputes\DisputeResource;
+use App\Models\Dispute;
+use App\Services\DisputeService;
+use App\Support\ReasonTemplates;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ViewRecord;
+use App\Filament\Support\Hero;
+use Illuminate\Contracts\Support\Htmlable;
+
+/**
+ * The admin's decision: full refund to the buyer or full release to the seller.
+ * Both need a reason, which both users will see in the app.
+ * In the same step the admin may flag or suspend the party who tried to cheat.
+ */
+class ViewDispute extends ViewRecord
+{
+    protected static string $resource = DisputeResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->decisionAction(
+                Dispute::DECISION_REFUND,
+                'Refund buyer',
+                'danger',
+                'heroicon-o-arrow-uturn-left',
+                'The full amount goes back to the buyer\'s card through Stripe. The deal becomes REFUNDED.',
+            ),
+            $this->decisionAction(
+                Dispute::DECISION_RELEASE,
+                'Release to seller',
+                'success',
+                'heroicon-o-check-badge',
+                'The deal becomes COMPLETED and the seller payout becomes pending (pay them from the Transactions page).',
+            ),
+        ];
+    }
+
+    private function decisionAction(string $decision, string $label, string $color, string $icon, string $description): Action
+    {
+        return Action::make($decision)
+            ->label($label)
+            ->color($color)
+            ->icon($icon)
+            // Refund / release moves money: finance + super only (reviewers can still read the dispute).
+            ->visible(fn (Dispute $record) => $record->status === Dispute::STATUS_OPEN && auth()->user()->can('move-money'))
+            ->requiresConfirmation()
+            ->modalHeading($label)
+            ->modalDescription($description)
+            ->schema([
+                ReasonTemplates::picker($decision === Dispute::DECISION_REFUND ? ReasonTemplates::DISPUTE_REFUND : ReasonTemplates::DISPUTE_RELEASE),
+                Textarea::make('reason')
+                    ->label('Reason (shown to both buyer and seller)')
+                    ->rows(4)
+                    ->required()
+                    ->maxLength(1000),
+                Select::make('moderate_target')
+                    ->label('Also take action against (optional)')
+                    ->options(fn (Dispute $record) => [
+                        'buyer' => "Buyer: {$record->deal->buyer->name} ({$record->deal->buyer->account_status})",
+                        'seller' => "Seller: {$record->deal->seller->name} ({$record->deal->seller->account_status})",
+                    ])
+                    ->placeholder('No one')
+                    ->visible(fn () => auth()->user()->can('moderate-users')) // finance cannot flag/suspend
+                    ->live(),
+                Select::make('moderate_action')
+                    ->label('Action')
+                    ->options(['flag' => 'Flag (warning shown to others)', 'suspend' => 'Suspend (cannot create, join or pay)'])
+                    ->visible(fn (Get $get) => filled($get('moderate_target')))
+                    ->required(fn (Get $get) => filled($get('moderate_target'))),
+            ])
+            ->action(function (Dispute $record, array $data, DisputeService $disputes) use ($decision, $label) {
+                $moderation = filled($data['moderate_target'] ?? null)
+                    ? ['target' => $data['moderate_target'], 'action' => $data['moderate_action']]
+                    : null;
+
+                try {
+                    $disputes->resolve($record, auth()->user(), $decision, $data['reason'], $moderation);
+                    Notification::make()->title("{$label}: done.")->success()->send();
+                } catch (BusinessRuleException $e) {
+                    // e.g. Stripe refund failed, or another admin already decided
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                }
+
+                $this->record->refresh();
+            });
+    }
+
+    public function getHeading(): string
+    {
+        return 'Dispute: '.$this->record->deal->title;
+    }
+
+    public function getSubheading(): Htmlable
+    {
+        $dispute = $this->record;
+        $deal = $dispute->deal;
+
+        return Hero::make(
+            'Deal '.$deal->code.' · reason: '.Hero::words($dispute->reason),
+            pills: array_values(array_filter([
+                Hero::pill(Hero::words($dispute->status), Hero::tone($dispute->status)),
+                $dispute->decision ? Hero::pill($dispute->decision === Dispute::DECISION_REFUND ? 'Refunded to buyer' : 'Released to seller', Hero::tone($dispute->decision)) : null,
+                $dispute->seller_response ? Hero::pill('Seller responded', 'white') : Hero::pill('No seller response yet', 'white'),
+            ])),
+            stats: [
+                Hero::stat(Hero::rm($deal->price), 'Held by Stripe'),
+                Hero::stat($deal->buyer?->name ?? '-', 'Buyer'),
+                Hero::stat($deal->seller?->name ?? '-', 'Seller'),
+                Hero::stat($dispute->created_at->diffForHumans(short: true), 'Raised'),
+            ],
+        );
+    }
+}

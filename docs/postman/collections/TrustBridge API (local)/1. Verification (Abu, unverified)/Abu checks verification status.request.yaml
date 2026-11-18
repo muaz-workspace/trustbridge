@@ -1,0 +1,11 @@
+$kind: http-request
+description: After the admin approves/rejects, verification_status changes; a rejection shows reject_reason.
+url: "{{baseUrl}}/verification"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_abu}}"
+order: 3000

@@ -1,0 +1,20 @@
+{
+    // The Android app (android/) is built and run in Android Studio. VS Code's Java extension
+    // (Red Hat / Buildship) cannot import Android Gradle projects: it shows
+    // "Project configurator 'org.eclipse.buildship.configurators.base' failed" and starts Gradle
+    // with its own Java, which breaks ./gradlew from the terminal. So: no Gradle import here.
+    "java.import.gradle.enabled": false,
+    "java.import.maven.enabled": false,
+    "java.configuration.updateBuildConfiguration": "disabled",
+
+    // Generated build output: do not search it or show its warnings.
+    "files.exclude": {
+        "android/build": true,
+        "android/app/build": true
+    },
+    "search.exclude": {
+        "android/build": true,
+        "android/app/build": true,
+        "backend/vendor": true
+    }
+}

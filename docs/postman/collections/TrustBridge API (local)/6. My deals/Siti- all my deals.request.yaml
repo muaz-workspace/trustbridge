@@ -1,0 +1,11 @@
+$kind: http-request
+name: "Siti: all my deals"
+url: "{{baseUrl}}/deals"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_siti}}"
+order: 1000

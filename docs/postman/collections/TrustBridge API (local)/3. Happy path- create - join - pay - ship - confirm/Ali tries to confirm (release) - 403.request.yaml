@@ -1,0 +1,20 @@
+$kind: http-request
+name: Ali tries to confirm (release) -> 403
+description: "Core rule 6: the seller can never release the money."
+url: "{{baseUrl}}/deals/{{deal_id}}/confirm"
+method: POST
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_ali}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const d = j.data || j.deal;
+      if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }
+      else { console.log('Answer:', j.error_code || '', j.message); }
+    language: text/javascript
+order: 9000

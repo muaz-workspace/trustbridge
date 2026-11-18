@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A dispute raised by the buyer (one per deal). The admin decides
+ * full refund or full release.
+ */
+class Dispute extends Model
+{
+    public const STATUS_OPEN = 'open';
+    public const STATUS_RESOLVED = 'resolved';
+
+    public const DECISION_REFUND = 'refund';
+    public const DECISION_RELEASE = 'release';
+
+    public const REASONS = ['not_received', 'not_as_described', 'damaged', 'fake', 'other'];
+
+    protected $fillable = [
+        'deal_id',
+        'raised_by',
+        'reason',
+        'description',
+        'seller_response',
+        'status',
+        'decision',
+        'decision_reason',
+        'decided_by',
+        'decided_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'decided_at' => 'datetime',
+        ];
+    }
+
+    public function deal(): BelongsTo
+    {
+        return $this->belongsTo(Deal::class);
+    }
+
+    /** The buyer who raised the dispute. */
+    public function raiser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'raised_by');
+    }
+
+    /** The admin who decided it. */
+    public function decider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /** Photos from both buyer and seller. */
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(DisputeEvidence::class);
+    }
+}

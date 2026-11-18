@@ -1,0 +1,32 @@
+$kind: http-request
+description: Pick any image as the proof photo.
+url: "{{baseUrl}}/deals/{{deal_id}}/ship"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: courier
+      value: Pos Laju
+    - type: text
+      key: tracking_number
+      value: EP123456789MY
+    - type: file
+      key: proof_photo
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_ali}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const d = j.data || j.deal;
+      if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }
+      else { console.log('Answer:', j.error_code || '', j.message); }
+    language: text/javascript
+order: 8000

@@ -1,0 +1,25 @@
+$kind: http-request
+description: Works in PENDING_ACCEPTANCE / AWAITING_PAYMENT.
+url: "{{baseUrl}}/deals/{{deal_id}}/cancel"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: reason
+      value: Changed my mind
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_siti}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const d = j.data || j.deal;
+      if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }
+      else { console.log('Answer:', j.error_code || '', j.message); }
+    language: text/javascript
+order: 1000

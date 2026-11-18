@@ -1,0 +1,18 @@
+$kind: collection
+description: |-
+  Act as the app users without the Android app.
+
+  1. Start the backend: `cd backend && composer serve`
+  2. For payments also run `stripe listen ...` (command in CLAUDE.md).
+  3. Run '0. Log in' first (saves tokens). Then go folder by folder, top to bottom.
+
+  Seeded users (password: password): ali@ (verified, has bank details), siti@ (verified, has bank details), abu@ (unverified).
+  Open the Postman Console (View > Show Postman Console) to see the deal status after each request.
+variables:
+  baseUrl: http://localhost:8000/api
+  token_ali: ""
+  token_siti: ""
+  token_abu: ""
+  deal_id: ""
+  deal_code: ""
+  dispute_id: ""

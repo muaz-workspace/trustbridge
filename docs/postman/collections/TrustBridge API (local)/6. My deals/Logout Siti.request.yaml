@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/logout"
+method: POST
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_siti}}"
+order: 3000

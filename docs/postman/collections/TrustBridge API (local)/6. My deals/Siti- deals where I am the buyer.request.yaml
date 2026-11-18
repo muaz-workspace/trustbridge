@@ -1,0 +1,13 @@
+$kind: http-request
+name: "Siti: deals where I am the buyer"
+url: "{{baseUrl}}/deals?role=buyer"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  role: buyer
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_siti}}"
+order: 2000

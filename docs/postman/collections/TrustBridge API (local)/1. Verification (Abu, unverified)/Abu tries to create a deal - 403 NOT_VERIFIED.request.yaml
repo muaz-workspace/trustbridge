@@ -1,0 +1,40 @@
+$kind: http-request
+name: Abu tries to create a deal -> 403 NOT_VERIFIED
+url: "{{baseUrl}}/deals"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: role
+      value: buyer
+    - type: text
+      key: title
+      value: Test
+    - type: text
+      key: category
+      value: camera
+    - type: text
+      key: item_condition
+      value: good
+    - type: text
+      key: price
+      value: "100"
+    - type: text
+      key: inspection_days
+      value: "3"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_abu}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const d = j.data || j.deal;
+      if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }
+      else { console.log('Answer:', j.error_code || '', j.message); }
+    language: text/javascript
+order: 1000

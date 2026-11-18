@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Models\Deal;
+use App\Models\TransactionEvent;
+use Filament\Widgets\ChartWidget;
+
+/** Dashboard: deals created vs completed per week, last 8 weeks. */
+class DealsPerWeekChart extends ChartWidget
+{
+    protected static ?int $sort = 2;
+
+    protected ?string $heading = 'Deals per week';
+
+    protected ?string $description = 'Created vs completed, last 8 weeks';
+
+    protected ?string $maxHeight = '260px';
+
+    protected function getType(): string
+    {
+        return 'line';
+    }
+
+    protected function getData(): array
+    {
+        $labels = $created = $completed = [];
+
+        for ($i = 7; $i >= 0; $i--) {
+            $start = now()->startOfWeek()->subWeeks($i);
+            $end = $start->copy()->endOfWeek();
+
+            $labels[] = $start->format('j M');
+            $created[] = Deal::whereBetween('created_at', [$start, $end])->count();
+            // Completed = moved to COMPLETED in that week (buyer confirm, admin release or auto-release)
+            $completed[] = TransactionEvent::where('to_status', Deal::STATUS_COMPLETED)->whereBetween('created_at', [$start, $end])->count();
+        }
+
+        return [
+            'labels' => $labels,
+            'datasets' => [
+                ['label' => 'Created', 'data' => $created, 'borderColor' => '#1D4ED8', 'backgroundColor' => '#1D4ED833'],
+                ['label' => 'Completed', 'data' => $completed, 'borderColor' => '#0E9F9A', 'backgroundColor' => '#0E9F9A33'],
+            ],
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return ['scales' => ['y' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]]]];
+    }
+}

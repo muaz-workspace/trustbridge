@@ -1,0 +1,29 @@
+$kind: http-request
+description: Then decide it in /admin > Disputes (refund or release, optional flag/suspend).
+url: "{{baseUrl}}/disputes/{{dispute_id}}/respond"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: response
+      value: The shutter count was shown in photo 2 of the listing.
+    - type: file
+      key: evidence[]
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_ali}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const d = j.data || j.deal;
+      if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }
+      else { console.log('Answer:', j.error_code || '', j.message); }
+    language: text/javascript
+order: 2000

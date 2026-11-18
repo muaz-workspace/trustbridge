@@ -1,0 +1,4 @@
+<resources>
+    <!-- The real colours come from Compose (ui/theme). This only covers the window before Compose draws. -->
+    <style name="Theme.TrustBridge" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

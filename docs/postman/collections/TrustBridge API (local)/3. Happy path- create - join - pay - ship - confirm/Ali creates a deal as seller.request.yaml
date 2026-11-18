@@ -1,0 +1,46 @@
+$kind: http-request
+description: Saves deal_id and deal_code. Photo is optional (untick the photos[] row if you don't pick one).
+url: "{{baseUrl}}/deals"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: role
+      value: seller
+    - type: text
+      key: title
+      value: Sony A7 III
+    - type: text
+      key: description
+      value: Shutter count 12k, with box
+    - type: text
+      key: category
+      value: camera
+    - type: text
+      key: item_condition
+      value: good
+    - type: text
+      key: price
+      value: "4500.00"
+    - type: text
+      key: inspection_days
+      value: "3"
+    - type: file
+      key: photos[]
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_ali}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const d = pm.response.json().data || pm.response.json().deal;
+      if (d) { pm.collectionVariables.set('deal_id', d.id); pm.collectionVariables.set('deal_code', d.code); }
+      pm.test('status ' + (d ? d.status : pm.response.code), () => pm.expect(pm.response.code).to.be.below(300));
+    language: text/javascript
+order: 1000

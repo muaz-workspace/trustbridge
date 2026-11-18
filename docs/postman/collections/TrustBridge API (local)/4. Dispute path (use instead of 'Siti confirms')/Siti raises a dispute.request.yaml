@@ -1,0 +1,33 @@
+$kind: http-request
+description: "Reasons: not_received, not_as_described, damaged, fake, other. Evidence photo is optional."
+url: "{{baseUrl}}/deals/{{deal_id}}/dispute"
+method: POST
+headers:
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: text
+      key: reason
+      value: not_as_described
+    - type: text
+      key: description
+      value: Shutter count is 80k, not 12k.
+    - type: file
+      key: evidence[]
+      src: []
+      description: Pick a JPG/PNG (or MP4 for face_video) from your computer
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_siti}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const j = pm.response.json();
+      const d = j.data || j.deal;
+      if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }
+      else { console.log('Answer:', j.error_code || '', j.message); }
+      const d = pm.response.json().data; if (d && d.dispute) pm.collectionVariables.set('dispute_id', d.dispute.id);
+    language: text/javascript
+order: 1000

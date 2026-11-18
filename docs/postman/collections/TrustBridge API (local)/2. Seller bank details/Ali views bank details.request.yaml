@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/payout"
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_ali}}"
+order: 1000

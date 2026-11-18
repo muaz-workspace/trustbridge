@@ -1,0 +1,164 @@
+package com.trustbridge.app.ui.location
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.trustbridge.app.data.ProfileRepository
+import com.trustbridge.app.data.api.ApiResult
+import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.Instant
+
+/**
+ * When this app session last sent a GPS location to the server. Kept in memory only, so it is
+ * empty again every time the app is started (= a new session) or the user logs out.
+ */
+object LocationSession {
+    /** Detect again when the app comes back after this long (server accepts up to 2 hours). */
+    val REFRESH_AFTER: Duration = Duration.ofMinutes(60)
+
+    var lastDetectedAt: Instant? = null
+        private set
+
+    fun detected(now: Instant = Instant.now()) { lastDetectedAt = now }
+    fun reset() { lastDetectedAt = null }
+
+    /** Plain Kotlin, unit-tested in LocationGateTest. */
+    fun needsDetect(last: Instant? = lastDetectedAt, now: Instant = Instant.now()): Boolean =
+        last == null || Duration.between(last, now) >= REFRESH_AFTER
+}
+
+/**
+ * MANDATORY location: covers the whole app (after login) until the phone's GPS location has been
+ * detected and sent to the server in this session. Runs by itself; the user only has to allow
+ * the permission the first time. Checked again whenever the app comes back to the screen.
+ *
+ * The server enforces the same rule (no fresh location -> cannot create / join a deal), so this
+ * screen is for the user's convenience, not the only protection.
+ */
+@Composable
+fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var needed by remember { mutableStateOf(LocationSession.needsDetect()) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var permissionMissing by remember { mutableStateOf(false) }
+
+    // Coming back from the background (or from Settings): is the location still fresh?
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (LocationSession.needsDetect()) needed = true
+    }
+
+    if (!needed) return
+
+    fun detect() {
+        if (busy) return
+        busy = true; error = null
+        scope.launch {
+            try {
+                val p = AreaLocator.currentPosition(context)
+                when (val r = profile.setArea(p.latitude, p.longitude)) {
+                    is ApiResult.Success -> { LocationSession.detected(); needed = false }
+                    is ApiResult.Error -> error = r.fieldErrors["latitude"] ?: r.message
+                }
+            } catch (e: AreaLocator.AreaError) {
+                error = e.message
+            } catch (e: SecurityException) {
+                permissionMissing = true
+                error = "Precise location permission is needed."
+            }
+            busy = false
+        }
+    }
+
+    // Precise is required: with "Approximate" Android never uses the GPS chip (see AreaLocator).
+    // If the user already chose Approximate, Android shows its own "Change to precise?" dialog.
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) { permissionMissing = false; detect() }
+        else {
+            permissionMissing = true
+            error = "TrustBridge needs PRECISE location (GPS) to continue. Choose \"Precise\" when asked, " +
+                "or open Settings > Permissions > Location and turn on \"Use precise location\"."
+        }
+    }
+
+    fun start() {
+        if (AreaLocator.hasFine(context)) { permissionMissing = false; detect() }
+        else askPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
+    // Start straight away: no button to press when everything is allowed.
+    LaunchedEffect(needed) { if (needed) start() }
+
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Filled.LocationOn, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
+        Text(
+            if (error == null) "Detecting your location…" else "Location needed",
+            style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+        )
+        Text(
+            "TrustBridge checks your town and state with GPS every time you open the app, e.g. \"Kajang, Selangor\". " +
+                "The other person in your deal sees only that, never your exact location.",
+            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        if (busy || error == null) {
+            CircularProgressIndicator()
+        } else {
+            Text(error!!, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+            Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
+            OutlinedButton(
+                onClick = {
+                    // No permission -> this app's settings page. Location off -> the phone's location settings.
+                    val intent = if (permissionMissing) {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    } else {
+                        Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                    }
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Open Settings") }
+            TextButton(onClick = onLogout) { Text("Log out") }
+        }
+    }
+}

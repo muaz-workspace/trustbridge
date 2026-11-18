@@ -1,0 +1,20 @@
+# TrustBridge (root). backend/ and android/ have their own .gitignore files too.
+.DS_Store
+Thumbs.db
+
+# Secrets: never in Git (CLAUDE.md)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+firebase-service-account.json
+google-services.json
+
+# Build output / big files
+*.apk
+*.aab
+build/
+
+# Postman's local workspace data
+docs/.postman/
