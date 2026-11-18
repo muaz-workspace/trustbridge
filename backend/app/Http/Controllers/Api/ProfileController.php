@@ -126,12 +126,16 @@ class ProfileController extends Controller
     public function updateLocation(Request $request, AreaResolver $resolver): UserResource
     {
         $data = $request->validate([
-            // Rough box around Malaysia (Peninsular + Sabah + Sarawak); the resolver does the exact check
-            'latitude' => ['required', 'numeric', 'between:0.5,7.6'],
-            'longitude' => ['required', 'numeric', 'between:99.5,119.5'],
+            'latitude' => ['required', 'numeric'],
+            'longitude' => ['required', 'numeric'],
         ]);
+        $lat = (float) $data['latitude'];
+        $lng = (float) $data['longitude'];
 
-        $area = $resolver->resolve((float) $data['latitude'], (float) $data['longitude']);
+        // Rough box around Malaysia (Peninsular + Sabah + Sarawak) first, then the resolver does the exact check.
+        // One plain message for both cases (the app shows it on the Location screen).
+        $inBox = $lat >= 0.5 && $lat <= 7.6 && $lng >= 99.5 && $lng <= 119.5;
+        $area = $inBox ? $resolver->resolve($lat, $lng) : null;
         if ($area === null) {
             throw ValidationException::withMessages(['latitude' => 'Your location is not in Malaysia.']);
         }

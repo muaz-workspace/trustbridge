@@ -57,11 +57,16 @@ class LocationAreaTest extends TestCase
 
         foreach ([
             ['latitude' => 'abc', 'longitude' => 101.5],
+            ['latitude' => 37.422, 'longitude' => -122.084],  // emulator default (California): outside the box
             ['latitude' => 13.75, 'longitude' => 100.5],      // Bangkok: outside the Malaysia box
             ['latitude' => 1.3521, 'longitude' => 103.8198],  // Singapore: inside the box, not in Malaysia
         ] as $bad) {
             $this->putJson('/api/me/location', $bad)->assertStatus(422);
         }
+
+        // Outside the box: the same plain message as outside the map, not "must be between 0.5 and 7.6"
+        $this->putJson('/api/me/location', ['latitude' => 37.422, 'longitude' => -122.084])
+            ->assertStatus(422)->assertJsonPath('message', 'Your location is not in Malaysia.');
     }
 
     public function test_other_party_sees_area_on_the_deal_and_profile(): void
