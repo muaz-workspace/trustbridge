@@ -50,6 +50,7 @@ import com.trustbridge.app.ui.auth.RegisterViewModel
 import com.trustbridge.app.ui.home.HomeScreen
 import com.trustbridge.app.ui.home.HomeViewModel
 import com.trustbridge.app.ui.inbox.InboxScreen
+import com.trustbridge.app.ui.intro.HowItWorksScreen
 import com.trustbridge.app.ui.inbox.InboxViewModel
 import com.trustbridge.app.ui.deals.CreateDealScreen
 import com.trustbridge.app.ui.deals.CreateDealViewModel
@@ -87,6 +88,7 @@ object Routes {
     const val HOME = "home"
     const val VERIFY = "verify"
     const val INBOX = "inbox"
+    const val HOW_IT_WORKS = "how-it-works?first={first}"
     const val PAYOUT = "payout"
     const val CREATE_DEAL = "deals/create"
     const val DEAL_CREATED = "deals/created/{id}"
@@ -101,6 +103,7 @@ object Routes {
     const val PUBLIC_PROFILE = "users/{id}"
     const val REPORT_USER = "users/{id}/report?name={name}"
 
+    fun howItWorks(first: Boolean) = "how-it-works?first=$first"
     fun dealCreated(id: Long) = "deals/created/$id"
     fun dealDetail(id: Long) = "deals/$id"
     fun joinDeal(code: String? = null) = if (code == null) "deals/join" else "deals/join?code=$code"
@@ -152,6 +155,19 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
     // After login/logout, clear the back stack so "Back" does not return to the previous screen.
     fun goTo(route: String) = nav.navigate(route) { popUpTo(0) { inclusive = true } }
 
+    // After login or register: the explainer once per phone, then Home.
+    val introScope = rememberCoroutineScope()
+    fun goHomeAfterLogin() {
+        introScope.launch {
+            goTo(if (container.tokenStore.introSeen()) Routes.HOME else Routes.howItWorks(first = true))
+        }
+    }
+
+    // App opened while already logged in (e.g. an install from before the explainer existed): show it once too.
+    LaunchedEffect(Unit) {
+        if (startLoggedIn && !container.tokenStore.introSeen()) nav.navigate(Routes.howItWorks(first = true))
+    }
+
     // Mandatory GPS location (LocationGate.kt): a new app session or logging out means "detect again".
     val authRoutes = listOf(Routes.LOGIN, Routes.REGISTER, Routes.FORGOT_PASSWORD)
     LaunchedEffect(currentRoute) { if (currentRoute in authRoutes) LocationSession.reset() }
@@ -181,7 +197,7 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
             }
             LoginScreen(
                 vm = vm,
-                onLoggedIn = { goTo(Routes.HOME) },
+                onLoggedIn = { goHomeAfterLogin() },
                 onRegisterClick = { nav.navigate(Routes.REGISTER) },
                 onForgotClick = { nav.navigate(Routes.FORGOT_PASSWORD) },
             )
@@ -199,7 +215,7 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
         composable(Routes.REGISTER) {
             RegisterScreen(
                 vm = appViewModel { RegisterViewModel(container.authRepository) },
-                onRegistered = { goTo(Routes.HOME) },
+                onRegistered = { goHomeAfterLogin() },
                 onBack = { nav.popBackStack() },
             )
         }
@@ -283,6 +299,7 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onVerifyClick = { nav.navigate(Routes.VERIFY) },
                 onPayoutClick = { nav.navigate(Routes.PAYOUT) },
                 onChangePassword = { nav.navigate(Routes.CHANGE_PASSWORD) },
+                onHowItWorks = { nav.navigate(Routes.howItWorks(first = false)) },
                 onViewPublicProfile = { id -> nav.navigate(Routes.publicProfile(id)) },
                 onLoggedOut = { goTo(Routes.LOGIN) },
                 onBack = { nav.popBackStack() },
@@ -325,6 +342,21 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onJoined = { deal -> nav.navigate(Routes.dealDetail(deal.id)) { popUpTo(Routes.HOME) } },
                 onSetUpPayout = { nav.navigate(Routes.PAYOUT) },
                 onBack = { nav.popBackStack() },
+            )
+        }
+        composable(
+            Routes.HOW_IT_WORKS,
+            arguments = listOf(navArgument("first") { type = NavType.BoolType; defaultValue = false }),
+        ) { entry ->
+            val first = entry.arguments?.getBoolean("first") ?: false
+            HowItWorksScreen(
+                showBack = !first,
+                onDone = {
+                    introScope.launch {
+                        container.tokenStore.setIntroSeen()
+                        if (first) goTo(Routes.HOME) else nav.popBackStack()
+                    }
+                },
             )
         }
         composable(Routes.INBOX) {
