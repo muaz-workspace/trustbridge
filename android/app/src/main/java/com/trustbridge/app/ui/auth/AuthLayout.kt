@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,12 +38,12 @@ import com.trustbridge.app.ui.theme.Navy
 
 /**
  * Shared flat look for Login, Register and Forgot password: brand mark and name at the top,
- * then the screen title, then the form inside an outlined card on the page background.
+ * then the screen title (left out when null: the subtitle then sits under the brand as a tagline), then the form inside an outlined card on the page background.
  * The status bar icons follow the system theme (enableEdgeToEdge in MainActivity), so nothing is set here.
  */
 @Composable
 fun AuthLayout(
-    title: String,
+    title: String?,
     subtitle: String,
     onBack: (() -> Unit)? = null,
     showTrustPoints: Boolean = true,
@@ -75,7 +76,9 @@ fun AuthLayout(
             )
         }
         Spacer(Modifier.height(24.dp))
-        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
+        if (title != null) {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
+        }
         Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
         if (showTrustPoints) {
             Spacer(Modifier.height(16.dp))
@@ -84,7 +87,7 @@ fun AuthLayout(
             TrustPoint(Icons.Filled.Replay, "Refunds")
         }
         Spacer(Modifier.height(24.dp))
-        OutlinedCard(Modifier) {
+        OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), content = form)
         }
         Spacer(Modifier.height(24.dp))
