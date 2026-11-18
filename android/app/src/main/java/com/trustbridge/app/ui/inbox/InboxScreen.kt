@@ -41,7 +41,11 @@ class InboxViewModel(private val profile: ProfileRepository) : ViewModel() {
     var loading by mutableStateOf(true)
     var error by mutableStateOf<String?>(null)
 
-    fun load() {
+    private var loaded = false // true after the first load, so Back from a deal or a rotation does not reload
+
+    fun load(force: Boolean = false) {
+        if (loaded && !force) return
+        loaded = true
         loading = true
         error = null
         viewModelScope.launch {
@@ -79,7 +83,7 @@ fun InboxScreen(
                 }
                 vm.error != null -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     ErrorText(vm.error)
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.load() }) { Text("Try again") }
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.load(force = true) }) { Text("Try again") }
                 }
                 vm.messages.isEmpty() -> Text(
                     "No notifications yet. Updates about your deals show up here.",
