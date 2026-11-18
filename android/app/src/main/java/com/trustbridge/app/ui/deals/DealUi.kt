@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.data.api.PartyDto
+import com.trustbridge.app.ui.components.moneyNumber
 import com.trustbridge.app.ui.theme.Blue
 import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
 import com.trustbridge.app.ui.theme.Warning
-import java.text.NumberFormat
 import java.util.Locale
 
 /** Options must match the backend (DealController::CATEGORIES / CONDITIONS). */
@@ -54,9 +54,7 @@ fun categoryLabel(code: String) = CATEGORIES.firstOrNull { it.first == code }?.s
 fun conditionLabel(code: String) = CONDITIONS.firstOrNull { it.first == code }?.second ?: code
 
 /** "4500.00" -> "RM4,500.00" */
-fun formatPrice(price: String): String =
-    "RM" + NumberFormat.getNumberInstance(Locale.US).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }
-        .format(price.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
+fun formatPrice(price: String): String = "RM" + moneyNumber(price)
 
 /** "2026-11-17T13:32:55.000000Z" -> "17 Nov 2026, 9:32 PM" in the phone's time zone. */
 fun formatDateTime(iso: String?): String {

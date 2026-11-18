@@ -93,7 +93,9 @@ private val DarkColors = darkColorScheme(
     surfaceContainer = Color(0xFF161B24),
     surfaceContainerHigh = Color(0xFF161B24),
     surfaceContainerHighest = Color(0xFF161B24),
-    surfaceVariant = Color(0xFF1E2A44),
+    surfaceVariant = Color(0xFF1C2230),
+    onSurfaceVariant = Color(0xFF98A2B3),
+    outline = Color(0xFF6B7280),
     outlineVariant = Color(0xFF2A3140),
     error = Color(0xFFF87171),
 )
