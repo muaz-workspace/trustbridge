@@ -14,6 +14,7 @@ class InboxController extends Controller
     {
         $user = $request->user();
 
+        // id breaks ties when two messages share the same second
         $messages = $user->inboxMessages()->latest()->latest('id')->limit(50)->get()
             ->map(fn ($message) => [
                 'id' => $message->id,

@@ -82,8 +82,10 @@ class InboxTest extends TestCase
     {
         $me = User::factory()->verified()->create();
         $other = User::factory()->verified()->create();
-        InboxMessage::create(['user_id' => $me->id, 'title' => 'Old', 'body' => 'b', 'created_at' => now()->subHour()]);
-        InboxMessage::create(['user_id' => $me->id, 'title' => 'New', 'body' => 'b', 'deal_id' => 5, 'screen' => 'deal', 'created_at' => now()]);
+        // The newer message is inserted first, so the older one has the HIGHER id: only created_at can put New first.
+        InboxMessage::create(['user_id' => $me->id, 'title' => 'New', 'body' => 'b', 'deal_id' => 5, 'screen' => 'deal']);
+        $old = new InboxMessage(['user_id' => $me->id, 'title' => 'Old', 'body' => 'b']);
+        $old->forceFill(['created_at' => now()->subHour(), 'updated_at' => now()->subHour()])->save();
         InboxMessage::create(['user_id' => $other->id, 'title' => 'Secret', 'body' => 'b']);
 
         $response = $this->actingAs($me)->getJson('/api/notifications')->assertOk();
