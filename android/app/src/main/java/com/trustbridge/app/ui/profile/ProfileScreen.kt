@@ -22,17 +22,19 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.trustbridge.app.ui.components.StatusBarScrim
-import com.trustbridge.app.ui.components.GradientHeader
 import com.trustbridge.app.ui.location.rememberShareArea
 import androidx.compose.material.icons.filled.Place
-import com.trustbridge.app.ui.components.HeaderBackRow
-import com.trustbridge.app.ui.components.RingedAvatar
-import com.trustbridge.app.ui.components.IconBubble
-import com.trustbridge.app.ui.components.Pill
 import com.trustbridge.app.ui.components.SectionTitle
-import com.trustbridge.app.ui.theme.Blue
-import com.trustbridge.app.ui.theme.Teal
+import com.trustbridge.app.ui.components.Avatar
+import com.trustbridge.app.ui.components.MoneyPath
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.ScreenHeader
+import com.trustbridge.app.ui.components.StatusTag
+import com.trustbridge.app.ui.components.homeMoneyStages
+import androidx.compose.foundation.border
+import com.trustbridge.app.ui.theme.tealText
+import com.trustbridge.app.ui.theme.warningColor
+import com.trustbridge.app.ui.theme.dangerColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,10 +92,6 @@ import com.trustbridge.app.data.api.SummaryDto
 import com.trustbridge.app.data.api.UserDto
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.FormField
-import com.trustbridge.app.ui.deals.formatPrice
-import com.trustbridge.app.ui.theme.Danger
-import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Warning
 import com.trustbridge.app.ui.verify.ImageFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -202,167 +200,144 @@ fun ProfileScreen(
         if (uri != null) vm.setPhoto(context, ImageFiles.importPhoto(context, uri, "avatar_${System.currentTimeMillis()}.jpg"))
     }
 
-    // No top bar: the gradient header (with its own back button) is the top of the screen.
     val scroll = rememberScrollState()
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(scroll)) {
+            ScreenHeader("Profile", onBack)
             val user = vm.user
             if (user == null) {
-                GradientHeader { HeaderBackRow("Profile", onBack) }
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     if (vm.error != null) ErrorText(vm.error) else CircularProgressIndicator()
                 }
                 return@Column
             }
 
-            // ---- Header: photo, name, verification, public profile ----
-            GradientHeader(bottomPadding = 64) {
-                HeaderBackRow("Profile", onBack)
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // ---- Photo, name, tags, public profile (plain, on the page background) ----
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.clickable { photoMenu = true }) {
-                        // White ring around the photo
-                        RingedAvatar(user.name, user.avatarUrl)
-                        if (vm.uploading) CircularProgressIndicator(Modifier.size(102.dp), color = Color.White)
+                        Avatar(user.name, user.avatarUrl, size = 88)
+                        if (vm.uploading) CircularProgressIndicator(Modifier.size(88.dp))
+                        // Small camera badge: flat circle with an outline
                         Box(
-                            Modifier.align(Alignment.BottomEnd).size(32.dp).background(Color.White, CircleShape).padding(6.dp),
+                            Modifier.align(Alignment.BottomEnd).size(30.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                .padding(6.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Filled.PhotoCamera, "Change photo", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Filled.PhotoCamera, "Change photo", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(user.name, color = Color.White, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    Text(user.email, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(10.dp))
+                    Text(user.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Text(user.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         when (user.verificationStatus) {
-                            "verified" -> Pill("Verified", Icons.Filled.Verified)
-                            "pending" -> Pill("Under review", Icons.Filled.HourglassTop)
-                            else -> Pill("Not verified", Icons.Filled.WarningAmber)
+                            "verified" -> StatusTag("Verified", tealText())
+                            "pending" -> StatusTag("Under review", warningColor())
+                            else -> StatusTag("Not verified", warningColor())
                         }
-                        memberSince(user.createdAt)?.let { Pill("Since $it", Icons.Filled.CalendarMonth) }
+                        memberSince(user.createdAt)?.let { StatusTag("Since $it", MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = { onViewPublicProfile(user.id) },
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    ) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { onViewPublicProfile(user.id) }, shape = MaterialTheme.shapes.small) {
                         Icon(Icons.Filled.Visibility, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("How others see me")
                     }
                 }
-            }
 
-            // ---- Deal counts, pulled up over the header ----
-            vm.summary?.let { s ->
-                Card(
-                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp).offset(y = (-40).dp).fillMaxWidth(),
-                ) {
-                    Row(Modifier.padding(vertical = 16.dp)) {
-                        Stat("${s.buying}", "Buying", Modifier.weight(1f), Blue)
-                        Stat("${s.selling}", "Selling", Modifier.weight(1f), Teal)
-                        Stat("${s.completed}", "Completed", Modifier.weight(1f), Success)
-                    }
-                }
-            }
-
-            Column(
-                Modifier.padding(horizontal = 16.dp).offset(y = if (vm.summary != null) (-24).dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
                 ErrorText(vm.error)
 
                 if (user.accountStatus != "active") {
-                    Card(colors = CardDefaults.cardColors(containerColor = Danger.copy(alpha = 0.08f))) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconBubble(Icons.Filled.WarningAmber, Danger)
+                            Icon(Icons.Filled.WarningAmber, null, tint = dangerColor())
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 if (user.isSuspended) "Your account is suspended. You can view your deals but cannot create, join or pay. Contact TrustBridge support."
                                 else "Your account is flagged by an admin. Other users see a warning on your deals.",
-                                color = Danger, style = MaterialTheme.typography.bodyMedium,
+                                color = dangerColor(), style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
                 }
 
-                // ---- Money ----
+                // ---- Deal counts ----
                 vm.summary?.let { s ->
-                    SectionTitle("My money")
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            MoneyRow(Icons.Filled.Lock, Teal, "Held safely by TrustBridge", "Paid for items not received yet", formatPrice(s.heldForMyPurchases))
-                            HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            MoneyRow(Icons.Filled.HourglassTop, Warning, "Coming to you", "Sold items, waiting for bank transfer", formatPrice(s.waitingToBePaidToMe))
-                            HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            MoneyRow(Icons.Filled.Payments, Success, "Paid out to you", "Already in your bank account", formatPrice(s.paidOutToMe))
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(vertical = 16.dp)) {
+                            Stat("${s.buying}", "Buying", Modifier.weight(1f))
+                            Stat("${s.selling}", "Selling", Modifier.weight(1f))
+                            Stat("${s.completed}", "Completed", Modifier.weight(1f))
                         }
+                    }
+
+                    // ---- Money: the same path as on Home ----
+                    SectionTitle("My money")
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        MoneyPath(homeMoneyStages(s), Modifier.padding(16.dp))
                     }
                 }
 
                 // ---- Account ----
                 SectionTitle("Account")
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        val (verText, verColor) = when (user.verificationStatus) {
-                            "verified" -> "Verified with IC and face video" to Success
-                            "pending" -> "An admin is checking your IC" to Warning
-                            "rejected" -> "Rejected - tap to submit again" to Danger
-                            else -> "Not verified - tap to start" to Warning
-                        }
-                        ProfileRow(Icons.Filled.Badge, verColor, "Identity", verText, verColor, onClick = onVerifyClick.takeIf { !user.isVerified })
-                        RowDivider()
-                        ProfileRow(
-                            Icons.Filled.Phone, Blue, if (user.nameLocked) "Phone" else "Name and phone",
-                            user.phone ?: "Not set", MaterialTheme.colorScheme.onSurfaceVariant, onClick = vm::startEditing,
-                        )
-                        RowDivider()
-                        // "My location": town + state from GPS, shown to people I deal with (AreaLocator.kt). Tap to detect again.
-                        val area = user.locationArea
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) {
-                                ProfileRow(
-                                    Icons.Filled.Place, Danger, "My location (GPS)",
-                                    when {
-                                        shareArea.busy -> "Detecting with GPS…"
-                                        area != null -> listOfNotNull(
-                                            area,
-                                            com.trustbridge.app.ui.location.AreaLocator.detectedLabel(com.trustbridge.app.ui.deals.parseInstant(user.locationUpdatedAt)),
-                                        ).joinToString(" · ") + " · tap to update"
-                                        else -> "Not detected · tap to detect"
-                                    },
-                                    if (area != null) MaterialTheme.colorScheme.onSurfaceVariant else Warning,
-                                    onClick = shareArea.start.takeIf { !shareArea.busy },
-                                )
-                            }
-                            if (area != null) TextButton(onClick = vm::clearArea, modifier = Modifier.padding(end = 8.dp)) { Text("Remove") }
-                        }
-                        RowDivider()
-                        val bank = vm.bank
-                        ProfileRow(
-                            Icons.Filled.AccountBalance, Teal, "Payout bank account",
-                            if (bank?.payoutReady == true) "${bank.bankName} · ${bank.accountNumber}" else "Not added (needed to sell)",
-                            if (bank?.payoutReady == true) MaterialTheme.colorScheme.onSurfaceVariant else Warning,
-                            onClick = onPayoutClick,
-                        )
-                        RowDivider()
-                        ProfileRow(
-                            Icons.Filled.Lock, MaterialTheme.colorScheme.tertiary, "Change password",
-                            "Other phones will be logged out", MaterialTheme.colorScheme.onSurfaceVariant, onClick = onChangePassword,
-                        )
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    val (verText, verColor) = when (user.verificationStatus) {
+                        "verified" -> "Verified with IC and face video" to tealText()
+                        "pending" -> "An admin is checking your IC" to warningColor()
+                        "rejected" -> "Rejected - tap to submit again" to dangerColor()
+                        else -> "Not verified - tap to start" to warningColor()
                     }
+                    ProfileRow(Icons.Filled.Badge, "Identity", verText, verColor, onClick = onVerifyClick.takeIf { !user.isVerified })
+                    RowDivider()
+                    ProfileRow(
+                        Icons.Filled.Phone, if (user.nameLocked) "Phone" else "Name and phone",
+                        user.phone ?: "Not set", MaterialTheme.colorScheme.onSurfaceVariant, onClick = vm::startEditing,
+                    )
+                    RowDivider()
+                    // "My location": town + state from GPS, shown to people I deal with (AreaLocator.kt). Tap to detect again.
+                    val area = user.locationArea
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            ProfileRow(
+                                Icons.Filled.Place, "My location (GPS)",
+                                when {
+                                    shareArea.busy -> "Detecting with GPS…"
+                                    area != null -> listOfNotNull(
+                                        area,
+                                        com.trustbridge.app.ui.location.AreaLocator.detectedLabel(com.trustbridge.app.ui.deals.parseInstant(user.locationUpdatedAt)),
+                                    ).joinToString(" · ") + " · tap to update"
+                                    else -> "Not detected · tap to detect"
+                                },
+                                if (area != null) MaterialTheme.colorScheme.onSurfaceVariant else warningColor(),
+                                onClick = shareArea.start.takeIf { !shareArea.busy },
+                            )
+                        }
+                        if (area != null) TextButton(onClick = vm::clearArea, modifier = Modifier.padding(end = 8.dp)) { Text("Remove") }
+                    }
+                    RowDivider()
+                    val bank = vm.bank
+                    ProfileRow(
+                        Icons.Filled.AccountBalance, "Payout bank account",
+                        if (bank?.payoutReady == true) "${bank.bankName} · ${bank.accountNumber}" else "Not added (needed to sell)",
+                        if (bank?.payoutReady == true) MaterialTheme.colorScheme.onSurfaceVariant else warningColor(),
+                        onClick = onPayoutClick,
+                    )
+                    RowDivider()
+                    ProfileRow(
+                        Icons.Filled.Lock, "Change password",
+                        "Other phones will be logged out", MaterialTheme.colorScheme.onSurfaceVariant, onClick = onChangePassword,
+                    )
                 }
 
-                // ---- Log out ----
-                Card(onClick = { vm.logout(onLoggedOut) }, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, null, tint = Danger)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Log out", color = Danger, style = MaterialTheme.typography.titleSmall)
-                    }
+                // ---- Log out: a text button in the danger colour ----
+                TextButton(onClick = { vm.logout(onLoggedOut) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.AutoMirrored.Filled.Logout, null, tint = dangerColor())
+                    Spacer(Modifier.width(8.dp))
+                    Text("Log out", color = dangerColor(), style = MaterialTheme.typography.titleSmall)
                 }
                 Text(
                     "TrustBridge ${com.trustbridge.app.BuildConfig.VERSION_NAME} · Stripe test mode",
@@ -374,7 +349,6 @@ fun ProfileScreen(
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
-        StatusBarScrim(scroll)
     }
 
     // ---- Photo menu ----
@@ -395,7 +369,7 @@ fun ProfileScreen(
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }) { Text("Choose from gallery") }
                     if (vm.user?.avatarUrl != null) {
-                        TextButton(onClick = { photoMenu = false; vm.removePhoto() }) { Text("Remove photo", color = Danger) }
+                        TextButton(onClick = { photoMenu = false; vm.removePhoto() }) { Text("Remove photo", color = dangerColor()) }
                     }
                 }
             },
@@ -436,28 +410,16 @@ private fun memberSince(iso: String?): String? = iso?.let {
 }
 
 @Composable
-private fun MoneyRow(icon: ImageVector, tint: Color, title: String, hint: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBubble(icon, tint)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-    }
-}
+private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
+/** One settings row: muted icon, title, value under it, chevron when it can be tapped. */
 @Composable
-private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
-
-@Composable
-private fun ProfileRow(icon: ImageVector, tint: Color, title: String, value: String, valueColor: Color, onClick: (() -> Unit)?) {
+private fun ProfileRow(icon: ImageVector, title: String, value: String, valueColor: Color, onClick: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBubble(icon, tint)
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)

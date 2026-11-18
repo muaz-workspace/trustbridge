@@ -1,15 +1,12 @@
 package com.trustbridge.app.ui.deals
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Card
-import com.trustbridge.app.ui.components.LightStatusBarIcons
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.ScreenHeader
 import com.trustbridge.app.ui.components.ResultCard
-import com.trustbridge.app.ui.theme.BrandGradient
 import android.content.Context
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
@@ -41,8 +38,8 @@ import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.successColor
+import com.trustbridge.app.ui.theme.warningColor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -101,17 +98,15 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
         onPauseOrDispose { vm.stopPolling() }
     }
 
-    // Full-screen brand gradient with one white result card in the middle.
-    LightStatusBarIcons()
-    Box(
-        Modifier.fillMaxSize().background(BrandGradient).statusBarsPadding().navigationBarsPadding().padding(20.dp),
-        contentAlignment = Alignment.Center,
-    ) {
+    // Plain header, then one flat result card in the middle of the page.
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+    ScreenHeader("Payment", onViewDeal)
+    Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
         val deal = vm.deal
         when (deal?.status) {
             "FUNDS_HELD", "SHIPPED", "COMPLETED", "DISPUTED" ->
                 ResultCard(
-                    Icons.Filled.Lock, Success, "Payment received",
+                    Icons.Filled.Lock, successColor(), "Payment received",
                     "${formatPrice(deal.price)} is now held safely by TrustBridge. The seller has been told to ship, " +
                         "and is only paid after you confirm the item is OK.",
                 ) {
@@ -120,7 +115,7 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
 
             "AWAITING_PAYMENT" ->
                 ResultCard(
-                    Icons.Filled.WarningAmber, Warning, "Payment not completed",
+                    Icons.Filled.WarningAmber, warningColor(), "Payment not completed",
                     "No money was taken. The payment page expired or the payment failed. You can try again.",
                 ) {
                     ErrorText(vm.error)
@@ -129,7 +124,7 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
                 }
 
             else -> // PAYMENT_PENDING or still loading
-                Card(Modifier.fillMaxWidth()) {
+                OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.fillMaxWidth().padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -147,5 +142,6 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
                     }
                 }
         }
+    }
     }
 }

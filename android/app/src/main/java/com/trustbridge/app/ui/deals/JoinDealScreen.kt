@@ -15,13 +15,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.unit.em
+import com.trustbridge.app.ui.components.MoneyText
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.ScreenHeader
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -31,7 +31,6 @@ import com.trustbridge.app.ui.components.scanQrCode
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
@@ -54,8 +51,7 @@ import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.DealDto
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.components.PrimaryButton
-import com.trustbridge.app.ui.theme.Blue
-import com.trustbridge.app.ui.theme.Warning
+import com.trustbridge.app.ui.theme.warningColor
 import kotlinx.coroutines.launch
 
 /** [initialCode] comes from a share link or QR code (JoinLinks.kt): the deal is looked up straight away. */
@@ -113,43 +109,41 @@ class JoinDealViewModel(private val deals: DealRepository, private val payout: P
 }
 
 /** A8 Join Deal: enter code -> see the deal and the other party -> accept. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPayout: () -> Unit, onPartyClick: (Long) -> Unit, onBack: () -> Unit) {
     var confirming by remember { mutableStateOf(false) }
     val context = LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.recheckPayout() } // after returning from Payout Setup
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("Join deal") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        )
-    }) { padding ->
-        Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
+          ScreenHeader("Join deal", onBack)
+          Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val deal = vm.preview
             if (deal == null) {
-                Text("Enter the 6-character code you received from the other person.", style = MaterialTheme.typography.bodyMedium)
+                Text("Enter the 6-character code you received from the other person.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                  Column(Modifier.padding(16.dp)) {
                 OutlinedTextField(
                     value = vm.code,
                     // Only limit the length while typing; uppercase happens when searching (DealRepository.preview).
                     onValueChange = { if (it.length <= 6) vm.code = it },
                     label = { Text("Deal code") },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace, letterSpacing = 6.sp, textAlign = TextAlign.Center),
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum", letterSpacing = 0.1.em, textAlign = TextAlign.Center),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                  }
+                }
                 ErrorText(vm.error)
                 PrimaryButton("Find deal", vm.loading, onClick = vm::lookUp)
                 // Face-to-face: scan the QR code on the other person's "Deal created" screen
                 OutlinedButton(
                     onClick = { scanQrCode(context, onResult = vm::onScanned, onError = { vm.error = it }) },
                     enabled = !vm.loading,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
                     Icon(Icons.Filled.QrCodeScanner, null)
                     androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
@@ -170,11 +164,11 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
                 }
             }
             Text(deal.title, style = MaterialTheme.typography.headlineSmall)
-            Text(formatPrice(deal.price), style = MaterialTheme.typography.titleLarge, color = Blue)
-            Text("${categoryLabel(deal.category)} · ${conditionLabel(deal.itemCondition)} · ${deal.inspectionDays}-day inspection after delivery")
+            MoneyText(deal.price, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text("${categoryLabel(deal.category)} · ${conditionLabel(deal.itemCondition)} · ${deal.inspectionDays}-day inspection after delivery", color = MaterialTheme.colorScheme.onSurfaceVariant)
             deal.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
-            Card(Modifier.fillMaxWidth()) {
+            OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     deal.otherParty?.let { PartyLine(if (deal.seller != null) "Seller" else "Buyer", it, onClick = onPartyClick) }
                     val role = deal.openRole
@@ -195,9 +189,9 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
             }
 
             if (deal.openRole == "seller" && !vm.payoutReady) {
-                Card(colors = CardDefaults.cardColors(containerColor = Warning.copy(alpha = 0.12f))) {
+                OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Add your bank account first to join as the seller.", color = Warning)
+                        Text("Add your bank account first to join as the seller.", color = warningColor())
                         TextButton(onClick = onSetUpPayout) { Text("Set up payout") }
                     }
                 }
@@ -208,6 +202,7 @@ fun JoinDealScreen(vm: JoinDealViewModel, onJoined: (DealDto) -> Unit, onSetUpPa
             PrimaryButton("Accept and join", vm.loading, onClick = { confirming = true }, enabled = canJoin)
             TextButton(onClick = { vm.preview = null; vm.error = null }, modifier = Modifier.fillMaxWidth()) { Text("Enter a different code") }
             androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+          }
         }
     }
 

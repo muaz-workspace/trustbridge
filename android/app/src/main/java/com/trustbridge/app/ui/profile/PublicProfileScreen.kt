@@ -37,14 +37,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.Color
 import com.trustbridge.app.data.api.PublicReviewDto
-import com.trustbridge.app.ui.components.StatusBarScrim
-import com.trustbridge.app.ui.components.GradientHeader
-import com.trustbridge.app.ui.components.HeaderBackRow
-import com.trustbridge.app.ui.components.IconBubble
-import com.trustbridge.app.ui.components.Pill
-import com.trustbridge.app.ui.components.RingedAvatar
 import com.trustbridge.app.ui.components.SectionTitle
-import com.trustbridge.app.ui.theme.Teal
+import com.trustbridge.app.ui.components.OutlinedCard
+import com.trustbridge.app.ui.components.ScreenHeader
+import com.trustbridge.app.ui.components.StatusTag
+import com.trustbridge.app.ui.theme.tealText
+import com.trustbridge.app.ui.theme.warningColor
+import com.trustbridge.app.ui.theme.dangerColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,9 +62,6 @@ import com.trustbridge.app.data.api.PublicProfileDto
 import com.trustbridge.app.ui.components.Avatar
 import com.trustbridge.app.ui.components.ErrorText
 import com.trustbridge.app.ui.deals.formatDateTime
-import com.trustbridge.app.ui.theme.Danger
-import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Warning
 import kotlinx.coroutines.launch
 
 class PublicProfileViewModel(private val repo: ProfileRepository, private val userId: Long) : ViewModel() {
@@ -90,56 +86,47 @@ fun PublicProfileScreen(vm: PublicProfileViewModel, onReport: (userId: Long, nam
     Scaffold(contentWindowInsets = WindowInsets(0)) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(scroll)) {
             val p = vm.profile
+            ScreenHeader(if (p?.isMe == true) "How others see me" else "Trust profile", onBack)
             if (p == null) {
-                GradientHeader { HeaderBackRow("Trust profile", onBack) }
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     if (vm.error != null) ErrorText(vm.error) else CircularProgressIndicator()
                 }
                 return@Column
             }
 
-            // ---- Header: photo, name, verified, rating, member since ----
-            GradientHeader(bottomPadding = 64) {
-                HeaderBackRow(if (p.isMe) "How others see me" else "Trust profile", onBack)
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // ---- Photo, name, verified, rating, area, member since ----
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    RingedAvatar(p.name, p.avatarUrl)
+                    Avatar(p.name, p.avatarUrl, size = 88)
                     Spacer(Modifier.height(12.dp))
-                    Text(p.name, color = Color.White, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(10.dp))
+                    Text(p.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (p.isVerified) Pill("Verified identity", Icons.Filled.Verified) else Pill("Not verified", Icons.Filled.WarningAmber)
+                        if (p.isVerified) StatusTag("Verified identity", tealText()) else StatusTag("Not verified", warningColor())
                         val avg = p.rating.average
-                        Pill(if (avg == null) "New member" else "%.1f (%d)".format(avg, p.rating.count), Icons.Filled.Star)
-                        p.area?.let { Pill("$it (GPS)", Icons.Filled.Place) } // detected by GPS, not typed
-                        p.memberSince?.let { Pill("Since ${formatDateTime(it).substringBefore(",").substringAfter(" ")}", Icons.Filled.CalendarMonth) }
+                        StatusTag(if (avg == null) "New member" else "%.1f (%d)".format(avg, p.rating.count), MaterialTheme.colorScheme.onSurfaceVariant)
+                        p.area?.let { StatusTag("$it (GPS)", MaterialTheme.colorScheme.onSurfaceVariant) } // detected by GPS, not typed
+                        p.memberSince?.let { StatusTag("Since ${formatDateTime(it).substringBefore(",").substringAfter(" ")}", MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
-            }
 
-            // ---- Track record, pulled up over the header ----
-            Card(
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                modifier = Modifier.padding(horizontal = 16.dp).offset(y = (-40).dp).fillMaxWidth(),
-            ) {
-                Row(Modifier.padding(vertical = 16.dp)) {
-                    Stat("${p.dealsCompleted}", "Completed", Modifier.weight(1f), Success)
-                    Stat("${p.dealsAsSeller}", "Sold", Modifier.weight(1f), Teal)
-                    Stat("${p.disputes}", if (p.disputes == 1) "Dispute" else "Disputes", Modifier.weight(1f),
-                        if (p.disputes > 0) Danger else MaterialTheme.colorScheme.onSurfaceVariant)
+                // ---- Track record ----
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(vertical = 16.dp)) {
+                        Stat("${p.dealsCompleted}", "Completed", Modifier.weight(1f))
+                        Stat("${p.dealsAsSeller}", "Sold", Modifier.weight(1f))
+                        Stat("${p.disputes}", if (p.disputes == 1) "Dispute" else "Disputes", Modifier.weight(1f),
+                            if (p.disputes > 0) dangerColor() else MaterialTheme.colorScheme.onSurface)
+                    }
                 }
-            }
 
-            Column(
-                Modifier.padding(horizontal = 16.dp).offset(y = (-24).dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
                 if (p.isFlagged) {
-                    Card(colors = CardDefaults.cardColors(containerColor = Danger.copy(alpha = 0.08f))) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconBubble(Icons.Filled.WarningAmber, Danger)
+                            Icon(Icons.Filled.WarningAmber, null, tint = dangerColor())
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("Flagged by admin", color = Danger, style = MaterialTheme.typography.titleSmall)
+                                Text("Flagged by admin", color = dangerColor(), style = MaterialTheme.typography.titleSmall)
                                 Text("Reported for suspicious behaviour. Trade with extra care.", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -149,10 +136,8 @@ fun PublicProfileScreen(vm: PublicProfileViewModel, onReport: (userId: Long, nam
                 // ---- Reviews ----
                 SectionTitle("Reviews", count = p.rating.count)
                 if (p.reviews.isEmpty()) {
-                    Card(Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            IconBubble(Icons.Filled.Star, Warning, size = 56)
-                            Spacer(Modifier.height(8.dp))
                             Text("No reviews yet", style = MaterialTheme.typography.titleSmall)
                             Text("Reviews appear after a finished deal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -163,25 +148,25 @@ fun PublicProfileScreen(vm: PublicProfileViewModel, onReport: (userId: Long, nam
                 if (!p.isMe) {
                     OutlinedButton(
                         onClick = { onReport(p.id, p.name) },
-                        border = BorderStroke(1.dp, Danger.copy(alpha = 0.5f)),
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, dangerColor().copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Icon(Icons.Filled.Flag, null, tint = Danger, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Flag, null, tint = dangerColor(), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Report this user", color = Danger)
+                        Text("Report this user", color = dangerColor())
                     }
                 }
                 Spacer(Modifier.navigationBarsPadding())
             }
         }
-        StatusBarScrim(scroll)
     }
 }
 
 /** One review: who wrote it (as buyer / seller), when, stars and comment. */
 @Composable
 private fun ReviewCard(r: PublicReviewDto) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(r.from, null, size = 36)
@@ -192,7 +177,7 @@ private fun ReviewCard(r: PublicReviewDto) {
                 }
                 Row {
                     repeat(5) { i ->
-                        Icon(if (i < r.rating) Icons.Filled.Star else Icons.Filled.StarBorder, null, tint = Warning, modifier = Modifier.size(18.dp))
+                        Icon(if (i < r.rating) Icons.Filled.Star else Icons.Filled.StarBorder, null, tint = warningColor(), modifier = Modifier.size(18.dp))
                     }
                 }
             }
