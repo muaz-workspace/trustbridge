@@ -8,7 +8,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.height
@@ -311,7 +312,13 @@ fun ProfileScreen(
                         if (area != null) MaterialTheme.colorScheme.onSurfaceVariant else warningColor(),
                         onClick = shareArea.start.takeIf { !shareArea.busy },
                         extra = if (area != null) {
-                            { TextButton(onClick = vm::clearArea, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Remove", color = dangerColor(), style = MaterialTheme.typography.labelMedium) } }
+                            {
+                                // Plain text link (32dp tall touch area) so it lines up with the value above; its own click does not reach the row.
+                                Box(
+                                    Modifier.heightIn(min = 32.dp).clickable(role = Role.Button, onClickLabel = "Remove location", onClick = vm::clearArea),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) { Text("Remove", color = dangerColor(), style = MaterialTheme.typography.labelMedium) }
+                            }
                         } else null,
                     )
                     RowDivider()
