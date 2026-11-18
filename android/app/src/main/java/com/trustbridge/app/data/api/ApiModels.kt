@@ -234,6 +234,25 @@ data class SummaryDto(
     @SerialName("held_for_my_purchases") val heldForMyPurchases: String,
     @SerialName("waiting_to_be_paid_to_me") val waitingToBePaidToMe: String,
     @SerialName("paid_out_to_me") val paidOutToMe: String,
+    @SerialName("unread_notifications") val unreadNotifications: Int = 0,
+)
+
+/** One message in the inbox (GET /notifications). */
+@Serializable
+data class InboxMessageDto(
+    val id: Long,
+    val title: String,
+    val body: String,
+    @SerialName("deal_id") val dealId: Long? = null,
+    val screen: String? = null,
+    val read: Boolean,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class InboxResponse(
+    val data: List<InboxMessageDto>,
+    @SerialName("unread_count") val unreadCount: Int,
 )
 
 @Serializable
