@@ -98,6 +98,7 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 - **moderation_actions**: id, user_id, admin_id, action (flag/unflag/suspend/unsuspend), reason,
   dispute_id (nullable), created_at
 - **device_tokens**: id, user_id, token (unique, Firebase), platform, timestamps
+- **inbox_messages**: id, user_id (cascade delete), title, body, deal_id (nullable, no FK), screen (nullable), read_at (nullable), timestamps; written by `Notifier` before the push is sent, wiped when a user is anonymised
 - **user_reports**: id, reporter_id, reported_user_id, deal_id, reason, description, status (open/resolved),
   outcome (no_action/flagged/suspended), admin_note, resolved_by, resolved_at; **user_report_photos**: report_id, path
 - deals also has ship_reminder_sent_at / inspection_reminder_sent_at (24-hour reminder sent once)
@@ -127,7 +128,8 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | POST | /disputes/{id}/respond | Seller |
 | POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
 | POST, DELETE | /devices (Firebase token for push notifications) | User |
-| GET | /me/summary (counts + money held / waiting / paid out) | User |
+| GET, POST | /notifications (latest 50 + unread_count) · /notifications/read (mark all read) | User |
+| GET | /me/summary (counts + money held / waiting / paid out + unread_notifications) | User |
 | PUT | /me (phone; name only while NOT verified) · /me/password (logs out other devices) | User |
 | POST, DELETE | /me/avatar (profile photo, served by signed link) | User |
 | PUT, DELETE | /me/location (`latitude`, `longitude` from GPS -> server saves only "Kajang, Selangor"; coordinates not stored) | User |
@@ -158,7 +160,7 @@ auto-release countdown, or how long a dispute / payout has waited); dashboard "P
 reason, optional flag/suspend) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
 only), bank details (full number for super/finance, masked for reviewer), deals, reports, reviews, moderation history,
 logins & devices; search by IC number for super/reviewer; **Delete user** (super only, `UserDeletionService`: no deals ->
-removed; has deals -> personal data wiped, deals kept as "Deleted user #id", open no-money deals cancelled; blocked while a
+removed; has deals -> personal data wiped, deals kept as "Deleted user #id" (inbox texts rewritten too), open no-money deals cancelled; blocked while a
 deal holds money or seller payout is pending); flag/suspend/unflag/unsuspend with reason). The dashboard also has two charts:
 deals per week (created vs completed) and deal outcomes. Reject IC and dispute refund/release have "Quick reasons" (`app/Support/ReasonTemplates.php`): pick one or more, the reason
 text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; flat: no gradients or glow, white cards with a thin border,
@@ -225,6 +227,7 @@ Then the Android app, screen by screen, against the working API.
 - **App look** (flat, no gradients): IBM Plex Sans is bundled in `res/font`; cards are flat with a 1dp outline; teal is used only for money held by Stripe and for "verified"; Home and Profile show the money path (held / waiting / paid out); each screen has one filled button (the next step), the rest are outlined or text. Shared components are in `ui/components/Brand.kt` and `ui/components/Money.kt`; dark-aware colour helpers (`tealText()`, `successColor()`, `warningColor()`, `dangerColor()`) are in `ui/theme/Theme.kt`.
 - App home shows "Needs your action" (`ActionItems.kt`, from `available_actions`); Deal Detail shows a step tracker and
   countdown (`DealProgress.kt`). Android unit tests: `cd android && ./gradlew testDebugUnitTest`.
+- **Notifications inbox + explainer:** the bell on Home opens the Notifications screen. Every server notification is saved in `inbox_messages` by `Notifier` (before the push is sent); opening the inbox marks all read, and tapping a message opens its deal. `HowItWorksScreen` ("How TrustBridge works") is shown once per phone after the first login, using the `intro_seen` DataStore flag, and can be reopened from Profile.
 - **Location = GPS, town + state only, MANDATORY.** The user cannot type it. `LocationGate.kt` covers the whole app after login
   until the location is detected: every app start (new session), after logout, and when the app returns after 60 min. It needs
   PRECISE permission (with "Approximate" Android never uses the GPS chip); no permission / GPS off -> Try again / Open Settings /

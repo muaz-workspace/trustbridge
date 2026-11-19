@@ -40,6 +40,7 @@ cd android
 | `VerificationReviewTest` | 10 | Admin approve / reject, Filament page, private IC files |
 | `MiddlewareTest` | 6 | `identity.verified` and `not.suspended` |
 | `EndToEndTest` | 6 | Whole deals from start to finish (see below) |
+| `InboxTest` | 9 | Every notification is saved in the inbox (even with no device or a failing push, null deal / screen), inbox list (own messages, newest first, capped at 50), mark all read + unread count in `/me/summary`, wiped on account anonymisation, guests refused |
 | `PushNotificationTest` | 15 | Who is notified for each event, device registration, nothing sent on rollback, uninstalled phones, push failure never breaks an action |
 | `AdminRolesTest` | 10 | Super / reviewer / finance: pages, buttons, services refuse when bypassed, IC files, role changes, `admin:create` |
 | `RemindersReportsReceiptsTest` | 10 | 24-hour deadline reminders (once only), report a user + admin resolve, PDF receipt, tracking link |

@@ -1,6 +1,7 @@
 package com.trustbridge.app.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -18,6 +19,8 @@ class TokenStore(private val context: Context) {
 
     private val tokenKey = stringPreferencesKey("token")
     private val pushTokenKey = stringPreferencesKey("push_token") // this phone's Firebase token
+
+    private val introSeenKey = booleanPreferencesKey("intro_seen") // per phone: clear() keeps it
 
     // Kept in memory too, so the network interceptor can read it instantly.
     @Volatile
@@ -41,6 +44,13 @@ class TokenStore(private val context: Context) {
     }
 
     suspend fun pushToken(): String? = context.dataStore.data.map { it[pushTokenKey] }.first()
+
+    /** Has this phone already shown the "How TrustBridge works" intro? */
+    suspend fun introSeen(): Boolean = context.dataStore.data.map { it[introSeenKey] ?: false }.first()
+
+    suspend fun setIntroSeen() {
+        context.dataStore.edit { it[introSeenKey] = true }
+    }
 
     suspend fun clear() {
         cached = null

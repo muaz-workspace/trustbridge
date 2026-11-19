@@ -44,6 +44,7 @@ class ProfileController extends Controller
                 ->where(fn ($q) => $q->whereIn('status', self::HELD)
                     ->orWhere(fn ($q) => $q->where('status', Deal::STATUS_COMPLETED)->whereNull('seller_paid_at')))
                 ->sum('price'), 2, '.', ''),
+            'unread_notifications' => $user->inboxMessages()->whereNull('read_at')->count(),
             'paid_out_to_me' => number_format((float) (clone $asSeller)->whereNotNull('seller_paid_at')->sum('price'), 2, '.', ''),
         ]);
     }

@@ -384,4 +384,13 @@ class DealApiTest extends TestCase
         $this->travel(61)->minutes();
         $this->get($url)->assertForbidden();                                     // expired
     }
+
+    public function test_missing_deal_gives_a_friendly_404_message(): void
+    {
+        Sanctum::actingAs(User::factory()->verified()->create());
+
+        $this->getJson('/api/deals/999999')
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'This item no longer exists.']);
+    }
 }

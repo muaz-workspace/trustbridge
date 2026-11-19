@@ -184,8 +184,10 @@ fun MoneyPath(stages: List<MoneyStage>, modifier: Modifier = Modifier) {
                         Text(stage.note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Spacer(Modifier.width(12.dp))
-                MoneyText(stage.amount, style = MaterialTheme.typography.titleMedium)
+                if (stage.amount != null) {
+                    Spacer(Modifier.width(12.dp))
+                    MoneyText(stage.amount, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }

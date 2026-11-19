@@ -67,6 +67,10 @@ outlined or text. Shared components are in `ui/components/Brand.kt` and `ui/comp
 dark-aware colour helpers (`tealText()`, `successColor()`, `warningColor()`, `dangerColor()`) are in
 `ui/theme/Theme.kt`.
 
+## Notifications and explainer
+
+The bell on Home opens the Notifications screen. Every notification the server sends is also saved in `inbox_messages` (by `Notifier`); opening the inbox marks all messages read, and tapping one opens its deal. `HowItWorksScreen` ("How TrustBridge works") is shown once per phone after the first login, remembered by the `intro_seen` DataStore flag, and can be reopened from Profile.
+
 ## Demo APK for a real phone
 
 The demo uses the public address (backend running with `backend/demo-start.sh`):

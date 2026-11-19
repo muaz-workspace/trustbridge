@@ -2,6 +2,7 @@ package com.trustbridge.app.data
 
 import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.ApiService
+import com.trustbridge.app.data.api.InboxResponse
 import com.trustbridge.app.data.api.PasswordRequest
 import com.trustbridge.app.data.api.PublicProfileDto
 import com.trustbridge.app.data.api.SummaryDto
@@ -17,6 +18,10 @@ import java.io.File
 /** A14: my summary, edit phone/name, password, profile photo, and other users' public profiles. */
 class ProfileRepository(private val api: ApiService) {
     suspend fun summary(): ApiResult<SummaryDto> = safeApiCall { api.summary() }
+
+    suspend fun inbox(): ApiResult<InboxResponse> = safeApiCall { api.inbox() }
+
+    suspend fun markInboxRead(): ApiResult<Unit> = safeApiCall { api.markInboxRead(); Unit }
 
     suspend fun update(phone: String, name: String?): ApiResult<UserDto> =
         safeApiCall { api.updateMe(UpdateMeRequest(phone.trim(), name?.trim())).data }

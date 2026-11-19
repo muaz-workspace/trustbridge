@@ -40,6 +40,12 @@ interface ApiService {
     @GET("me/summary")
     suspend fun summary(): SummaryDto
 
+    @GET("notifications")
+    suspend fun inbox(): InboxResponse
+
+    @POST("notifications/read")
+    suspend fun markInboxRead(): MessageResponse
+
     @PUT("me")
     suspend fun updateMe(@Body body: UpdateMeRequest): DataWrapper<UserDto>
 

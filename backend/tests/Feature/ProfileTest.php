@@ -33,6 +33,7 @@ class ProfileTest extends TestCase
             'held_for_my_purchases' => '1000.00',
             'waiting_to_be_paid_to_me' => '800.00', // 500 shipped + 300 completed but not yet paid out
             'paid_out_to_me' => '700.00',
+            'unread_notifications' => 0,
         ]);
     }
 

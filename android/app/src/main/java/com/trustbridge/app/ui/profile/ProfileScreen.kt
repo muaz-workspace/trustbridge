@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountBalance
@@ -170,6 +171,7 @@ fun ProfileScreen(
     onVerifyClick: () -> Unit,
     onPayoutClick: () -> Unit,
     onChangePassword: () -> Unit,
+    onHowItWorks: () -> Unit,
     onViewPublicProfile: (Long) -> Unit,
     onLoggedOut: () -> Unit,
     onBack: () -> Unit,
@@ -333,6 +335,11 @@ fun ProfileScreen(
                     ProfileRow(
                         Icons.Filled.Lock, "Change password",
                         "Other phones will be logged out", MaterialTheme.colorScheme.onSurfaceVariant, onClick = onChangePassword,
+                    )
+                    RowDivider()
+                    ProfileRow(
+                        Icons.AutoMirrored.Filled.HelpOutline, "How TrustBridge works",
+                        "See how your money is protected", MaterialTheme.colorScheme.onSurfaceVariant, onClick = onHowItWorks,
                     )
                 }
 

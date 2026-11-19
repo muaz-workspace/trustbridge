@@ -34,6 +34,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // "Only the buyer can pay" etc. are normal answers, not crashes: don't fill the error log.
         $exceptions->dontReport([\App\Exceptions\BusinessRuleException::class]);
 
+        // A missing record (e.g. a deleted deal) must not show Laravel's raw "No query results for model" text.
+        // Laravel turns ModelNotFoundException into a NotFoundHttpException first, so we match that one.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+            if ($request->is('api/*') && $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                return response()->json(['message' => 'This item no longer exists.'], 404);
+            }
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

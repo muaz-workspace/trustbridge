@@ -13,8 +13,8 @@ fun moneyNumber(amount: String): String =
 /** Where a money stage stands. It decides the dot colour in the money path. */
 enum class StageKind { TODO, HELD, ACTION, DONE, PROBLEM }
 
-/** One row of the money path: label, amount, and an optional small note under the label. */
-data class MoneyStage(val label: String, val amount: String, val kind: StageKind, val note: String? = null)
+/** One row of the money path: label, optional amount (null = none shown), and an optional small note under the label. */
+data class MoneyStage(val label: String, val amount: String? = null, val kind: StageKind, val note: String? = null)
 
 /** The three stages shown on Home, in the order the money moves. */
 fun homeMoneyStages(s: SummaryDto): List<MoneyStage> = listOf(
