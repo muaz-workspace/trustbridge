@@ -480,3 +480,18 @@ by GitHub Actions on every push. Every allowed state change is tested, every for
 the key rules have their own tests ("seller cannot release", "duplicate webhook ignored", "only the webhook
 marks a deal paid"). Tests never call Stripe: `FakePaymentGateway` records what would have been sent. The
 full rule → test and transition → test maps are in `docs/TESTING.md`.
+
+## 19. Future work (known limitations)
+
+Ideas noted for later, not built. Mostly about disputes where one side lies, e.g. a buyer who receives a
+genuine item in good condition but claims it is fake.
+
+| Idea | Problem it solves | Sketch |
+| --- | --- | --- |
+| Refund only after return | Today a refund is immediate and full, so a buyer who wins a dispute (even wrongly) keeps the item and the money | Admin decides "refund after return"; the buyer ships the item back with a tracking number; the seller confirms it arrived (or it auto-confirms after a few days); only then Stripe refunds. Needs a new deal state, e.g. RETURN_PENDING |
+| Serial number / IMEI on the deal | "Fake" is hard to prove from photos, and a buyer could keep the real item and send back a copy | The seller enters the serial number or IMEI when creating the deal; dispute and return photos must show the same number |
+| Ask for more evidence | The admin can only judge what was uploaded, and each side gets one round (buyer reports, seller responds once) | The admin requests specific photos or answers from either side before deciding; each request and reply is kept with the dispute |
+
+For the viva: the platform never decides a dispute by itself (an admin weighs both sides' evidence, and can
+flag or suspend the side that lied), and every user is identity-verified, so lying has a cost. The missing return
+step is the main known gap.
