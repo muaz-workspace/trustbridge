@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AccountDeletion;
 use App\Models\Deal;
+use App\Models\InboxMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -146,6 +147,19 @@ class UserDeletionService
             $user->tokens()->delete();        // logged out everywhere
             $user->deviceTokens()->delete();  // no more push notifications
             $user->inboxMessages()->delete(); // old messages can mention deals and names
+
+            // Other people's inbox rows about the shared deals may contain this user's name: replace it.
+            $oldName = $user->name;
+            $newName = "Deleted user #{$user->id}";
+            $dealIds = $user->allDeals()->pluck('id');
+            if ($oldName !== '') {
+                foreach (InboxMessage::whereIn('deal_id', $dealIds)->get() as $message) {
+                    $message->title = str_replace($oldName, $newName, $message->title);
+                    $message->body = str_replace($oldName, $newName, $message->body);
+                    $message->save();
+                }
+            }
+
             $user->forceFill([
                 'name' => "Deleted user #{$user->id}",
                 'email' => "deleted-{$user->id}@deleted.trustbridge.invalid", // frees the email; login impossible

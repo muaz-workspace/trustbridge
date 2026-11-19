@@ -21,6 +21,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -44,6 +48,14 @@ fun howItWorksSteps(): List<MoneyStage> = listOf(
 /** One-screen explainer. [showBack] is true when opened from Profile; "Got it" always calls [onDone]. */
 @Composable
 fun HowItWorksScreen(onDone: () -> Unit, showBack: Boolean) {
+    // A quick double tap must not call onDone twice (from Profile that would pop two screens)
+    var done by remember { mutableStateOf(false) }
+    val finish = {
+        if (!done) {
+            done = true
+            onDone()
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -52,7 +64,7 @@ fun HowItWorksScreen(onDone: () -> Unit, showBack: Boolean) {
             .padding(horizontal = 16.dp),
     ) {
         if (showBack) {
-            IconButton(onClick = onDone, modifier = Modifier.offset(x = (-12).dp)) {
+            IconButton(onClick = finish, modifier = Modifier.offset(x = (-12).dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
             }
         } else {
@@ -79,7 +91,7 @@ fun HowItWorksScreen(onDone: () -> Unit, showBack: Boolean) {
             MoneyPath(howItWorksSteps(), Modifier.padding(16.dp))
         }
         Spacer(Modifier.height(24.dp))
-        PrimaryButton("Got it", loading = false, onClick = onDone)
+        PrimaryButton("Got it", loading = false, onClick = finish)
         Spacer(Modifier.height(24.dp))
         Spacer(Modifier.navigationBarsPadding())
     }

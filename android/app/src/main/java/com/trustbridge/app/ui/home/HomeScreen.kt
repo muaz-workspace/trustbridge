@@ -278,7 +278,8 @@ private fun HomeTopRow(user: UserDto?, unread: Int, onInboxClick: () -> Unit, on
         // Bell with the unread count (hidden when 0)
         IconButton(onClick = onInboxClick, modifier = Modifier.size(48.dp)) {
             BadgedBox(badge = { badgeText(unread)?.let { Badge { Text(it) } } }) {
-                Icon(Icons.Outlined.Notifications, contentDescription = "Notifications")
+                // Screen readers also hear how many messages are unread
+                Icon(Icons.Outlined.Notifications, contentDescription = if (unread > 0) "Notifications, $unread unread" else "Notifications")
             }
         }
         // 48dp touch area around the 40dp photo

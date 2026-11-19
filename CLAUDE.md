@@ -160,7 +160,7 @@ auto-release countdown, or how long a dispute / payout has waited); dashboard "P
 reason, optional flag/suspend) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
 only), bank details (full number for super/finance, masked for reviewer), deals, reports, reviews, moderation history,
 logins & devices; search by IC number for super/reviewer; **Delete user** (super only, `UserDeletionService`: no deals ->
-removed; has deals -> personal data wiped, deals kept as "Deleted user #id", open no-money deals cancelled; blocked while a
+removed; has deals -> personal data wiped, deals kept as "Deleted user #id" (inbox texts rewritten too), open no-money deals cancelled; blocked while a
 deal holds money or seller payout is pending); flag/suspend/unflag/unsuspend with reason). The dashboard also has two charts:
 deals per week (created vs completed) and deal outcomes. Reject IC and dispute refund/release have "Quick reasons" (`app/Support/ReasonTemplates.php`): pick one or more, the reason
 text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; flat: no gradients or glow, white cards with a thin border,

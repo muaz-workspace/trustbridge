@@ -83,7 +83,7 @@ class ReportService
 
         // Tell the reporter it was looked at (not what happened to the other person).
         $this->notifier->notify($report->reporter, 'Your report was reviewed',
-            "Thank you. An admin reviewed your report about {$report->reportedUser->name}.", ['screen' => 'home']);
+            "Thank you. An admin reviewed your report about {$report->reportedUser->name}.", ['screen' => 'home', 'deal_id' => $report->deal_id]);
 
         return $report;
     }

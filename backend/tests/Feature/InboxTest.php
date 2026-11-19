@@ -143,6 +143,22 @@ class InboxTest extends TestCase
         $this->assertSame(0, InboxMessage::where('user_id', $user->id)->count());
     }
 
+    public function test_anonymised_users_name_is_replaced_in_other_users_inbox_rows(): void
+    {
+        $user = User::factory()->verified()->withPayout()->create(['name' => 'Ali Seller']);
+        $deal = Deal::factory()->withBuyer(Deal::STATUS_COMPLETED)->create(['creator_id' => $user->id, 'seller_id' => $user->id, 'seller_paid_at' => now()]);
+        $other = User::factory()->verified()->create();
+        InboxMessage::create(['user_id' => $other->id, 'deal_id' => $deal->id, 'title' => 'Ali Seller rated you', 'body' => 'Ali Seller left 5 stars.']);
+        $super = User::factory()->admin()->create();
+
+        app(UserDeletionService::class)->delete($user, $super, 'PDPA request');
+
+        $row = InboxMessage::where('user_id', $other->id)->first();
+        $this->assertSame("Deleted user #{$user->id} rated you", $row->title);
+        $this->assertStringNotContainsString('Ali Seller', $row->body);
+        $this->assertStringContainsString("Deleted user #{$user->id}", $row->body);
+    }
+
     public function test_guests_cannot_read_the_inbox(): void
     {
         $this->getJson('/api/notifications')->assertUnauthorized();
