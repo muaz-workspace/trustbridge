@@ -6,6 +6,7 @@ use App\Events\DisputeResponded;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
 use App\Models\Dispute;
+use App\Models\EvidenceRequest;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,10 @@ use Throwable;
  *   confirmReturn       seller: "item received back"                      RETURN_SHIPPED   -> REFUNDED
  *   reportReturnProblem seller: wrong / different / missing item          RETURN_SHIPPED   -> DISPUTED (admin decides again)
  *   (deals:process-deadlines: not sent back in time -> COMPLETED; seller did not check in time -> REFUNDED)
+ *
+ * Ask for more evidence (before deciding, no status change):
+ *   askForEvidence  admin asks the buyer and/or seller a question
+ *   answerRequest   that party answers with text + up to 5 photos (once per question)
  */
 class DisputeService
 {
@@ -36,7 +41,75 @@ class DisputeService
         private DealStateMachine $stateMachine,
         private PaymentService $payments,
         private ModerationService $moderation,
+        private Notifier $notifier,
     ) {}
+
+    /**
+     * Admin asks one or both parties a question before deciding. Each party gets a notification.
+     *
+     * @param  array<'buyer'|'seller'>  $parties
+     * @return EvidenceRequest[]
+     */
+    public function askForEvidence(Dispute $dispute, User $admin, array $parties, string $question): array
+    {
+        if (! $admin->can('move-money')) { // the people who decide disputes
+            throw new BusinessRuleException('Only a finance or super admin can ask for evidence.', 'NOT_ALLOWED', 403);
+        }
+        if ($dispute->status !== Dispute::STATUS_OPEN) {
+            throw new BusinessRuleException('This dispute is already resolved.', 'DISPUTE_RESOLVED');
+        }
+        $parties = array_values(array_unique(array_intersect($parties, EvidenceRequest::PARTIES)));
+        if ($parties === [] || trim($question) === '') {
+            throw new BusinessRuleException('Choose who to ask and write the question.', 'INVALID_REQUEST', 422);
+        }
+
+        $requests = DB::transaction(fn () => array_map(fn (string $party) => $dispute->evidenceRequests()->create([
+            'party' => $party, 'question' => trim($question), 'requested_by' => $admin->id,
+        ]), $parties));
+
+        $deal = $dispute->deal;
+        foreach ($requests as $request) {
+            $this->notifier->notify($request->party === 'buyer' ? $deal->buyer : $deal->seller,
+                'The admin needs more evidence', "About {$deal->title}: {$request->question}", ['deal_id' => $deal->id]);
+        }
+
+        return $requests;
+    }
+
+    /** The asked party answers an admin question (text + up to 5 photos, stored as dispute evidence). */
+    public function answerRequest(EvidenceRequest $request, User $user, string $answer, array $photos = []): EvidenceRequest
+    {
+        $dispute = $request->dispute;
+        $deal = $dispute->deal;
+        $askedId = $request->party === 'buyer' ? $deal->buyer_id : $deal->seller_id;
+
+        if ($user->id !== $askedId) {
+            throw new BusinessRuleException('This question was not asked to you.', 'NOT_ASKED', 403);
+        }
+        if ($dispute->status !== Dispute::STATUS_OPEN) {
+            throw new BusinessRuleException('This dispute is already resolved.', 'DISPUTE_RESOLVED');
+        }
+
+        $paths = $this->storePhotos($deal, $photos);
+
+        try {
+            return DB::transaction(function () use ($request, $user, $answer, $paths, $dispute) {
+                $locked = EvidenceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                if (! $locked->isOpen()) {
+                    throw new BusinessRuleException('You have already answered this question.', 'ALREADY_ANSWERED');
+                }
+                $locked->forceFill(['answer' => $answer, 'answered_at' => now()])->save();
+                foreach ($paths as $path) {
+                    $dispute->evidence()->create(['user_id' => $user->id, 'path' => $path]);
+                }
+
+                return $locked;
+            });
+        } catch (Throwable $e) {
+            Storage::disk(self::DISK)->delete($paths);
+            throw $e;
+        }
+    }
 
     /**
      * @param  UploadedFile[]  $photos  up to 5

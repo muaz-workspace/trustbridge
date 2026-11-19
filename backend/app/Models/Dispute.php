@@ -64,6 +64,12 @@ class Dispute extends Model
     }
 
     /** Photos from both buyer and seller. */
+    /** Admin questions to the buyer / seller ("ask for more evidence"), oldest first. */
+    public function evidenceRequests(): HasMany
+    {
+        return $this->hasMany(EvidenceRequest::class)->orderBy('id');
+    }
+
     public function evidence(): HasMany
     {
         return $this->hasMany(DisputeEvidence::class);

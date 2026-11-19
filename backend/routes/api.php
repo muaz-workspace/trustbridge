@@ -95,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deals/{deal}/ship', [DealController::class, 'ship'])->whereNumber('deal');
     Route::post('/deals/{deal}/dispute', [DealController::class, 'dispute'])->whereNumber('deal');
     Route::post('/disputes/{dispute}/respond', [DisputeController::class, 'respond'])->whereNumber('dispute');
+    Route::post('/evidence-requests/{evidenceRequest}/answer', [DisputeController::class, 'answer'])->whereNumber('evidenceRequest'); // admin asked for more
     // Refund after return (admin decision): buyer sends the item back, seller checks it
     Route::post('/deals/{deal}/return', [DealController::class, 'shipReturn'])->whereNumber('deal');
     Route::post('/deals/{deal}/return/received', [DealController::class, 'confirmReturn'])->whereNumber('deal');

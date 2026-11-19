@@ -29,6 +29,38 @@ class ViewDispute extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            // Before deciding: ask one or both sides a question (they answer in the app with text + photos).
+            Action::make('ask_evidence')
+                ->label('Ask for more evidence')
+                ->color('gray')
+                ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                ->visible(fn (Dispute $record) => $record->status === Dispute::STATUS_OPEN && auth()->user()->can('move-money'))
+                ->modalHeading('Ask for more evidence')
+                ->modalDescription('They get a notification and answer in the app with text and up to 5 photos. The answer appears on this page.')
+                ->schema([
+                    \Filament\Forms\Components\CheckboxList::make('parties')
+                        ->label('Ask')
+                        ->options(fn (Dispute $record) => [
+                            'buyer' => "Buyer: {$record->deal->buyer->name}",
+                            'seller' => "Seller: {$record->deal->seller->name}",
+                        ])
+                        ->required(),
+                    Textarea::make('question')
+                        ->label('Question (shown to them in the app)')
+                        ->placeholder('e.g. Please send a clear photo of the serial number on the back of the item.')
+                        ->rows(3)
+                        ->required()
+                        ->maxLength(1000),
+                ])
+                ->action(function (Dispute $record, array $data, DisputeService $disputes) {
+                    try {
+                        $disputes->askForEvidence($record, auth()->user(), $data['parties'], $data['question']);
+                        Notification::make()->title('Question sent.')->success()->send();
+                    } catch (BusinessRuleException $e) {
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                    }
+                    $this->record->refresh();
+                }),
             $this->decisionAction(
                 Dispute::DECISION_REFUND,
                 'Refund buyer',
@@ -127,6 +159,7 @@ class ViewDispute extends ViewRecord
                     default => 'Released to seller',
                 }, Hero::tone($dispute->decision)) : null,
                 $dispute->return_problem ? Hero::pill('Seller: problem with the return', 'red') : null,
+                $dispute->evidenceRequests->contains(fn ($q) => $q->isOpen()) ? Hero::pill('Waiting for an answer', 'white') : null,
                 $dispute->seller_response ? Hero::pill('Seller responded', 'white') : Hero::pill('No seller response yet', 'white'),
             ])),
             stats: [

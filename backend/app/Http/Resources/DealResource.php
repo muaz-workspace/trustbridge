@@ -98,6 +98,17 @@ class DealResource extends JsonResource
                         : null,
                 ] : null,
                 'return_problem' => $this->dispute->return_problem,
+                // Admin questions: each party sees only the questions asked to them
+                'requests' => $this->dispute->evidenceRequests
+                    ->where('party', $this->roleOf($user))
+                    ->values()
+                    ->map(fn ($r) => [
+                        'id' => $r->id,
+                        'question' => $r->question,
+                        'answer' => $r->answer,
+                        'asked_at' => $r->created_at,
+                        'answered_at' => $r->answered_at,
+                    ]),
                 'evidence' => $this->dispute->evidence->map(fn ($item) => [
                     'id' => $item->id,
                     'from' => $item->user_id === $this->buyer_id ? 'buyer' : 'seller',

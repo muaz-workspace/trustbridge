@@ -50,6 +50,22 @@ class DisputeInfolist
                         TextEntry::make('decision_reason')->columnSpanFull(),
                     ]),
 
+                // "Ask for more evidence": the admin's questions and the answers (photos are in the evidence above)
+                Section::make('Questions to the buyer / seller')
+                    ->columnSpanFull()
+                    ->visible(fn (Dispute $record) => $record->evidenceRequests->isNotEmpty())
+                    ->schema([
+                        \Filament\Infolists\Components\RepeatableEntry::make('evidenceRequests')
+                            ->hiddenLabel()
+                            ->columns(2)
+                            ->schema([
+                                TextEntry::make('party')->label('Asked')->badge(),
+                                TextEntry::make('created_at')->label('Asked at')->dateTime(),
+                                TextEntry::make('question')->columnSpanFull(),
+                                TextEntry::make('answer')->columnSpanFull()->placeholder('No answer yet'),
+                            ]),
+                    ]),
+
                 // Refund after return: the parcel the buyer sent back, and the seller's report if it was not right
                 Section::make('Item sent back')
                     ->columns(2)

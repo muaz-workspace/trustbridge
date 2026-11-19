@@ -269,6 +269,11 @@ class Deal extends Model
             return ['review'];
         }
 
+        // The admin asked me a question about the dispute and I have not answered yet.
+        $answer = $this->status === self::STATUS_DISPUTED
+            && $this->dispute?->evidenceRequests->contains(fn ($r) => $r->party === $role && $r->isOpen())
+            ? ['answer_request'] : [];
+
         return match ($this->status) {
             self::STATUS_PENDING_ACCEPTANCE => ['cancel'],
             self::STATUS_AWAITING_PAYMENT => $role === 'buyer' ? ['pay', 'cancel'] : ['cancel'],
@@ -278,7 +283,7 @@ class Deal extends Model
             self::STATUS_SHIPPED => $role === 'buyer'
                 ? ($this->isWithinInspectionPeriod() ? ['confirm', 'dispute'] : ['confirm'])
                 : [],
-            self::STATUS_DISPUTED => $role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : [],
+            self::STATUS_DISPUTED => [...($role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : []), ...$answer],
             // Refund after return: the buyer sends the item back, then the seller checks it.
             self::STATUS_RETURN_REQUESTED => $role === 'buyer' ? ['return'] : [],
             self::STATUS_RETURN_SHIPPED => $role === 'seller' ? ['confirm_return', 'return_problem'] : [],
