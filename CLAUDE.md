@@ -215,8 +215,6 @@ Then the Android app, screen by screen, against the working API.
   Stripe sends webhooks to a test-mode endpoint for that URL (secret in `.env.demo`), so `stripe listen` is not
   needed in demo mode. `api.motoride.site` belongs to another project: do not change it.
   Demo APK: `cd android && ./gradlew assembleDebug -PapiBaseUrl=https://trustbridge.motoride.site/api/`.
-  **Always-on option (Windows PC, WSL):** `docs/SERVER-WSL.md` + `backend/server/` scripts (export from Mac, setup in WSL
-  as systemd services web / scheduler / tunnel, keep-WSL-running task, update). Only ONE machine may run the tunnel at a time.
 - Test the app endpoints without the Android app: import `docs/TrustBridge-API.postman_collection.json`
   into Postman (logs in the seeded users and walks a deal through every step).
 - Forward webhooks locally (the CLI now requires `--events`):
