@@ -22,7 +22,7 @@ class DealOutcomesChart extends ChartWidget
         'Completed' => ['statuses' => [Deal::STATUS_COMPLETED], 'color' => '#15803D'],
         'Refunded' => ['statuses' => [Deal::STATUS_REFUNDED], 'color' => '#B45309'],
         'Cancelled' => ['statuses' => [Deal::STATUS_CANCELLED], 'color' => '#94A0B8'],
-        'Disputed' => ['statuses' => [Deal::STATUS_DISPUTED], 'color' => '#B91C1C'],
+        'Disputed' => ['statuses' => [Deal::STATUS_DISPUTED, Deal::STATUS_RETURN_REQUESTED, Deal::STATUS_RETURN_SHIPPED], 'color' => '#B91C1C'],
         'In progress' => ['statuses' => [
             Deal::STATUS_PENDING_ACCEPTANCE, Deal::STATUS_AWAITING_PAYMENT, Deal::STATUS_PAYMENT_PENDING,
             Deal::STATUS_FUNDS_HELD, Deal::STATUS_SHIPPED,

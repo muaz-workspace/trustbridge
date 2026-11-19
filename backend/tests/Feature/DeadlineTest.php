@@ -52,7 +52,7 @@ class DeadlineTest extends TestCase
         $this->travel(1)->minutes();
 
         $this->artisan('deals:process-deadlines')
-            ->expectsOutputToContain('Released (inspection over): 1')
+            ->expectsOutputToContain('Released (deadline passed): 1')
             ->assertExitCode(0);
 
         $deal->refresh();
@@ -118,7 +118,7 @@ class DeadlineTest extends TestCase
         $this->travel(1)->minutes();
 
         $this->artisan('deals:process-deadlines')
-            ->expectsOutputToContain('Refunded (not shipped in time): 1')
+            ->expectsOutputToContain('Refunded (deadline passed): 1')
             ->assertExitCode(0);
 
         $deal->refresh();
@@ -188,7 +188,7 @@ class DeadlineTest extends TestCase
 
         $this->artisan('deals:process-deadlines');
         $this->artisan('deals:process-deadlines')
-            ->expectsOutputToContain('Refunded (not shipped in time): 0');
+            ->expectsOutputToContain('Refunded (deadline passed): 0');
 
         $this->assertCount(1, $this->gateway->refundCalls);
         $this->assertSame(1, $deal->events()->where('to_status', 'REFUNDED')->count());

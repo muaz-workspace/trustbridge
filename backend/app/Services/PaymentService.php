@@ -167,9 +167,31 @@ class PaymentService
     }
 
     /**
+     * "Refund after return", but the buyer did not send the item back in time: RETURN_REQUESTED -> COMPLETED.
+     * Run by the system only (deals:process-deadlines), so it is not the seller releasing (core rule 6).
+     * The deadline is checked again on the LOCKED row, so a return sent at the same moment wins.
+     */
+    public function releaseNotReturned(Deal $deal): Deal
+    {
+        return $this->stateMachine->transition(
+            $deal,
+            Deal::STATUS_COMPLETED,
+            null, // system
+            'Released automatically: the buyer did not send the item back within '.config('trustbridge.return_days').' days',
+            function (Deal $locked) {
+                $due = $locked->returnDueAt();
+                if (! $due || $due->isFuture()) {
+                    throw new BusinessRuleException('The buyer still has time to send the item back.', 'RETURN_NOT_OVER');
+                }
+            },
+        );
+    }
+
+    /**
      * Full refund to the buyer's card:
-     *   FUNDS_HELD -> REFUNDED  seller cancels before shipping, or the system (dispatch deadline missed)
-     *   DISPUTED   -> REFUNDED  admin decides
+     *   FUNDS_HELD     -> REFUNDED  seller cancels before shipping, or the system (dispatch deadline missed)
+     *   DISPUTED       -> REFUNDED  admin decides
+     *   RETURN_SHIPPED -> REFUNDED  the returned item arrived (seller confirms, or the system after the check period)
      * The deal only becomes REFUNDED if Stripe accepts the refund; otherwise everything rolls back.
      *
      * @param  ?User  $actor  null = the system (automatic refund)

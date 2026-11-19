@@ -9,6 +9,12 @@ return [
     // If not, the buyer is refunded automatically (deals:process-deadlines).
     'dispatch_days' => (int) env('TRUSTBRIDGE_DISPATCH_DAYS', 5),
 
+    // "Refund after return" (admin dispute decision): the buyer must send the item back within return_days,
+    // otherwise the money is released to the seller. Once it is sent back, the seller has return_check_days
+    // to confirm it arrived or report a problem; if they do neither, the buyer is refunded automatically.
+    'return_days' => (int) env('TRUSTBRIDGE_RETURN_DAYS', 5),
+    'return_check_days' => (int) env('TRUSTBRIDGE_RETURN_CHECK_DAYS', 3),
+
     // Creating or joining a deal needs a GPS location detected within this many minutes.
     // The app detects it automatically every time it opens (LocationGate.kt), so this is normally always true.
     'location_max_age_minutes' => (int) env('TRUSTBRIDGE_LOCATION_MAX_AGE_MINUTES', 120),

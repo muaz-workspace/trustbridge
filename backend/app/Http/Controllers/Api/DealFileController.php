@@ -32,6 +32,12 @@ class DealFileController extends Controller
         return $this->serve($shipment->proof_photo_path);
     }
 
+    /** Photo of the parcel the buyer sent back ("refund after return"). */
+    public function returnProof(\App\Models\Dispute $dispute): BinaryFileResponse
+    {
+        return $this->serve($dispute->return_proof_photo_path);
+    }
+
     public function disputeEvidence(DisputeEvidence $evidence): BinaryFileResponse
     {
         return $this->serve($evidence->path);

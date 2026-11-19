@@ -32,7 +32,10 @@ class DealStateMachine
         Deal::STATUS_PAYMENT_PENDING => [Deal::STATUS_FUNDS_HELD, Deal::STATUS_AWAITING_PAYMENT],
         Deal::STATUS_FUNDS_HELD => [Deal::STATUS_SHIPPED, Deal::STATUS_REFUNDED],
         Deal::STATUS_SHIPPED => [Deal::STATUS_COMPLETED, Deal::STATUS_DISPUTED],
-        Deal::STATUS_DISPUTED => [Deal::STATUS_COMPLETED, Deal::STATUS_REFUNDED],
+        Deal::STATUS_DISPUTED => [Deal::STATUS_COMPLETED, Deal::STATUS_REFUNDED, Deal::STATUS_RETURN_REQUESTED],
+        // Refund after return (admin decision): the money stays held while the item goes back.
+        Deal::STATUS_RETURN_REQUESTED => [Deal::STATUS_RETURN_SHIPPED, Deal::STATUS_COMPLETED], // buyer sends it / system: not sent in time
+        Deal::STATUS_RETURN_SHIPPED => [Deal::STATUS_REFUNDED, Deal::STATUS_DISPUTED],          // arrived (seller or system) / seller: problem
         // COMPLETED, REFUNDED, CANCELLED are final: no moves out of them.
     ];
 

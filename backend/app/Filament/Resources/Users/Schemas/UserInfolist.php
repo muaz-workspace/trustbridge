@@ -122,9 +122,9 @@ class UserInfolist
                                             ->money('MYR'),
                                         TextEntry::make('money_held')
                                             ->label('Held by TrustBridge now')
-                                            ->helperText('Deals paid but not finished (funds held, shipped, disputed).')
+                                            ->helperText('Deals paid but not finished (funds held, shipped, disputed, item returning).')
                                             ->state(fn (User $record) => $record->allDeals()
-                                                ->whereIn('status', [Deal::STATUS_FUNDS_HELD, Deal::STATUS_SHIPPED, Deal::STATUS_DISPUTED])
+                                                ->whereIn('status', Deal::HELD_STATUSES)
                                                 ->sum('price'))
                                             ->money('MYR'),
                                     ]),

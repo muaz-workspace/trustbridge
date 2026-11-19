@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class ProfileController extends Controller
 {
     /** Money is held by Stripe in these states. */
-    private const HELD = [Deal::STATUS_FUNDS_HELD, Deal::STATUS_SHIPPED, Deal::STATUS_DISPUTED];
+    private const HELD = Deal::HELD_STATUSES; // paid, not yet released or refunded
 
     /** GET /api/me/summary */
     public function summary(Request $request): JsonResponse

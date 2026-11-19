@@ -17,7 +17,8 @@ use App\Filament\Support\Hero;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * The admin's decision: full refund to the buyer or full release to the seller.
+ * The admin's decision: full refund to the buyer, full release to the seller, or refund after return
+ * (the buyer sends the item back first, so a buyer who lies cannot keep both the item and the money).
  * Both need a reason, which both users will see in the app.
  * In the same step the admin may flag or suspend the party who tried to cheat.
  */
@@ -36,6 +37,15 @@ class ViewDispute extends ViewRecord
                 'The full amount goes back to the buyer\'s card through Stripe. The deal becomes REFUNDED.',
             ),
             $this->decisionAction(
+                Dispute::DECISION_REFUND_AFTER_RETURN,
+                'Refund after return',
+                'warning',
+                'heroicon-o-arrow-path-rounded-square',
+                'The money stays held. The buyer must send the item back within '.config('trustbridge.return_days').' days (courier + tracking); '
+                    .'they are refunded when the seller confirms it arrived, or automatically after '.config('trustbridge.return_check_days').' days. '
+                    .'If the buyer does not send it back in time, the payment is released to the seller. Best when the buyer may be keeping a genuine item.',
+            ),
+            $this->decisionAction(
                 Dispute::DECISION_RELEASE,
                 'Release to seller',
                 'success',
@@ -52,12 +62,14 @@ class ViewDispute extends ViewRecord
             ->color($color)
             ->icon($icon)
             // Refund / release moves money: finance + super only (reviewers can still read the dispute).
-            ->visible(fn (Dispute $record) => $record->status === Dispute::STATUS_OPEN && auth()->user()->can('move-money'))
+            ->visible(fn (Dispute $record) => $record->status === Dispute::STATUS_OPEN && auth()->user()->can('move-money')
+                // after one return round, only refund or release
+                && ! ($decision === Dispute::DECISION_REFUND_AFTER_RETURN && $record->return_shipped_at !== null))
             ->requiresConfirmation()
             ->modalHeading($label)
             ->modalDescription($description)
             ->schema([
-                ReasonTemplates::picker($decision === Dispute::DECISION_REFUND ? ReasonTemplates::DISPUTE_REFUND : ReasonTemplates::DISPUTE_RELEASE),
+                ReasonTemplates::picker($decision === Dispute::DECISION_RELEASE ? ReasonTemplates::DISPUTE_RELEASE : ReasonTemplates::DISPUTE_REFUND),
                 Textarea::make('reason')
                     ->label('Reason (shown to both buyer and seller)')
                     ->rows(4)
@@ -109,7 +121,12 @@ class ViewDispute extends ViewRecord
             'Deal '.$deal->code.' · reason: '.Hero::words($dispute->reason),
             pills: array_values(array_filter([
                 Hero::pill(Hero::words($dispute->status), Hero::tone($dispute->status)),
-                $dispute->decision ? Hero::pill($dispute->decision === Dispute::DECISION_REFUND ? 'Refunded to buyer' : 'Released to seller', Hero::tone($dispute->decision)) : null,
+                $dispute->decision ? Hero::pill(match ($dispute->decision) {
+                    Dispute::DECISION_REFUND => 'Refunded to buyer',
+                    Dispute::DECISION_REFUND_AFTER_RETURN => 'Refund after return',
+                    default => 'Released to seller',
+                }, Hero::tone($dispute->decision)) : null,
+                $dispute->return_problem ? Hero::pill('Seller: problem with the return', 'red') : null,
                 $dispute->seller_response ? Hero::pill('Seller responded', 'white') : Hero::pill('No seller response yet', 'white'),
             ])),
             stats: [

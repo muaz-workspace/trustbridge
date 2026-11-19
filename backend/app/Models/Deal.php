@@ -28,8 +28,11 @@ class Deal extends Model
     public const STATUS_DISPUTED = 'DISPUTED';
     public const STATUS_REFUNDED = 'REFUNDED';
     public const STATUS_CANCELLED = 'CANCELLED';
+    // "Refund after return" (admin dispute decision): money still held while the item travels back.
+    public const STATUS_RETURN_REQUESTED = 'RETURN_REQUESTED'; // buyer must send the item back
+    public const STATUS_RETURN_SHIPPED = 'RETURN_SHIPPED';     // sent back, seller checks it
 
-    /** All nine states, in the order a deal normally moves through them. */
+    /** All eleven states, in the order a deal normally moves through them. */
     public const STATUSES = [
         self::STATUS_PENDING_ACCEPTANCE,
         self::STATUS_AWAITING_PAYMENT,
@@ -38,6 +41,8 @@ class Deal extends Model
         self::STATUS_SHIPPED,
         self::STATUS_COMPLETED,
         self::STATUS_DISPUTED,
+        self::STATUS_RETURN_REQUESTED,
+        self::STATUS_RETURN_SHIPPED,
         self::STATUS_REFUNDED,
         self::STATUS_CANCELLED,
     ];
@@ -54,6 +59,8 @@ class Deal extends Model
         self::STATUS_FUNDS_HELD,
         self::STATUS_SHIPPED,
         self::STATUS_DISPUTED,
+        self::STATUS_RETURN_REQUESTED,
+        self::STATUS_RETURN_SHIPPED,
     ];
 
     /**
@@ -210,6 +217,22 @@ class Deal extends Model
         return $this->paid_at?->copy()->addDays(config('trustbridge.dispatch_days'));
     }
 
+    /** RETURN_REQUESTED: the buyer must send the item back before this, else the money goes to the seller. */
+    public function returnDueAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->status === self::STATUS_RETURN_REQUESTED
+            ? $this->dispute?->decided_at?->copy()->addDays(config('trustbridge.return_days'))
+            : null;
+    }
+
+    /** RETURN_SHIPPED: the seller must confirm or report a problem before this, else the buyer is refunded. */
+    public function returnCheckEndsAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->status === self::STATUS_RETURN_SHIPPED
+            ? $this->dispute?->return_shipped_at?->copy()->addDays(config('trustbridge.return_check_days'))
+            : null;
+    }
+
     /** Deals that ended after money was involved can be rated by both parties. */
     public const REVIEWABLE_STATUSES = [self::STATUS_COMPLETED, self::STATUS_REFUNDED];
 
@@ -256,6 +279,9 @@ class Deal extends Model
                 ? ($this->isWithinInspectionPeriod() ? ['confirm', 'dispute'] : ['confirm'])
                 : [],
             self::STATUS_DISPUTED => $role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : [],
+            // Refund after return: the buyer sends the item back, then the seller checks it.
+            self::STATUS_RETURN_REQUESTED => $role === 'buyer' ? ['return'] : [],
+            self::STATUS_RETURN_SHIPPED => $role === 'seller' ? ['confirm_return', 'return_problem'] : [],
             default => [], // final states
         };
     }

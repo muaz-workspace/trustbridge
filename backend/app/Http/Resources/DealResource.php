@@ -71,6 +71,9 @@ class DealResource extends JsonResource
             // Last moment the buyer may raise a dispute; after it the money is released automatically
             'inspection_ends_at' => $this->inspectionEndsAt(),
             'auto_release_at' => $this->status === 'SHIPPED' ? $this->inspectionEndsAt() : null,
+            // Refund after return: buyer must send it back by return_due_at; seller must check it by return_check_ends_at
+            'return_due_at' => $this->returnDueAt(),
+            'return_check_ends_at' => $this->returnCheckEndsAt(),
             // Seller must ship before this, or the buyer is refunded automatically
             'ship_by' => $this->status === 'FUNDS_HELD' ? $this->shipBy() : null,
 
@@ -80,10 +83,21 @@ class DealResource extends JsonResource
                 'reason' => $this->dispute->reason,
                 'description' => $this->dispute->description,
                 'seller_response' => $this->dispute->seller_response,
-                'decision' => $this->dispute->decision,       // refund / release (after admin decides)
+                'decision' => $this->dispute->decision,       // refund / release / refund_after_return (after admin decides)
                 'decision_reason' => $this->dispute->decision_reason,
                 'decided_at' => $this->dispute->decided_at,
                 'raised_at' => $this->dispute->created_at,
+                // Refund after return: the parcel the buyer sent back, and the seller's problem report (if any)
+                'return' => $this->dispute->return_shipped_at ? [
+                    'courier' => $this->dispute->return_courier,
+                    'tracking_number' => $this->dispute->return_tracking_number,
+                    'tracking_url' => 'https://t.17track.net/en#nums='.rawurlencode((string) $this->dispute->return_tracking_number),
+                    'shipped_at' => $this->dispute->return_shipped_at,
+                    'proof_photo_url' => $this->dispute->return_proof_photo_path
+                        ? self::signedUrl('files.return-proof', ['dispute' => $this->dispute->id])
+                        : null,
+                ] : null,
+                'return_problem' => $this->dispute->return_problem,
                 'evidence' => $this->dispute->evidence->map(fn ($item) => [
                     'id' => $item->id,
                     'from' => $item->user_id === $this->buyer_id ? 'buyer' : 'seller',

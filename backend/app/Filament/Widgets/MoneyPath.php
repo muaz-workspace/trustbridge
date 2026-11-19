@@ -67,6 +67,7 @@ class MoneyPath extends Widget
                     $stage('Waiting to ship', Deal::where('status', Deal::STATUS_FUNDS_HELD), 'to_ship', 'held'),
                     $stage('Waiting for buyer', Deal::where('status', Deal::STATUS_SHIPPED), 'to_confirm', 'held'),
                     $stage('Disputed', Deal::where('status', Deal::STATUS_DISPUTED), 'disputed', 'problem'),
+                    $stage('Item returning', Deal::whereIn('status', [Deal::STATUS_RETURN_REQUESTED, Deal::STATUS_RETURN_SHIPPED]), 'returning', 'held'),
                 ],
             ],
             'after' => [

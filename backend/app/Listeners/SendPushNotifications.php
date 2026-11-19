@@ -22,7 +22,7 @@ class SendPushNotifications
 
     public function handleDealStatusChanged(DealStatusChanged $event): void
     {
-        $deal = $event->deal->fresh(['seller', 'buyer', 'shipment']);
+        $deal = $event->deal->fresh(['seller', 'buyer', 'shipment', 'dispute']);
         $title = $deal->title;
         $price = 'RM'.number_format((float) $deal->price, 2);
         $seller = $deal->seller;
@@ -54,11 +54,28 @@ class SendPushNotifications
                 break;
 
             case Deal::STATUS_DISPUTED:
-                $send($seller, 'Problem reported', "The buyer reported a problem with {$title}. Open the deal to respond.");
+                if ($event->from === Deal::STATUS_RETURN_SHIPPED) { // seller: the returned item is not right
+                    $send($buyer, 'Seller reported a problem with the return', "The seller says the item sent back for {$title} is not right. An admin will decide; open the deal for details.");
+                } else {
+                    $send($seller, 'Problem reported', "The buyer reported a problem with {$title}. Open the deal to respond.");
+                }
+                break;
+
+            case Deal::STATUS_RETURN_REQUESTED:
+                $send($buyer, 'Send the item back to get your refund', "Admin decided a refund after return for {$title}. Send it back by {$date($deal->returnDueAt())}; you are refunded when it arrives.");
+                $send($seller, 'Dispute decided: refund after return', "The buyer must send {$title} back by {$date($deal->returnDueAt())}. If they don't, the payment is released to you.");
+                break;
+
+            case Deal::STATUS_RETURN_SHIPPED:
+                $tracking = $deal->dispute ? " with {$deal->dispute->return_courier} ({$deal->dispute->return_tracking_number})" : '';
+                $send($seller, 'The buyer sent the item back', "{$title} is on its way back{$tracking}. Check it when it arrives, by {$date($deal->returnCheckEndsAt())}.");
                 break;
 
             case Deal::STATUS_COMPLETED:
-                if ($event->from === Deal::STATUS_DISPUTED) {
+                if ($event->from === Deal::STATUS_RETURN_REQUESTED) { // buyer did not send it back in time
+                    $send($seller, 'Payment released', "The buyer did not send {$title} back in time. TrustBridge will transfer {$price} to your bank.");
+                    $send($buyer, 'Return time ended', "You did not send {$title} back in time, so the payment was released to the seller.");
+                } elseif ($event->from === Deal::STATUS_DISPUTED) {
                     $send($seller, 'Dispute decided: payment released', "Admin released {$price} for {$title} to you. TrustBridge will transfer it to your bank.");
                     $send($buyer, 'Dispute decided', "Admin released the payment for {$title} to the seller. Open the deal to see the reason.");
                 } elseif ($event->actor === null) { // automatic release
@@ -71,6 +88,8 @@ class SendPushNotifications
 
             case Deal::STATUS_REFUNDED:
                 $why = match (true) {
+                    $event->from === Deal::STATUS_RETURN_SHIPPED && $event->actor !== null => 'The seller confirmed the item came back',
+                    $event->from === Deal::STATUS_RETURN_SHIPPED => 'The returned item was not reported as a problem in time',
                     $event->from === Deal::STATUS_DISPUTED => 'Admin decided a full refund',
                     $event->actor === null => 'The seller did not ship in time',
                     default => 'The seller cancelled the deal',

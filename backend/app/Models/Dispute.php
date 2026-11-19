@@ -17,6 +17,8 @@ class Dispute extends Model
 
     public const DECISION_REFUND = 'refund';
     public const DECISION_RELEASE = 'release';
+    // The buyer sends the item back first; the refund happens when it arrives (see DisputeService).
+    public const DECISION_REFUND_AFTER_RETURN = 'refund_after_return';
 
     public const REASONS = ['not_received', 'not_as_described', 'damaged', 'fake', 'other'];
 
@@ -37,6 +39,10 @@ class Dispute extends Model
     {
         return [
             'decided_at' => 'datetime',
+            'return_shipped_at' => 'datetime',
+            'return_problem_at' => 'datetime',
+            'return_reminder_sent_at' => 'datetime',
+            'return_check_reminder_sent_at' => 'datetime',
         ];
     }
 

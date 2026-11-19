@@ -42,10 +42,31 @@ class DisputeInfolist
                     ->columns(2)
                     ->visible(fn (Dispute $record) => $record->status === Dispute::STATUS_RESOLVED)
                     ->schema([
-                        TextEntry::make('decision')->badge()->color(fn (string $state) => $state === 'refund' ? 'warning' : 'success'),
+                        TextEntry::make('decision')->badge()
+                            ->formatStateUsing(fn (string $state) => str_replace('_', ' ', $state))
+                            ->color(fn (string $state) => $state === 'release' ? 'success' : 'warning'),
                         TextEntry::make('decider.name')->label('Decided by'),
                         TextEntry::make('decided_at')->dateTime(),
                         TextEntry::make('decision_reason')->columnSpanFull(),
+                    ]),
+
+                // Refund after return: the parcel the buyer sent back, and the seller's report if it was not right
+                Section::make('Item sent back')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->visible(fn (Dispute $record) => $record->return_shipped_at !== null)
+                    ->schema([
+                        TextEntry::make('return_courier')->label('Courier'),
+                        TextEntry::make('return_tracking_number')->label('Tracking number')->copyable(),
+                        TextEntry::make('return_shipped_at')->label('Sent back at')->dateTime(),
+                        TextEntry::make('deal.shipment.serial_number')->label('Serial no. / IMEI the seller recorded')->placeholder('Not given'),
+                        ImageEntry::make('return_proof')
+                            ->label('Return parcel photo')
+                            ->state(fn (Dispute $record) => $record->return_proof_photo_path ? DealResource::fileUrl('return-proofs', $record->id) : null)
+                            ->imageHeight(140)
+                            ->placeholder('-'),
+                        TextEntry::make('return_problem')->label('Seller: problem with the returned item')
+                            ->columnSpanFull()->placeholder('No problem reported')->color('danger'),
                     ]),
 
                 Section::make('Deal terms')
