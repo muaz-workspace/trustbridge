@@ -35,6 +35,7 @@ class ShipViewModel(private val deals: DealRepository, private val dealId: Long)
     val form = FormState()
     var courier by mutableStateOf("")
     var tracking by mutableStateOf("")
+    var serial by mutableStateOf("") // optional serial no. / IMEI
     val proof = mutableStateListOf<File>()
 
     fun submit(onShipped: () -> Unit) {
@@ -47,7 +48,7 @@ class ShipViewModel(private val deals: DealRepository, private val dealId: Long)
 
         form.loading = true; form.error = null
         viewModelScope.launch {
-            when (val r = deals.ship(dealId, courier, tracking.replace(" ", "").uppercase(), proof.first())) {
+            when (val r = deals.ship(dealId, courier, tracking.replace(" ", "").uppercase(), proof.first(), serial.trim().uppercase())) {
                 is ApiResult.Success -> { proof.forEach { it.delete() }; onShipped() }
                 is ApiResult.Error -> form.showError(r)
             }
@@ -76,6 +77,14 @@ fun ShipScreen(vm: ShipViewModel, onShipped: () -> Unit, onBack: () -> Unit) {
             // Don't change the text while typing (it can make the keyboard drop letters); the keyboard types capitals.
             FormField(
                 vm.tracking, { vm.tracking = it }, "Tracking number", e["tracking_number"],
+                imeAction = ImeAction.Done, capitalization = KeyboardCapitalization.Characters,
+            )
+        }
+
+        // Recorded on the deal: in a dispute the buyer's photos must show the same number (no swapping a real item for a copy).
+        FormCard("Serial no. / IMEI (recommended)", "For phones, laptops, cameras and watches. If the buyer claims it is fake or different, this number is your proof.") {
+            FormField(
+                vm.serial, { vm.serial = it }, "Serial no. or IMEI (optional)", e["serial_number"],
                 imeAction = ImeAction.Done, capitalization = KeyboardCapitalization.Characters,
             )
         }

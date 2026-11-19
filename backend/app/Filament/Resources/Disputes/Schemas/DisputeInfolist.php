@@ -88,7 +88,8 @@ class DisputeInfolist
                             ->imageHeight(140)
                             ->placeholder('No photos'),
                         TextEntry::make('deal.shipment.courier')->label('Courier')
-                            ->helperText(fn (Dispute $record) => 'Tracking: '.$record->deal->shipment?->tracking_number),
+                            ->helperText(fn (Dispute $record) => 'Tracking: '.$record->deal->shipment?->tracking_number
+                                .' · Serial / IMEI: '.($record->deal->shipment?->serial_number ?: 'not given')),
                         ImageEntry::make('shipment_proof')
                             ->label('Shipping proof')
                             ->state(fn (Dispute $record) => $record->deal->shipment?->proof_photo_path

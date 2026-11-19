@@ -99,7 +99,7 @@ fun DisputeScreen(vm: DisputeViewModel, onDone: () -> Unit, onBack: () -> Unit) 
             )
         }
 
-        FormCard("Evidence photos", "Optional, up to 5. The admin sees photos from both sides.") {
+        FormCard("Evidence photos", "Optional, up to 5. The admin sees photos from both sides. If the item has a serial no. or IMEI, include a clear photo of it: the admin compares it with the number the seller recorded.") {
             PhotoAttachments(vm.photos, max = 5, onAdd = { vm.photos.addAll(it) }, onRemove = { vm.photos.remove(it); it.delete() }, prefix = "evidence")
             e.keys.firstOrNull { it.startsWith("evidence") }?.let { ErrorText(e[it]) }
         }

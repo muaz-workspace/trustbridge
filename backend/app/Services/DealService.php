@@ -168,7 +168,7 @@ class DealService
      * Seller marks the item as shipped. FUNDS_HELD -> SHIPPED
      * The buyer's inspection period (inspection_days) starts now.
      */
-    public function ship(Deal $deal, User $seller, string $courier, string $trackingNumber, UploadedFile $proofPhoto): Deal
+    public function ship(Deal $deal, User $seller, string $courier, string $trackingNumber, UploadedFile $proofPhoto, ?string $serialNumber = null): Deal
     {
         if ($deal->seller_id !== $seller->id) {
             throw new BusinessRuleException('Only the seller can mark this deal as shipped.', 'NOT_THE_SELLER', 403);
@@ -185,10 +185,11 @@ class DealService
                 $deal,
                 Deal::STATUS_SHIPPED,
                 $seller,
-                "Shipped with {$courier}, tracking {$trackingNumber}",
+                "Shipped with {$courier}, tracking {$trackingNumber}".($serialNumber ? ", serial {$serialNumber}" : ''),
                 fn (Deal $locked) => $locked->shipment()->create([
                     'courier' => $courier,
                     'tracking_number' => $trackingNumber,
+                    'serial_number' => $serialNumber,
                     'proof_photo_path' => $path,
                     'shipped_at' => now(),
                 ]),

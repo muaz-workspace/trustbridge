@@ -256,6 +256,7 @@ fun DealDetailScreen(
             deal.shipment?.let { s ->
                 InfoSection("Shipping") {
                     TrackingRow(s.courier, s.trackingNumber, s.trackingUrl)
+                    s.serialNumber?.let { Text("Serial no. / IMEI: $it", style = MaterialTheme.typography.bodyMedium) }
                     Text("Shipped ${formatDateTime(s.shippedAt)}", style = MaterialTheme.typography.bodySmall)
                     deal.inspectionEndsAt?.let { Text("Buyer can report a problem until ${formatDateTime(it)}", style = MaterialTheme.typography.bodySmall) }
                     s.proofPhotoUrl?.let { AsyncImage(it, "Shipping proof", contentScale = ContentScale.Crop, modifier = Modifier.size(120.dp).clip(RoundedCornerShape(10.dp))) }

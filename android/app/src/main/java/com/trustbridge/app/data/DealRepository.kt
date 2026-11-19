@@ -41,8 +41,11 @@ class DealRepository(private val api: ApiService) {
     suspend fun cancel(id: Long, reason: String?): ApiResult<DealDto> =
         safeApiCall { api.cancelDeal(id, CancelRequest(reason?.takeIf { it.isNotBlank() })).data }
 
-    suspend fun ship(id: Long, courier: String, trackingNumber: String, proofPhoto: File): ApiResult<DealDto> = safeApiCall {
-        api.shipDeal(id, courier.trim().asText(), trackingNumber.trim().asText(), proofPhoto.asImagePart("proof_photo")).data
+    suspend fun ship(id: Long, courier: String, trackingNumber: String, proofPhoto: File, serialNumber: String = ""): ApiResult<DealDto> = safeApiCall {
+        api.shipDeal(
+            id, courier.trim().asText(), trackingNumber.trim().asText(), proofPhoto.asImagePart("proof_photo"),
+            serialNumber.trim().takeIf { it.isNotEmpty() }?.asText(),
+        ).data
     }
 
     suspend fun confirm(id: Long): ApiResult<DealDto> = safeApiCall { api.confirmDeal(id).data }

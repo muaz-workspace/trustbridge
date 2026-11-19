@@ -59,6 +59,7 @@ class DealResource extends JsonResource
             'shipment' => $this->whenLoaded('shipment', fn () => $this->shipment ? [
                 'courier' => $this->shipment->courier,
                 'tracking_number' => $this->shipment->tracking_number,
+                'serial_number' => $this->shipment->serial_number, // serial no. / IMEI the seller recorded, or null
                 'shipped_at' => $this->shipment->shipped_at,
                 // 17TRACK detects the courier from the number (J&T, Pos Laju, Ninja Van, ...)
                 'tracking_url' => 'https://t.17track.net/en#nums='.rawurlencode($this->shipment->tracking_number),

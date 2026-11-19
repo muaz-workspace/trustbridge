@@ -170,7 +170,7 @@ class DealController extends Controller
 
     /**
      * POST /api/deals/{deal}/ship (multipart) - seller only, after payment.
-     * Fields: courier, tracking_number, proof_photo (image)
+     * Fields: courier, tracking_number, proof_photo (image), serial_number (optional: serial no. / IMEI of the item)
      */
     public function ship(Request $request, Deal $deal): DealResource
     {
@@ -178,9 +178,11 @@ class DealController extends Controller
             'courier' => ['required', 'string', 'max:50'],
             'tracking_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\-]+$/'],
             'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'serial_number' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-\/ ]+$/'],
         ]);
+        $serial = isset($data['serial_number']) ? strtoupper(trim($data['serial_number'])) : null;
 
-        $deal = $this->deals->ship($deal, $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'));
+        $deal = $this->deals->ship($deal, $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'), $serial ?: null);
 
         return new DealResource($deal->load(self::DETAIL_RELATIONS));
     }

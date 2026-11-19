@@ -147,6 +147,7 @@ interface ApiService {
         @Part("courier") courier: RequestBody,
         @Part("tracking_number") trackingNumber: RequestBody,
         @Part proofPhoto: MultipartBody.Part,
+        @Part("serial_number") serialNumber: RequestBody? = null, // optional; left out when null
     ): DataWrapper<DealDto>
 
     /** Buyer: "item received and OK". Releases the money (seller payout becomes pending). */

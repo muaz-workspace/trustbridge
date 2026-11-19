@@ -187,6 +187,7 @@ data class ShipmentDto(
     val courier: String,
     @SerialName("tracking_number") val trackingNumber: String,
     @SerialName("tracking_url") val trackingUrl: String? = null,
+    @SerialName("serial_number") val serialNumber: String? = null, // serial no. / IMEI the seller recorded
     @SerialName("shipped_at") val shippedAt: String? = null,
     @SerialName("proof_photo_url") val proofPhotoUrl: String? = null,
 )
