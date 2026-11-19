@@ -3,6 +3,7 @@ package com.trustbridge.app.data
 import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.ApiService
 import com.trustbridge.app.data.api.ForgotPasswordRequest
+import com.trustbridge.app.data.api.GoogleLoginRequest
 import com.trustbridge.app.data.api.LoginRequest
 import com.trustbridge.app.data.api.ResetPasswordRequest
 import com.trustbridge.app.data.api.RegisterRequest
@@ -27,6 +28,13 @@ class AuthRepository(
         val result = safeApiCall { api.login(LoginRequest(email.trim(), password)) }
         if (result is ApiResult.Success) { tokenStore.save(result.data.token); push.register() }
         return result.map { it.user }
+    }
+
+    /** "Sign in with Google": send Google's ID token; Success(true) = new account that still needs a phone number. */
+    suspend fun loginWithGoogle(idToken: String): ApiResult<Boolean> {
+        val result = safeApiCall { api.loginWithGoogle(GoogleLoginRequest(idToken)) }
+        if (result is ApiResult.Success) { tokenStore.save(result.data.token); push.register() }
+        return result.map { it.needsPhone }
     }
 
     suspend fun register(name: String, email: String, phone: String, password: String, confirm: String): ApiResult<UserDto> {

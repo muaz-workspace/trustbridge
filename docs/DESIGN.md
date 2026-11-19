@@ -164,7 +164,7 @@ The diagram shows the ten original tables. A user links to deals twice, once as 
 
 | Table | Key columns | Relationships |
 | --- | --- | --- |
-| users | id, name, email (unique), phone, password, role (user / admin), admin\_role (super / reviewer / finance), verification\_status (unverified / pending / verified / rejected), account\_status (active / flagged / suspended), payout\_bank\_name, payout\_account\_holder, payout\_account\_number (encrypted), avatar\_path, location\_area, location\_updated\_at, account\_deleted\_at | Has many verifications; seller or buyer of many deals |
+| users | id, name, email (unique), phone, password, google\_id (Sign in with Google), role (user / admin), admin\_role (super / reviewer / finance), verification\_status (unverified / pending / verified / rejected), account\_status (active / flagged / suspended), payout\_bank\_name, payout\_account\_holder, payout\_account\_number (encrypted), avatar\_path, location\_area, location\_updated\_at, account\_deleted\_at | Has many verifications; seller or buyer of many deals |
 | verifications | id, user\_id, full\_name, ic\_number (encrypted), ic\_number\_hash (for search), ic\_front\_path, ic\_back\_path, face\_video\_path, liveness\_challenge, status, reject\_reason, reviewed\_by, reviewed\_at | Belongs to user; reviewed\_by → users (admin) |
 | deals | id, code (unique, 6 chars), creator\_id, seller\_id (nullable), buyer\_id (nullable), title, description, category, item\_condition, price, inspection\_days, status, stripe\_checkout\_session\_id, stripe\_payment\_intent\_id, stripe\_refund\_id, accepted\_at, paid\_at, shipped\_at, completed\_at, seller\_paid\_at, seller\_payout\_reference, seller\_paid\_by, ship\_reminder\_sent\_at, inspection\_reminder\_sent\_at | creator\_id, seller\_id and buyer\_id → users; the role the creator did not take stays empty until someone joins |
 | deal\_photos | id, deal\_id, path | Belongs to deal |
@@ -238,11 +238,12 @@ Confirm received is a dialog on Deal Detail, not a separate screen.
 
 ## 9. API endpoints
 
-The Android app uses 42 JSON routes under `/api`; all except register, login, forgot / reset password and the Stripe webhook need a Sanctum bearer token. File routes use signed links.
+The Android app uses 43 JSON routes under `/api`; all except register, login, Google sign-in, forgot / reset password and the Stripe webhook need a Sanctum bearer token. File routes use signed links.
 
 | Method | Endpoint | Purpose | Who |
 | --- | --- | --- | --- |
 | POST | /register, /login | Create account, get token | Anyone |
+| POST | /auth/google | Sign in with Google: the app sends Google's ID token; the server checks it and logs in, links by email, or creates an account (then asks for the phone) | Anyone |
 | POST | /forgot-password, /reset-password | Email a 6-digit code; set a new password with it | Anyone |
 | POST | /logout | Revoke token | User |
 | GET, PUT | /me | Profile and status; update phone (name only while not verified) | User |
@@ -465,6 +466,7 @@ the buyer confirms.
 
 | Feature | How it works |
 | --- | --- |
+| Sign in with Google | Google's own account sheet on the phone (Credential Manager) gives an ID token; the server checks its signature, expiry and that it was made for our app (`GoogleIdTokenVerifier`), then logs in by Google id, links to the account with the same Google-verified email, or creates one; a new account must add its phone number before Home. The app never sees the Google password |
 | Forgot password | 6-digit code by email (Brevo SMTP); only its hash is stored; 15-minute expiry, single use, 5 wrong tries kills it, one new code per minute; same answer for unknown emails; success logs out every phone (`PasswordResetService`) |
 | Change password | Needs the current password; logs out the other phones |
 | Fingerprint before money actions | Pay, "Yes, release payment" and "Save bank account" ask for fingerprint / face or the phone PIN (`MoneyGuard.kt`). No screen lock → "Protect your money" warning. Phone-side extra layer only; the server still checks everything |

@@ -20,6 +20,8 @@ googleServices = "4.6.0"
 zxing = "3.5.3"
 codeScanner = "16.1.0"
 biometric = "1.1.0"
+credentials = "1.5.0"  # Credential Manager: "Sign in with Google" sheet
+googleid = "1.1.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -53,6 +55,9 @@ firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 # QR codes: zxing draws the QR on "Deal created"; Google code scanner reads it in "Join deal"
 # Fingerprint / face / phone PIN before money actions (MoneyGuard.kt)
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "codeScanner" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
