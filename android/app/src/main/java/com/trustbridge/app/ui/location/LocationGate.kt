@@ -54,6 +54,17 @@ object LocationSession {
         private set
 
     fun detected(now: Instant = Instant.now()) { lastDetectedAt = now }
+
+    /** Shown when the server's limit (10 location updates per hour) is reached and no fresh location is saved. */
+    const val TOO_MANY_MESSAGE = "Too many location checks in the last hour. Please wait a few minutes, then tap Try again."
+
+    /**
+     * The server refused a new location because of its rate limit (HTTP 429). That is fine if the location it
+     * already has was detected less than [REFRESH_AFTER] ago: the server rule (fresh location to create or join
+     * a deal) is still met. Plain Kotlin, unit-tested in LocationGateTest.
+     */
+    fun serverLocationStillFresh(serverDetectedAt: Instant?, now: Instant = Instant.now()): Boolean =
+        serverDetectedAt != null && !needsDetect(serverDetectedAt, now)
     fun reset() { lastDetectedAt = null }
 
     /** Plain Kotlin, unit-tested in LocationGateTest. */
@@ -99,7 +110,18 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
                 val p = AreaLocator.currentPosition(context)
                 when (val r = profile.setArea(p.latitude, p.longitude)) {
                     is ApiResult.Success -> { LocationSession.detected(); needed = false; blocking = false }
-                    is ApiResult.Error -> fail(r.fieldErrors["latitude"] ?: r.message)
+                    is ApiResult.Error -> if (r.code == 429) {
+                        // Rate limit: carry on if the location saved on the server is still fresh.
+                        val saved = (profile.me() as? ApiResult.Success)?.data?.locationUpdatedAt
+                            ?.let { com.trustbridge.app.ui.deals.parseInstant(it) }
+                        if (LocationSession.serverLocationStillFresh(saved)) {
+                            LocationSession.detected(saved!!); needed = false; blocking = false
+                        } else {
+                            fail(LocationSession.TOO_MANY_MESSAGE)
+                        }
+                    } else {
+                        fail(r.fieldErrors["latitude"] ?: r.message)
+                    }
                 }
             } catch (e: AreaLocator.AreaError) {
                 fail(e.message)

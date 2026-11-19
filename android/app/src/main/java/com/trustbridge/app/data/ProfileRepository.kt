@@ -42,6 +42,9 @@ class ProfileRepository(private val api: ApiService) {
 
     suspend fun clearArea(): ApiResult<UserDto> = safeApiCall { api.deleteLocation().data }
 
+    /** Current user, e.g. to see when the server last saved this user's location. */
+    suspend fun me(): ApiResult<UserDto> = safeApiCall { api.me().data }
+
     suspend fun publicProfile(userId: Long): ApiResult<PublicProfileDto> = safeApiCall { api.publicProfile(userId).data }
 
     suspend fun reportUser(userId: Long, reason: String, description: String, photos: List<File>): ApiResult<String> = safeApiCall {

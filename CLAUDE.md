@@ -237,7 +237,8 @@ Then the Android app, screen by screen, against the working API.
   `AreaLocator.kt` reads the GPS chip (fallback fused), refuses fake-GPS (mock) positions, and sends the coordinates ONCE to
   `PUT /me/location`. The server (`App\Services\AreaResolver`) finds the state (point-in-polygon) and the nearest town of
   10,000+ people within 30 km, from `resources/geo/malaysia-areas.json` (GeoNames + geoBoundaries, CC BY, offline), and saves
-  only "Kajang, Selangor" + `location_updated_at`. Coordinates are never stored or logged; outside Malaysia -> 422. Rate limit 10/hour.
+  only "Kajang, Selangor" + `location_updated_at`. Coordinates are never stored or logged; outside Malaysia -> 422. Rate limit 10/hour; on 429 the app carries on if
+  the server's saved location is under 60 min old, else shows "Too many location checks" (`LocationSession.serverLocationStillFresh`).
   Shown under each party's name on deals as "Kajang, Selangor · GPS, detected 2 days ago", on the trust profile and in admin.
   Emulator: choose "Precise", and feed GPS while the app waits (geo fix sends one point only):
   `for i in $(seq 30); do adb emu geo fix 101.7909 2.9927; sleep 1; done` (Kajang).
