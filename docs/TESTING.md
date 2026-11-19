@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**379 backend tests and 58 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**394 backend tests and 70 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -51,6 +51,8 @@ cd android
 | `DeadlineTest` | 13 | Auto-release after the inspection period, auto-refund when not shipped in time, retries, schedule |
 | `LocationAreaTest` | 9 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion |
 | `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (super admin only, required details, every export logged) |
+| `GoogleIdTokenVerifierTest` | 7 | The real Google token check, with tokens signed by a test key served as Google's keys: good token, another app's token, wrong issuer, expired, wrong key, garbage, unverified email |
+| `GoogleLoginTest` | 8 | Sign in with Google (Google faked): new account without phone, link by email to the same account, found by Google id after an email change, bad token / unverified email refused, server not set up, adding the phone, anonymised account not found again |
 | `PasswordResetTest` | 8 | 6-digit code: full flow, same answer for unknown emails, 5 wrong codes, 15-minute expiry, one code per minute, rate limit, email content |
 | `IcProtectionTest` | 7 | IC number encrypted at rest, hash search, masked in lists, IC access log (once per 5 minutes, survives deletion), same-IC warning |
 | `UserDeletionTest` | 6 | Removed vs anonymised, blocked while money is held or a payout is pending, super admin only |
@@ -154,11 +156,13 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |
 | `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
 | `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
-| `LocationGateTest` | 3 | When the background location check runs again (new session, after 60 minutes) |
+| `LocationGateTest` | 6 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old |
 | `ActionItemsTest` | 2 | "Needs your action" on Home: only deals with something to do, most urgent first |
 | `InboxTest` | 7 | Tapping a message opens its deal (deal wins over screen), the Verify screen or Home; bell badge hidden at 0, capped at "9+" |
 | `HowItWorksTest` | 4 | Explainer has the five steps in order, money held in the middle step, no amounts, every step has a note |
 | `MoneyTest` | 3 | "3,800.00" grouping, bad input shows 0, money path stages in order |
 | `PrimaryActionTest` | 3 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action |
 | `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
+| `LoginBannerTest` | 6 | Login banner: four messages, each with a title and note, short enough for the box, no invented figures (user counts, reviews, percentages), changes every 3-6 seconds, one different photo per message |
+| `ConfirmLogoutTest` | 3 | The "Log out?" question before logging out: asks, says what happens next, buttons say what they do |
 | `ForgotPasswordTest` | 1 | The reset code must be exactly 6 digits |

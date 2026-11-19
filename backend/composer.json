@@ -12,6 +12,7 @@
         "php": "^8.3",
         "barryvdh/laravel-dompdf": "^3.1",
         "filament/filament": "^5.11",
+        "firebase/php-jwt": "^7.2",
         "google/auth": "^1.55",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.0",

@@ -41,6 +41,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.trustbridge.app.AppContainer
+import com.trustbridge.app.ui.auth.AddPhoneScreen
+import com.trustbridge.app.ui.auth.AddPhoneViewModel
 import com.trustbridge.app.ui.auth.ForgotPasswordScreen
 import com.trustbridge.app.ui.auth.ForgotPasswordViewModel
 import com.trustbridge.app.ui.auth.LoginScreen
@@ -83,6 +85,7 @@ import com.trustbridge.app.ui.verify.VerifyIdentityViewModel
 /** Screen names (routes). */
 object Routes {
     const val LOGIN = "login"
+    const val ADD_PHONE = "add-phone" // after "Sign in with Google" made a new account
     const val REGISTER = "register"
     const val FORGOT_PASSWORD = "forgot-password"
     const val HOME = "home"
@@ -198,6 +201,13 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onLoggedIn = { goHomeAfterLogin() },
                 onRegisterClick = { nav.navigate(Routes.REGISTER) },
                 onForgotClick = { nav.navigate(Routes.FORGOT_PASSWORD) },
+                onGoogleLoggedIn = { needsPhone -> if (needsPhone) goTo(Routes.ADD_PHONE) else goHomeAfterLogin() },
+            )
+        }
+        composable(Routes.ADD_PHONE) {
+            AddPhoneScreen(
+                vm = appViewModel { AddPhoneViewModel(container.profileRepository) },
+                onSaved = { goHomeAfterLogin() },
             )
         }
         composable(Routes.FORGOT_PASSWORD) {
@@ -218,8 +228,12 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
             )
         }
         composable(Routes.HOME) {
+            val homeVm = appViewModel { HomeViewModel(container.authRepository, container.dealRepository, container.profileRepository) }
+            // A Google account that left the phone step early (closed the app): ask for the number again first.
+            val missingPhone = homeVm.user?.let { it.phone.isNullOrBlank() } ?: false
+            LaunchedEffect(missingPhone) { if (missingPhone) goTo(Routes.ADD_PHONE) }
             HomeScreen(
-                vm = appViewModel { HomeViewModel(container.authRepository, container.dealRepository, container.profileRepository) },
+                vm = homeVm,
                 onLoggedOut = { goTo(Routes.LOGIN) },
                 onVerifyClick = { nav.navigate(Routes.VERIFY) },
                 onCreateDeal = { nav.navigate(Routes.CREATE_DEAL) },

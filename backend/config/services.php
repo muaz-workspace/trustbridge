@@ -28,6 +28,11 @@ return [
 
     // Firebase Cloud Messaging (push notifications). The key file is NOT in Git (storage/app is ignored).
     // Without it, notifications are only written to the log (LogPushSender).
+    // "Sign in with Google": the WEB client ID from Firebase > Authentication > Google (not a secret).
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
     'firebase' => [
         'credentials' => env('FIREBASE_CREDENTIALS', storage_path('app/firebase-service-account.json')),
     ],

@@ -42,6 +42,24 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
             form.loading = false
         }
     }
+
+    /** "Continue with Google": [onSuccess] gets true when the new account still needs a phone number. */
+    fun loginWithGoogle(idToken: String, onSuccess: (needsPhone: Boolean) -> Unit) {
+        if (form.loading) return
+        form.loading = true
+        form.error = null
+        viewModelScope.launch {
+            when (val result = auth.loginWithGoogle(idToken)) {
+                is ApiResult.Success -> onSuccess(result.data)
+                // Login has no "id_token" field to show it under, so the message goes at the top of the form.
+                is ApiResult.Error -> { form.fieldErrors = emptyMap(); form.error = result.fieldErrors["id_token"] ?: result.message }
+            }
+            form.loading = false
+        }
+    }
+
+    /** Google's sheet failed on the phone (not the server): show its message. */
+    fun showGoogleProblem(message: String) { form.error = message }
 }
 
 /** A2 Register */

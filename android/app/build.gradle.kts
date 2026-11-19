@@ -25,6 +25,12 @@ val apiBaseUrl: String = (project.findProperty("apiBaseUrl") as String?)
     ?: localProps.getProperty("api.baseUrl")
     ?: "http://10.0.2.2:8000/api/"
 
+// "Sign in with Google": the WEB client ID from Firebase > Authentication > Google (not a secret).
+// Empty -> the "Continue with Google" button is hidden.  local.properties:  google.webClientId=123-abc.apps.googleusercontent.com
+val googleWebClientId: String = (project.findProperty("googleWebClientId") as String?)
+    ?: localProps.getProperty("google.webClientId")
+    ?: ""
+
 android {
     namespace = "com.trustbridge.app"
     compileSdk = 37
@@ -38,6 +44,7 @@ android {
 
         // Available in Kotlin as BuildConfig.API_BASE_URL
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         // Share links https://<this host>/join/ABC123 open the app (AndroidManifest.xml, "join" intent filter)
         manifestPlaceholders["shareHost"] = URI(apiBaseUrl).host
     }
@@ -91,6 +98,9 @@ dependencies {
     // Loads deal photos from the server's signed links
     implementation(libs.zxing.core)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     implementation(libs.play.services.code.scanner)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)

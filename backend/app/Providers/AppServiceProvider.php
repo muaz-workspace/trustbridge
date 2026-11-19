@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\GoogleTokenVerifier;
 use App\Contracts\PaymentGateway;
+use App\Services\Auth\GoogleIdTokenVerifier;
 use App\Contracts\PushSender;
 use App\Services\Push\FcmPushSender;
 use App\Services\Push\LogPushSender;
@@ -25,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGateway::class, fn () => new StripePaymentGateway(
             new StripeClient((string) config('services.stripe.secret'))
         ));
+
+        // "Sign in with Google": checks Google ID tokens made for our Web client ID (tests use a fake).
+        $this->app->bind(GoogleTokenVerifier::class, fn () => new GoogleIdTokenVerifier((string) config('services.google.client_id')));
 
         // Real push notifications once the Firebase key file exists; until then, only log them.
         $this->app->bind(PushSender::class, function () {

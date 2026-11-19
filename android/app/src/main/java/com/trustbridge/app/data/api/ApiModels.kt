@@ -45,6 +45,21 @@ data class AuthResponse(
     val user: UserDto,
 )
 
+/** POST /auth/google: the ID token from Google's sign-in sheet. */
+@Serializable
+data class GoogleLoginRequest(
+    @SerialName("id_token") val idToken: String,
+    @SerialName("device_name") val deviceName: String = "android",
+)
+
+/** Like [AuthResponse], plus whether the account still needs a phone number (new Google accounts). */
+@Serializable
+data class GoogleAuthResponse(
+    val token: String,
+    val user: UserDto,
+    @SerialName("needs_phone") val needsPhone: Boolean = false,
+)
+
 /** GET /me wraps the user in "data". */
 @Serializable
 data class DataWrapper<T>(val data: T)

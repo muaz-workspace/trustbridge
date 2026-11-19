@@ -79,7 +79,7 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | DISPUTED | REFUNDED | Admin decides refund | Stripe refund succeeds |
 
 ## Database (MySQL, money as DECIMAL(10,2) MYR)
-- **users**: id, name, email (unique), phone, password, role (user/admin), admin_role (super/reviewer/finance), verification_status
+- **users**: id, name, email (unique), phone, password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
   (unverified/pending/verified/rejected), account_status (active/flagged/suspended), payout_bank_name,
   payout_account_holder, payout_account_number (encrypted), avatar_path, location_area, location_updated_at, timestamps
 - **verifications**: id, user_id, full_name, ic_number (encrypted, `encrypted` cast), ic_number_hash (HMAC-SHA256 of the 12 digits, for search), ic_front_path, ic_back_path, face_video_path,
@@ -117,6 +117,7 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | Method | Endpoint | Who |
 | --- | --- | --- |
 | POST | /register, /login | Anyone |
+| POST | /auth/google (`id_token` from the app's Google sheet; links by Google-verified email; new account -> `needs_phone: true`, app asks for the phone next) | Anyone |
 | POST | /forgot-password (email: 6-digit code emailed) · /reset-password (email, code, password, password_confirmation) | Anyone |
 | POST | /logout · GET /me | User |
 | POST, GET | /verification (IC front, IC back, face video, multipart) | User |
@@ -224,7 +225,7 @@ Then the Android app, screen by screen, against the working API.
   `/.well-known/assetlinks.json` lists the APK's signing key (`ANDROID_CERT_SHA256` in `.env` / `.env.demo`, debug key
   now); otherwise the web page has an "Open in TrustBridge" button (`trustbridge://join/CODE`). The app's link host
   comes from `api.baseUrl`. Logged-out users are sent to Join deal right after login.
-- **App look** (flat, no gradients): IBM Plex Sans is bundled in `res/font`; cards are flat with a 1dp outline; teal is used only for money held by Stripe and for "verified"; Home and Profile show the money path (held / waiting / paid out); each screen has one filled button (the next step), the rest are outlined or text. Shared components are in `ui/components/Brand.kt` and `ui/components/Money.kt`; dark-aware colour helpers (`tealText()`, `successColor()`, `warningColor()`, `dangerColor()`) are in `ui/theme/Theme.kt`.
+- **App look** (flat, no gradients): IBM Plex Sans is bundled in `res/font`; cards are flat with a 1dp outline; teal is used only for money held by Stripe and for "verified"; Login has one flat banner above the form (`ui/auth/LoginBanner.kt`, HorizontalPager) that slides every 4 s through four real trust points, each over a real photo with a flat dark layer (`res/drawable-nodpi/banner_*.webp`, free Unsplash photos without brand logos, credits in `android/README.md`), no invented figures. Log out (Profile and the Location needed screen) asks first (`ui/components/ConfirmLogout.kt`); Home and Profile show the money path (held / waiting / paid out); each screen has one filled button (the next step), the rest are outlined or text. Shared components are in `ui/components/Brand.kt` and `ui/components/Money.kt`; dark-aware colour helpers (`tealText()`, `successColor()`, `warningColor()`, `dangerColor()`) are in `ui/theme/Theme.kt`.
 - App home shows "Needs your action" (`ActionItems.kt`, from `available_actions`); Deal Detail shows a step tracker and
   countdown (`DealProgress.kt`). Android unit tests: `cd android && ./gradlew testDebugUnitTest`.
 - **Notifications inbox + explainer:** the bell on Home opens the Notifications screen. Every server notification is saved in `inbox_messages` by `Notifier` (before the push is sent); opening the inbox marks all read, and tapping a message opens its deal. `HowItWorksScreen` ("How TrustBridge works") is shown once per phone after the first login, using the `intro_seen` DataStore flag, and can be reopened from Profile.
@@ -259,4 +260,8 @@ Then the Android app, screen by screen, against the working API.
 - **Database viewer:** phpMyAdmin (`brew install phpmyadmin`, config `/opt/homebrew/etc/phpmyadmin.config.inc.php`, host 127.0.0.1,
   root without password). Start with `cd backend && ./phpmyadmin-start.sh`, open http://127.0.0.1:8080 (this Mac only).
   Do not install XAMPP: its own MySQL would clash with the Homebrew MySQL on port 3306 and hold none of the data.
+- **Sign in with Google** (`AuthController::google`, `GoogleIdTokenVerifier` with firebase/php-jwt: Google's public keys cached 1 h, checks signature, expiry, issuer, audience; `GoogleIdTokenVerifierTest` signs real test tokens, `GoogleLoginTest` fakes Google): server needs
+  `GOOGLE_CLIENT_ID` (Firebase > Authentication > Google > Web client ID) in `.env` / `.env.demo`; the app needs the same ID as
+  `google.webClientId` in `android/local.properties` (or `-PgoogleWebClientId=`), else the button is hidden. The debug key's SHA-1
+  must be added to the Firebase Android app. New Google accounts get the Add phone screen (`AddPhoneScreen.kt`) before Home.
 - Use only Stripe test cards and dummy IC data.

@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\GoogleTokenVerifier;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -76,6 +78,63 @@ class AuthController extends Controller
             'token' => $token,
             'user' => new UserResource($user),
         ]);
+    }
+
+    /**
+     * POST /api/auth/google  { id_token, device_name? } - "Sign in with Google".
+     *
+     * The app gets the ID token from Google's sign-in sheet; we check it with Google (GoogleTokenVerifier), then:
+     *   1. a user with this Google account id   -> log in;
+     *   2. else a user with the same email      -> link the Google account to it, log in (Google confirmed the email);
+     *   3. else                                  -> new account with Google's name and email, no phone yet.
+     * "needs_phone": true tells the app to ask for the phone number before Home (every account needs one).
+     */
+    public function google(Request $request, GoogleTokenVerifier $verifier): JsonResponse
+    {
+        $data = $request->validate([
+            'id_token' => ['required', 'string', 'max:4096'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        if (! config('services.google.client_id')) {
+            return response()->json(['message' => 'Sign in with Google is not set up on this server yet.', 'code' => 'GOOGLE_NOT_CONFIGURED'], 503);
+        }
+
+        $google = $verifier->verify($data['id_token']);
+        if (! $google) {
+            throw ValidationException::withMessages(['id_token' => 'Google sign-in failed. Please try again.']);
+        }
+        if (! $google->emailVerified) {
+            throw ValidationException::withMessages(['id_token' => 'Your Google account email is not verified yet.']);
+        }
+
+        $created = false;
+        $user = User::where('google_id', $google->googleId)->first();
+        if (! $user) {
+            $user = User::where('email', $google->email)->first();
+            if ($user) {
+                $user->forceFill(['google_id' => $google->googleId])->save(); // link to the existing account
+            } else {
+                $user = new User([
+                    'name' => $google->name !== '' ? $google->name : Str::before($google->email, '@'),
+                    'email' => $google->email,
+                    'password' => Str::random(40), // unknown to anyone; "Forgot password" can set a real one
+                ]);
+                $user->google_id = $google->googleId;
+                $user->save();
+                $user->refresh(); // DB defaults: role user, unverified, active
+                $created = true;
+            }
+        }
+
+        // Same as password login: suspended users may still log in to see their deals.
+        $token = $user->createToken($data['device_name'] ?? 'android')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => new UserResource($user),
+            'needs_phone' => blank($user->phone),
+        ], $created ? 201 : 200);
     }
 
     /** POST /api/logout - deletes only the token used for this request (this phone). */

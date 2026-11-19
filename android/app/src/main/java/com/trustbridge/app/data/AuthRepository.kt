@@ -3,6 +3,7 @@ package com.trustbridge.app.data
 import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.ApiService
 import com.trustbridge.app.data.api.ForgotPasswordRequest
+import com.trustbridge.app.data.api.GoogleLoginRequest
 import com.trustbridge.app.data.api.LoginRequest
 import com.trustbridge.app.data.api.ResetPasswordRequest
 import com.trustbridge.app.data.api.RegisterRequest
@@ -29,6 +30,13 @@ class AuthRepository(
         return result.map { it.user }
     }
 
+    /** "Sign in with Google": send Google's ID token; Success(true) = new account that still needs a phone number. */
+    suspend fun loginWithGoogle(idToken: String): ApiResult<Boolean> {
+        val result = safeApiCall { api.loginWithGoogle(GoogleLoginRequest(idToken)) }
+        if (result is ApiResult.Success) { tokenStore.save(result.data.token); push.register() }
+        return result.map { it.needsPhone }
+    }
+
     suspend fun register(name: String, email: String, phone: String, password: String, confirm: String): ApiResult<UserDto> {
         val result = safeApiCall {
             api.register(RegisterRequest(name.trim(), email.trim(), phone.trim(), password, confirm))
@@ -53,6 +61,8 @@ class AuthRepository(
     }
 
     suspend fun logout() {
+        // Debug builds only: write who asked for the logout (with the call stack) to logcat, tag "TrustBridge".
+        if (com.trustbridge.app.BuildConfig.DEBUG) android.util.Log.w("TrustBridge", "logout() called", Throwable("logout caller"))
         push.unregister()            // stop this user's notifications on this phone
         safeApiCall { api.logout() } // even if the server is unreachable, log out on the phone
         tokenStore.clear()

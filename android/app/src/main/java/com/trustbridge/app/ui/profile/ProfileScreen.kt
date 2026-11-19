@@ -179,6 +179,7 @@ fun ProfileScreen(
     LifecycleResumeEffect(Unit) { vm.load(); onPauseOrDispose { } }
     val context = LocalContext.current
     var photoMenu by remember { mutableStateOf(false) }
+    var askLogout by remember { mutableStateOf(false) } // "Log out?" dialog
     val shareArea = rememberShareArea(onPosition = vm::shareArea)
 
     // ---- photo: camera or gallery ----
@@ -344,7 +345,7 @@ fun ProfileScreen(
                 }
 
                 // ---- Log out: a text button in the danger colour ----
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.logout(onLoggedOut) }, modifier = Modifier.fillMaxWidth()) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { askLogout = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.AutoMirrored.Filled.Logout, null, tint = dangerColor())
                     Spacer(Modifier.width(8.dp))
                     Text("Log out", color = dangerColor(), style = MaterialTheme.typography.titleSmall)
@@ -362,6 +363,12 @@ fun ProfileScreen(
     }
 
     // ---- Photo menu ----
+    if (askLogout) {
+        com.trustbridge.app.ui.components.ConfirmLogoutDialog(
+            onConfirm = { askLogout = false; vm.logout(onLoggedOut) },
+            onDismiss = { askLogout = false },
+        )
+    }
     if (photoMenu) {
         AlertDialog(
             onDismissRequest = { photoMenu = false },

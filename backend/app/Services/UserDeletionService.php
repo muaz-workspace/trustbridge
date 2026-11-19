@@ -165,6 +165,7 @@ class UserDeletionService
                 'email' => "deleted-{$user->id}@deleted.trustbridge.invalid", // frees the email; login impossible
                 'phone' => null,
                 'password' => Hash::make(Str::random(64)),
+                'google_id' => null,                       // "Sign in with Google" no longer finds this account
                 'remember_token' => null,
                 'avatar_path' => null,
                 'location_area' => null,
