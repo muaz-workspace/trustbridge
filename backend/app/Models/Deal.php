@@ -122,6 +122,18 @@ class Deal extends Model
         return $this->hasOne(Shipment::class);
     }
 
+    /** Chat between buyer and seller (DealChatService). Callers sort it (latest('id') for the newest). */
+    public function messages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DealMessage::class);
+    }
+
+    /** Proposals to settle a dispute ("we both agree: refund"). */
+    public function agreements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DealAgreement::class);
+    }
+
     public function dispute(): HasOne
     {
         return $this->hasOne(Dispute::class);

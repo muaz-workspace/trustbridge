@@ -53,6 +53,8 @@ class DisputeInfolist
                         TextEntry::make('decision_reason')->columnSpanFull(),
                     ]),
 
+                \App\Filament\Support\ChatTranscript::section(fn (Dispute $record) => $record->deal),
+
                 // Police hold: each side's police report and, later, the police result
                 Section::make('Police reports')
                     ->columnSpanFull()

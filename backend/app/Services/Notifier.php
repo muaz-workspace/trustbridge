@@ -16,23 +16,28 @@ class Notifier
 {
     public function __construct(private PushSender $sender) {}
 
-    /** @param array<string, string|int> $data */
-    public function notify(?User $user, string $title, string $body, array $data = []): void
+    /**
+     * @param  array<string, string|int>  $data
+     * @param  bool  $inbox  false = push only (chat messages, so they do not flood the inbox)
+     */
+    public function notify(?User $user, string $title, string $body, array $data = [], bool $inbox = true): void
     {
         if ($user === null) {
             return;
         }
 
         // Save to the inbox first, so a failing push can never lose the message.
-        try {
-            $user->inboxMessages()->create([
-                'title' => $title,
-                'body' => $body,
-                'deal_id' => $data['deal_id'] ?? null,
-                'screen' => $data['screen'] ?? null,
-            ]);
-        } catch (Throwable $e) {
-            Log::warning("Inbox save for user {$user->id} failed: {$e->getMessage()}");
+        if ($inbox) {
+            try {
+                $user->inboxMessages()->create([
+                    'title' => $title,
+                    'body' => $body,
+                    'deal_id' => $data['deal_id'] ?? null,
+                    'screen' => $data['screen'] ?? null,
+                ]);
+            } catch (Throwable $e) {
+                Log::warning("Inbox save for user {$user->id} failed: {$e->getMessage()}");
+            }
         }
 
         foreach ($user->deviceTokens()->get() as $device) {

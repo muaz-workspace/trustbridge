@@ -121,6 +121,14 @@ class ViewDispute extends ViewRecord
                 // after one return round, only refund or release
                 && ! ($decision === Dispute::DECISION_REFUND_AFTER_RETURN && $record->return_shipped_at !== null))
             ->requiresConfirmation()
+            // Both parties agreed on this outcome in the chat: start the reason with that (the admin can still edit or decide otherwise).
+            ->fillForm(function (Dispute $record) use ($decision) {
+                $agreed = \App\Services\DealChatService::acceptedAgreement($record->deal);
+
+                return $agreed && $agreed->outcome === $decision
+                    ? ['reason' => 'Both parties agreed in the chat: '.\App\Models\DealAgreement::LABELS[$agreed->outcome].($agreed->note ? " ({$agreed->note})" : '').'.']
+                    : [];
+            })
             ->modalHeading($label)
             ->modalDescription($description)
             ->schema([
@@ -183,6 +191,8 @@ class ViewDispute extends ViewRecord
                 }, Hero::tone($dispute->decision)) : null,
                 $dispute->return_problem ? Hero::pill('Seller: problem with the return', 'red') : null,
                 $dispute->evidenceRequests->contains(fn ($q) => $q->isOpen()) ? Hero::pill('Waiting for an answer', 'white') : null,
+                ($agreed = \App\Services\DealChatService::acceptedAgreement($deal))
+                    ? Hero::pill('Both parties agreed: '.\App\Models\DealAgreement::LABELS[$agreed->outcome], 'white') : null,
                 $dispute->isOnPoliceHold() ? Hero::pill('On police hold, '.$dispute->police_hold_at->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE), 'white') : null,
                 $dispute->seller_response ? Hero::pill('Seller responded', 'white') : Hero::pill('No seller response yet', 'white'),
             ])),

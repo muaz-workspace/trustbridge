@@ -18,6 +18,23 @@ class DealResource extends JsonResource
         return URL::temporarySignedRoute($route, now()->addMinutes(60), $parameters);
     }
 
+    /** The newest agreement of the open dispute (pending or accepted), as the current user sees it. */
+    private function agreementFor($user): ?array
+    {
+        if ($this->status !== \App\Models\Deal::STATUS_DISPUTED) {
+            return null;
+        }
+        $a = $this->resource->agreements()->whereIn('status', ['pending', 'accepted'])->latest('id')->first();
+
+        return $a ? [
+            'id' => $a->id,
+            'outcome' => $a->outcome, // refund / release / refund_after_return
+            'note' => $a->note,
+            'status' => $a->status,   // pending / accepted
+            'proposed_by_me' => $a->proposed_by === $user->id,
+        ] : null;
+    }
+
     private function reviewArray($review): ?array
     {
         return $review ? ['rating' => $review->rating, 'comment' => $review->comment, 'at' => $review->created_at] : null;
@@ -71,6 +88,10 @@ class DealResource extends JsonResource
             // Last moment the buyer may raise a dispute; after it the money is released automatically
             'inspection_ends_at' => $this->inspectionEndsAt(),
             'auto_release_at' => $this->status === 'SHIPPED' ? $this->inspectionEndsAt() : null,
+            // Chat: messages from the other party I have not read; the agreement being discussed in a dispute
+            'chat_unread' => app(\App\Services\DealChatService::class)->unreadCount($this->resource, $user),
+            'chat_open' => app(\App\Services\DealChatService::class)->canRead($this->resource, $user),
+            'agreement' => $this->agreementFor($user),
             // Refund after return: buyer must send it back by return_due_at; seller must check it by return_check_ends_at
             'return_due_at' => $this->returnDueAt(),
             'return_check_ends_at' => $this->returnCheckEndsAt(),
