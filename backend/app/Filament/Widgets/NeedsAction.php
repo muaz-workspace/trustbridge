@@ -70,6 +70,10 @@ class NeedsAction extends Widget
             'subtitle' => 'Disputes on police hold: decide once the police results are uploaded',
             'button' => 'View', 'url' => DisputeResource::getUrl(),
         ]);
+        $add($admin->can('release-contact-details'), \App\Models\DetailRequest::where('status', 'pending'), 'created_at', [
+            'title' => 'Detail requests', 'subtitle' => 'Users asking for the other party\'s name, phone or IC',
+            'button' => 'Review', 'url' => \App\Filament\Resources\DetailRequests\DetailRequestResource::getUrl(),
+        ]);
         $add($canMoveMoney, $payouts, 'completed_at', [
             'title' => 'Seller payouts to send',
             'subtitle' => Hero::rm((clone $payouts)->sum('price')).' to transfer by bank',

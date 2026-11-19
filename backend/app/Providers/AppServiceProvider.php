@@ -57,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('move-money', fn (User $u) => $u->hasAdminRole([$super, User::ADMIN_FINANCE])); // refunds, releases, payouts
         Gate::define('manage-admins', fn (User $u) => $u->hasAdminRole([$super]));
         Gate::define('delete-users', fn (User $u) => $u->hasAdminRole([$super])); // cannot be undone
+        Gate::define('release-contact-details', fn (User $u) => $u->hasAdminRole([$super, User::ADMIN_REVIEWER])); // name + phone to the other party
         Gate::define('disclose-to-authorities', fn (User $u) => $u->hasAdminRole([$super])); // IC + bank to police / court
     }
 }

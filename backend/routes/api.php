@@ -51,6 +51,7 @@ Route::middleware('signed')->prefix('files')->name('files.')->group(function () 
     Route::get('/return-proofs/{dispute}', [DealFileController::class, 'returnProof'])->name('return-proof');
     Route::get('/police-reports/{report}', [DealFileController::class, 'policeReport'])->name('police-report');
     Route::get('/chat-photos/{message}', [DealFileController::class, 'chatPhoto'])->name('chat-photo');
+    Route::get('/detail-ic/{detailRequest}', [\App\Http\Controllers\Api\DetailRequestController::class, 'icPhoto'])->name('detail-ic');
     Route::get('/avatars/{user}', [ProfileController::class, 'avatar'])->name('avatar');
     Route::get('/receipts/{deal}', [ReceiptController::class, 'show'])->name('receipt');
     Route::get('/report-packs/{deal}/{user}', [ReportPackController::class, 'show'])->name('report-pack');
@@ -106,6 +107,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deals/{deal}/agreements', [\App\Http\Controllers\Api\DealChatController::class, 'propose'])->whereNumber('deal');
     Route::post('/agreements/{agreement}/{answer}', [\App\Http\Controllers\Api\DealChatController::class, 'answer'])
         ->whereNumber('agreement')->whereIn('answer', ['accept', 'decline', 'withdraw']);
+    // Ask the admin for the other party's details (stage 1 name + phone, stage 2 IC)
+    Route::get('/deals/{deal}/detail-requests', [\App\Http\Controllers\Api\DetailRequestController::class, 'index'])->whereNumber('deal');
+    Route::post('/deals/{deal}/detail-requests', [\App\Http\Controllers\Api\DetailRequestController::class, 'store'])->whereNumber('deal');
     Route::post('/disputes/{dispute}/police', [DisputeController::class, 'police'])->whereNumber('dispute'); // police hold uploads
     Route::post('/evidence-requests/{evidenceRequest}/answer', [DisputeController::class, 'answer'])->whereNumber('evidenceRequest'); // admin asked for more
     // Refund after return (admin decision): buyer sends the item back, seller checks it

@@ -35,6 +35,7 @@ class PrivateFileController extends Controller
         'return-proofs' => [\App\Models\Dispute::class, 'return_proof_photo_path'], // parcel the buyer sent back
         'police-reports' => [\App\Models\PoliceReport::class, 'file_path'],          // police hold uploads
         'chat-photos' => [\App\Models\DealMessage::class, 'photo_path'],              // photos in a deal chat
+        'detail-police' => [\App\Models\DetailRequest::class, 'police_report_path'],  // police report for a stage-2 details request
         'report-photos' => [UserReportPhoto::class, 'path'],
     ];
 
