@@ -80,6 +80,8 @@ fun statusLabel(status: String): Pair<String, Color> = when (status) {
     "SHIPPED" -> "Shipped" to Blue
     "COMPLETED" -> "Completed" to Success
     "DISPUTED" -> "Disputed" to Danger
+    "RETURN_REQUESTED" -> "Item to send back" to Warning
+    "RETURN_SHIPPED" -> "Item on its way back" to Warning
     "REFUNDED" -> "Refunded" to Color(0xFF6B7280)
     "CANCELLED" -> "Cancelled" to Color(0xFF6B7280)
     else -> status to Color(0xFF6B7280)

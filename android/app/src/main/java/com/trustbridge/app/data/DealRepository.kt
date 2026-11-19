@@ -61,6 +61,19 @@ class DealRepository(private val api: ApiService) {
         api.respondToDispute(disputeId, response.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
     }
 
+    /** Refund after return: buyer sends the item back. */
+    suspend fun shipReturn(id: Long, courier: String, trackingNumber: String, proofPhoto: File): ApiResult<DealDto> = safeApiCall {
+        api.shipReturn(id, courier.trim().asText(), trackingNumber.trim().asText(), proofPhoto.asImagePart("proof_photo")).data
+    }
+
+    /** Refund after return: seller confirms the item came back (buyer refunded). */
+    suspend fun confirmReturn(id: Long): ApiResult<DealDto> = safeApiCall { api.confirmReturn(id).data }
+
+    /** Refund after return: seller says the returned item is not right (admin decides again). */
+    suspend fun reportReturnProblem(id: Long, description: String, photos: List<File>): ApiResult<DealDto> = safeApiCall {
+        api.reportReturnProblem(id, description.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
+    }
+
     private fun String.asText() = toRequestBody("text/plain".toMediaType())
     private fun File.asImagePart(field: String) =
         MultipartBody.Part.createFormData(field, name, asRequestBody("image/jpeg".toMediaType()))

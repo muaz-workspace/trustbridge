@@ -115,6 +115,18 @@ class DealDetailViewModel(
         }
     }
 
+    /** Refund after return: seller confirms the item came back. The buyer is refunded. */
+    fun confirmReturn() {
+        busy = true; error = null
+        viewModelScope.launch {
+            when (val r = deals.confirmReturn(dealId)) {
+                is ApiResult.Success -> deal = r.data
+                is ApiResult.Error -> error = r.message
+            }
+            busy = false
+        }
+    }
+
     /** Rate the other party after the deal ended (once). */
     fun review(rating: Int, comment: String) {
         busy = true; error = null
@@ -159,6 +171,8 @@ fun DealDetailScreen(
     onRespond: (disputeId: Long) -> Unit,
     onPartyClick: (userId: Long) -> Unit,
     onBack: () -> Unit,
+    onSendBack: () -> Unit = {},      // refund after return: buyer sends the item back
+    onReturnProblem: () -> Unit = {}, // refund after return: seller reports the returned item is not right
 ) {
     // Reload every time the screen is shown again (e.g. after coming back from the Stripe page).
     LifecycleResumeEffect(Unit) {
@@ -167,6 +181,7 @@ fun DealDetailScreen(
     }
     var cancelDialog by remember { mutableStateOf(false) }
     var confirmDialog by remember { mutableStateOf(false) }
+    var returnDialog by remember { mutableStateOf(false) } // seller: "item received back?"
     // Fingerprint / phone PIN before paying or releasing money (MoneyGuard.kt)
     val guard = com.trustbridge.app.ui.security.rememberMoneyGuard()
     var reviewDialog by remember { mutableStateOf(false) }
@@ -211,6 +226,9 @@ fun DealDetailScreen(
                 onDispute = onDispute,
                 onRespond = { deal.dispute?.let { onRespond(it.id) } },
                 onReview = { reviewDialog = true },
+                onSendBack = onSendBack,
+                onConfirmReturn = { returnDialog = true },
+                onReturnProblem = onReturnProblem,
             )
 
             // ---- Invite (still waiting for the other person to join) ----
@@ -280,11 +298,22 @@ fun DealDetailScreen(
                     }
                     if (d.decision != null) {
                         Text(
-                            if (d.decision == "refund") "Admin decision: full refund to the buyer" else "Admin decision: money released to the seller",
-                            color = if (d.decision == "refund") warningColor() else successColor(), fontWeight = FontWeight.SemiBold,
+                            when (d.decision) {
+                                "refund" -> "Admin decision: full refund to the buyer"
+                                "refund_after_return" -> "Admin decision: refund after the item is sent back"
+                                else -> "Admin decision: money released to the seller"
+                            },
+                            color = if (d.decision == "release") successColor() else warningColor(), fontWeight = FontWeight.SemiBold,
                         )
                         d.decisionReason?.let { Text("Reason: $it") }
                     }
+                    d.returnParcel?.let { back ->
+                        Text("Item sent back", fontWeight = FontWeight.SemiBold)
+                        TrackingRow(back.courier, back.trackingNumber, back.trackingUrl)
+                        Text("Sent back ${formatDateTime(back.shippedAt)}", style = MaterialTheme.typography.bodySmall)
+                        back.proofPhotoUrl?.let { AsyncImage(it, "Return parcel", contentScale = ContentScale.Crop, modifier = Modifier.size(120.dp).clip(RoundedCornerShape(10.dp))) }
+                    }
+                    d.returnProblem?.let { Text("Seller: problem with the returned item: $it", color = dangerColor()) }
                 }
             }
 
@@ -412,6 +441,23 @@ fun DealDetailScreen(
         )
     }
 
+    if (returnDialog) {
+        AlertDialog(
+            onDismissRequest = { returnDialog = false },
+            title = { Text("Item received back?") },
+            text = {
+                Text(
+                    "Only confirm after you have checked it is the same item you sent (and the serial no. / IMEI matches). " +
+                        "The buyer will be refunded ${vm.deal?.let { formatPrice(it.price) } ?: "in full"} and this cannot be undone.",
+                )
+            },
+            confirmButton = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { returnDialog = false; vm.confirmReturn() }) { Text("Yes, refund the buyer") }
+            },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { returnDialog = false }) { Text("Not yet") } },
+        )
+    }
+
     if (cancelDialog) CancelDialog(vm.deal, onDismiss = { cancelDialog = false }, onConfirm = { reason -> cancelDialog = false; vm.cancel(reason) })
 }
 
@@ -427,6 +473,9 @@ private fun ActionPanel(
     onDispute: () -> Unit,
     onRespond: () -> Unit,
     onReview: () -> Unit,
+    onSendBack: () -> Unit,
+    onConfirmReturn: () -> Unit,
+    onReturnProblem: () -> Unit,
 ) {
     val seller = deal.myRole == "seller"
     val message = when (deal.status) {
@@ -438,6 +487,10 @@ private fun ActionPanel(
         "SHIPPED" -> if (seller) "Waiting for the buyer. If they do not report a problem, the money is released to you automatically on ${formatDateTime(deal.autoReleaseAt)}."
             else "Check the item. Confirm if it is OK, or report a problem. If you do nothing, the money is released to the seller automatically on ${formatDateTime(deal.autoReleaseAt)}."
         "DISPUTED" -> "An admin is reviewing the dispute. The money stays held until they decide."
+        "RETURN_REQUESTED" -> if (seller) "The admin decided a refund after return. The buyer must send the item back by ${formatDateTime(deal.returnDueAt)}; if they do not, the payment is released to you."
+            else "The admin decided a refund after return. Send the item back by ${formatDateTime(deal.returnDueAt)}. You are refunded when the seller confirms it arrived."
+        "RETURN_SHIPPED" -> if (seller) "The buyer sent the item back. When it arrives, check it is the same item. If you do nothing by ${formatDateTime(deal.returnCheckEndsAt)}, the buyer is refunded automatically."
+            else "You sent the item back. You are refunded when the seller confirms it arrived, or automatically on ${formatDateTime(deal.returnCheckEndsAt)}."
         "COMPLETED" -> "This deal is completed."
         "REFUNDED" -> "The buyer was refunded in full."
         "CANCELLED" -> "This deal was cancelled. No money was taken."
@@ -464,6 +517,13 @@ private fun ActionPanel(
                 }
             }
             if ("respond" in actions) MainAction("respond" == primary, vm.busy, "Respond to dispute", onRespond)
+            if ("return" in actions) MainAction("return" == primary, vm.busy, "Send the item back", onSendBack)
+            if ("confirm_return" in actions) MainAction("confirm_return" == primary, vm.busy, "Item received back", onConfirmReturn)
+            if ("return_problem" in actions) {
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onReturnProblem, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Problem with the return", color = dangerColor())
+                }
+            }
             if ("review" in actions) MainAction("review" == primary, vm.busy, "Rate the ${if (seller) "buyer" else "seller"}", onReview)
             if ("cancel" in actions) {
                 OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onCancel, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
@@ -476,7 +536,7 @@ private fun ActionPanel(
 
 /** The next thing to do: the first of these actions the deal offers (pay, ship, confirm, respond, review), or null. */
 fun primaryAction(actions: List<String>): String? =
-    listOf("pay", "ship", "confirm", "respond", "review").firstOrNull { it in actions }
+    listOf("pay", "ship", "confirm", "respond", "return", "confirm_return", "review").firstOrNull { it in actions }
 
 /** One main action button: filled when it is the primary action, outlined otherwise. */
 @Composable

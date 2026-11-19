@@ -31,7 +31,11 @@ import java.io.File
 /** Common Malaysian couriers, as quick-pick chips (the user can also type another one). */
 val COURIERS = listOf("J&T Express", "Pos Laju", "Ninja Van", "DHL eCommerce", "GDEX", "City-Link", "Shopee Xpress")
 
-class ShipViewModel(private val deals: DealRepository, private val dealId: Long) : ViewModel() {
+/**
+ * Two jobs: the seller ships the item, or ([isReturn]) the buyer sends it back after the admin decided
+ * "refund after return". Same form: courier, tracking number, photo of the parcel.
+ */
+class ShipViewModel(private val deals: DealRepository, private val dealId: Long, val isReturn: Boolean = false) : ViewModel() {
     val form = FormState()
     var courier by mutableStateOf("")
     var tracking by mutableStateOf("")
@@ -48,7 +52,10 @@ class ShipViewModel(private val deals: DealRepository, private val dealId: Long)
 
         form.loading = true; form.error = null
         viewModelScope.launch {
-            when (val r = deals.ship(dealId, courier, tracking.replace(" ", "").uppercase(), proof.first(), serial.trim().uppercase())) {
+            val number = tracking.replace(" ", "").uppercase()
+            val result = if (isReturn) deals.shipReturn(dealId, courier, number, proof.first())
+            else deals.ship(dealId, courier, number, proof.first(), serial.trim().uppercase())
+            when (val r = result) {
                 is ApiResult.Success -> { proof.forEach { it.delete() }; onShipped() }
                 is ApiResult.Error -> form.showError(r)
             }
@@ -57,13 +64,14 @@ class ShipViewModel(private val deals: DealRepository, private val dealId: Long)
     }
 }
 
-/** A11 Mark as Shipped (seller). */
+/** A11 Mark as Shipped (seller), or Send the item back (buyer, refund after return). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShipScreen(vm: ShipViewModel, onShipped: () -> Unit, onBack: () -> Unit) {
     FormScreen(
-        title = "Mark as shipped",
-        intro = "Send the item first, then enter the details. The buyer's inspection period starts now.",
+        title = if (vm.isReturn) "Send the item back" else "Mark as shipped",
+        intro = if (vm.isReturn) "Pack the same item you received and send it back to the seller, then enter the details. You are refunded when the seller confirms it arrived."
+        else "Send the item first, then enter the details. The buyer's inspection period starts now.",
         onBack = onBack,
     ) {
         ErrorText(vm.form.error)
@@ -82,7 +90,7 @@ fun ShipScreen(vm: ShipViewModel, onShipped: () -> Unit, onBack: () -> Unit) {
         }
 
         // Recorded on the deal: in a dispute the buyer's photos must show the same number (no swapping a real item for a copy).
-        FormCard("Serial no. / IMEI (recommended)", "For phones, laptops, cameras and watches. If the buyer claims it is fake or different, this number is your proof.") {
+        if (!vm.isReturn) FormCard("Serial no. / IMEI (recommended)", "For phones, laptops, cameras and watches. If the buyer claims it is fake or different, this number is your proof.") {
             FormField(
                 vm.serial, { vm.serial = it }, "Serial no. or IMEI (optional)", e["serial_number"],
                 imeAction = ImeAction.Done, capitalization = KeyboardCapitalization.Characters,
@@ -94,6 +102,6 @@ fun ShipScreen(vm: ShipViewModel, onShipped: () -> Unit, onBack: () -> Unit) {
             e["proof_photo"]?.let { ErrorText(it) }
         }
 
-        PrimaryButton("Mark as shipped", vm.form.loading, onClick = { vm.submit(onShipped) })
+        PrimaryButton(if (vm.isReturn) "Send it back" else "Mark as shipped", vm.form.loading, onClick = { vm.submit(onShipped) })
     }
 }

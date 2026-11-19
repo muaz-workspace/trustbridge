@@ -53,7 +53,7 @@ private val STEP_LABELS = listOf("Created", "Joined", "Paid", "Shipped", "Comple
 
 /**
  * The 5 steps of a normal deal, coloured by how far this deal got.
- * DISPUTED: the last step becomes a red "Disputed".
+ * DISPUTED: the last step becomes a red "Disputed". RETURN_REQUESTED / RETURN_SHIPPED: a red "Item returning".
  * REFUNDED / CANCELLED: the steps stop where the deal stopped, followed by "Refunded" / "Cancelled".
  */
 fun progressSteps(deal: DealDto): List<ProgressStep> {
@@ -62,7 +62,7 @@ fun progressSteps(deal: DealDto): List<ProgressStep> {
         "PENDING_ACCEPTANCE" -> 1
         "AWAITING_PAYMENT", "PAYMENT_PENDING" -> 2
         "FUNDS_HELD" -> 3
-        "SHIPPED", "DISPUTED" -> 4
+        "SHIPPED", "DISPUTED", "RETURN_REQUESTED", "RETURN_SHIPPED" -> 4
         "COMPLETED" -> 5
         // Ended early: use the timestamps to see how far it got
         else -> when {
@@ -79,6 +79,8 @@ fun progressSteps(deal: DealDto): List<ProgressStep> {
                 ProgressStep(if (deal.status == "REFUNDED") "Refunded" else "Cancelled", StepState.STOPPED)
         "DISPUTED" ->
             STEP_LABELS.take(done).map { ProgressStep(it, StepState.DONE) } + ProgressStep("Disputed", StepState.PROBLEM)
+        "RETURN_REQUESTED", "RETURN_SHIPPED" ->
+            STEP_LABELS.take(done).map { ProgressStep(it, StepState.DONE) } + ProgressStep("Item returning", StepState.PROBLEM)
         else -> STEP_LABELS.mapIndexed { i, label ->
             ProgressStep(label, if (i < done) StepState.DONE else if (i == done) StepState.CURRENT else StepState.TODO)
         }
@@ -90,7 +92,10 @@ data class Deadline(val title: String, val explanation: String, val start: Insta
 
 fun parseInstant(iso: String?): Instant? = iso?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
 
-/** FUNDS_HELD: seller must ship (else auto-refund). SHIPPED: buyer's inspection (else auto-release). */
+/**
+ * FUNDS_HELD: seller must ship (else auto-refund). SHIPPED: buyer's inspection (else auto-release).
+ * RETURN_REQUESTED: buyer must send the item back (else auto-release). RETURN_SHIPPED: seller checks it (else auto-refund).
+ */
 fun currentDeadline(deal: DealDto): Deadline? {
     val seller = deal.myRole == "seller"
     return when (deal.status) {
@@ -108,6 +113,22 @@ fun currentDeadline(deal: DealDto): Deadline? {
                 explanation = if (seller) "Unless the buyer reports a problem first."
                 else "After this the money goes to the seller automatically and you can no longer report a problem.",
                 start = parseInstant(deal.shippedAt), end = end,
+            )
+        }
+        "RETURN_REQUESTED" -> parseInstant(deal.returnDueAt)?.let { end ->
+            Deadline(
+                title = if (seller) "Buyer must send it back within" else "Time left to send it back",
+                explanation = if (seller) "If the buyer does not send the item back in time, the payment is released to you."
+                else "Send the item back in time to get your refund. Otherwise the payment is released to the seller.",
+                start = parseInstant(deal.dispute?.decidedAt), end = end,
+            )
+        }
+        "RETURN_SHIPPED" -> parseInstant(deal.returnCheckEndsAt)?.let { end ->
+            Deadline(
+                title = if (seller) "Time left to check the returned item" else "Seller checks the item within",
+                explanation = if (seller) "Confirm it came back, or report a problem. If you do neither, the buyer is refunded automatically."
+                else "If the seller does not report a problem in time, you are refunded automatically.",
+                start = parseInstant(deal.dispute?.returnParcel?.shippedAt), end = end,
             )
         }
         else -> null
@@ -154,7 +175,7 @@ fun rememberNow(): Instant {
 fun DealProgressCard(deal: DealDto) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            StepTracker(progressSteps(deal), moneyHeld = deal.status in listOf("FUNDS_HELD", "SHIPPED", "DISPUTED"))
+            StepTracker(progressSteps(deal), moneyHeld = deal.status in listOf("FUNDS_HELD", "SHIPPED", "DISPUTED", "RETURN_REQUESTED", "RETURN_SHIPPED"))
             currentDeadline(deal)?.let { DeadlineCountdown(it) }
         }
     }

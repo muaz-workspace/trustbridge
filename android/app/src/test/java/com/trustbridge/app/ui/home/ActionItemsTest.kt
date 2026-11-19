@@ -21,6 +21,13 @@ class ActionItemsTest {
         assertEquals("Pay", items.single().button)
     }
 
+    @Test fun refundAfterReturnAsksBuyerThenSeller() {
+        val buyer = actionItems(listOf(deal(1, "RETURN_REQUESTED", listOf("return")).copy(returnDueAt = "2026-11-25T00:00:00Z")))
+        assertEquals("Send back", buyer.single().button)
+        val seller = actionItems(listOf(deal(2, "RETURN_SHIPPED", listOf("confirm_return", "return_problem"), role = "seller")))
+        assertEquals("Check", seller.single().button)
+    }
+
     @Test fun mostUrgentFirstAndRatingsLast() {
         val items = actionItems(listOf(
             deal(1, "COMPLETED", listOf("review")),
