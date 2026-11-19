@@ -24,4 +24,10 @@ class LoginBannerTest {
         assertTrue(slides.all { it.title.length <= 30 && it.note.length <= 80 })
 
     @Test fun slidesChangeEveryFewSeconds() = assertTrue(BANNER_SECONDS in 3..6)
+
+    // Every message has its own photo behind it, all different.
+    @Test fun onePhotoPerSlide() {
+        assertEquals(slides.size, bannerPhotos.size)
+        assertEquals(bannerPhotos.size, bannerPhotos.toSet().size)
+    }
 }

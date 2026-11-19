@@ -88,3 +88,16 @@ Android Studio's Run button still uses the local address from `local.properties`
 ./gradlew assembleDebug        # builds app/build/outputs/apk/debug/app-debug.apk
 ./gradlew installDebug         # installs on the running emulator / phone
 ```
+
+## Photo credits (Login banner)
+
+The four photos behind the Login banner (`app/src/main/res/drawable-nodpi/banner_*.webp`) are from
+[Unsplash](https://unsplash.com) under the [Unsplash License](https://unsplash.com/license) (free to use in apps, no
+attribution required; credited here anyway). They were cropped to the banner shape and saved as WebP.
+
+| File | Photo | Photographer |
+| --- | --- | --- |
+| `banner_pay.webp` | [Paying with a phone](https://unsplash.com/photos/QiPe0UpC0_U) | David Dvořáček |
+| `banner_verified.webp` | [Woman facing her phone's front camera](https://unsplash.com/photos/young-woman-taking-a-selfie-with-headphones-OuKFx-GIkoY) | Vitaly Gariev |
+| `banner_parcel.webp` | [Plain cardboard box](https://unsplash.com/photos/brown-cardboard-box-on-white-surface-5gSAWojmSpQ) | Christopher Bill |
+| `banner_fair.webp` | [Two people shaking hands](https://unsplash.com/photos/two-people-shaking-hands-n95VMLxqM2I) | Cytonn Photography |
