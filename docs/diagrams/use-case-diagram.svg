@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2140" height="1680" viewBox="0 0 2140 1680" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif">
+<rect width="2140" height="1680" fill="#FFFFFF"/>
+<defs><marker id="gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="14" markerHeight="14" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.2"/></marker></defs>
+<rect x="330" y="40" width="1335" height="1330" rx="14" fill="none" stroke="#0B1F4B" stroke-width="2.5"/>
+<text x="997.5" y="78" text-anchor="middle" font-size="26" font-weight="700" fill="#0B1F4B">TrustBridge (Android app + admin web)</text>
+<rect x="370" y="110" width="380" height="395" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="384" y="134" font-size="15" font-weight="700" fill="#475569">Account and identity</text>
+<rect x="370" y="525" width="380" height="630" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="384" y="549" font-size="15" font-weight="700" fill="#475569">Deals and payment</text>
+<rect x="755" y="110" width="350" height="585" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="769" y="134" font-size="15" font-weight="700" fill="#475569">Disputes</text>
+<rect x="755" y="715" width="350" height="525" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="769" y="739" font-size="15" font-weight="700" fill="#475569">Trust and communication</text>
+<rect x="1215" y="110" width="410" height="330" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1229" y="134" font-size="15" font-weight="700" fill="#475569">Verification and moderation</text>
+<rect x="1215" y="460" width="410" height="410" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1229" y="484" font-size="15" font-weight="700" fill="#475569">Money and disputes</text>
+<rect x="1215" y="890" width="410" height="410" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1229" y="914" font-size="15" font-weight="700" fill="#475569">Super admin only</text>
+<rect x="370" y="1175" width="735" height="165" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="384" y="1199" font-size="15" font-weight="700" fill="#475569">Automatic (by the system)</text>
+<line x1="150" y1="165" x2="410.3" y2="168.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="544.4" y2="200.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="542.0" y2="275.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="538.6" y2="350.7" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="533.8" y2="425.5" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="526.7" y2="495.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="497.9" y2="618.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="452.2" y2="681.6" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="415.0" y2="722.1" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="476.6" y2="774.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="883.1" y2="339.4" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="873.8" y2="413.7" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="860.5" y2="487.5" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="795.2" y2="766.4" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="824.6" y2="827.9" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="846.8" y2="889.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="862.6" y2="952.3" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="874.5" y2="1021.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="285" y1="715" x2="883.6" y2="1095.5" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="555" x2="517.5" y2="840.3" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="555" x2="524.8" y2="909.9" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="555" x2="869.6" y2="198.4" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="555" x2="781.0" y2="538.6" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="955" x2="430.9" y2="994.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="955" x2="472.7" y2="1059.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="955" x2="895.4" y2="270.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="955" x2="863.1" y2="642.7" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="245" x2="1537.8" y2="189.2" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="245" x2="1569.8" y2="241.6" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="245" x2="1546.8" y2="288.5" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="245" x2="1506.4" y2="354.7" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="245" x2="1469.0" y2="490.7" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="655" x2="1506.4" y2="545.3" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="655" x2="1546.8" y2="611.5" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="655" x2="1569.2" y2="661.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="655" x2="1537.8" y2="710.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1880" y1="655" x2="1500.3" y2="778.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="2030" y1="1065" x2="1530.8" y2="970.9" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="2030" y1="1065" x2="1563.0" y2="1034.4" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="2030" y1="1065" x2="1565.9" y2="1087.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="2030" y1="1065" x2="1539.8" y2="1141.3" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="2030" y1="1065" x2="1511.1" y2="1205.4" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="290" y1="1455" x2="545.8" y2="900.9" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="290" y1="1455" x2="623.9" y2="1283.8" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="1010" y1="1475" x2="1001.4" y2="1286.0" stroke="#94A3B8" stroke-width="1.3"/>
+<line x1="110" y1="555" x2="285.0" y2="662.0" stroke="#0B1F4B" stroke-width="1.8" marker-end="url(#gen)"/>
+<line x1="110" y1="955" x2="285.0" y2="794.0" stroke="#0B1F4B" stroke-width="1.8" marker-end="url(#gen)"/>
+<line x1="2030" y1="1065" x2="1880.0" y2="324.0" stroke="#0B1F4B" stroke-width="1.8" marker-end="url(#gen)"/>
+<line x1="2030" y1="1065" x2="1880.0" y2="734.0" stroke="#0B1F4B" stroke-width="1.8" marker-end="url(#gen)"/>
+<ellipse cx="560" cy="170" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="167" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Register / log in</text>
+<text x="560" y="183" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(email or Google)</text>
+<text x="404" y="174" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC01</text>
+<ellipse cx="560" cy="245" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="250" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Reset forgotten password</text>
+<text x="404" y="249" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC02</text>
+<ellipse cx="560" cy="320" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="317" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Manage profile</text>
+<text x="560" y="333" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(+60 phone, photo, password)</text>
+<text x="404" y="324" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC03</text>
+<ellipse cx="560" cy="395" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="392" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Detect GPS location</text>
+<text x="560" y="408" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(town and state only)</text>
+<text x="404" y="399" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC04</text>
+<ellipse cx="560" cy="465" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="462" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Verify identity (IC photos,</text>
+<text x="560" y="478" text-anchor="middle" font-size="13.5" fill="#0B1F4B">IC number check, face video)</text>
+<text x="404" y="469" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC05</text>
+<ellipse cx="560" cy="590" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="587" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Create deal</text>
+<text x="560" y="603" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(as buyer or seller)</text>
+<text x="404" y="594" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC06</text>
+<ellipse cx="560" cy="660" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="657" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Join deal</text>
+<text x="560" y="673" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(code or QR)</text>
+<text x="404" y="664" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC07</text>
+<ellipse cx="560" cy="730" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="727" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Cancel deal</text>
+<text x="560" y="743" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(before payment)</text>
+<text x="404" y="734" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC08</text>
+<ellipse cx="560" cy="800" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="797" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Track deal and</text>
+<text x="560" y="813" text-anchor="middle" font-size="13.5" fill="#0B1F4B">notifications</text>
+<text x="404" y="804" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC09</text>
+<ellipse cx="560" cy="870" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="867" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Pay into escrow</text>
+<text x="560" y="883" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(Stripe Checkout)</text>
+<text x="404" y="874" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC10</text>
+<ellipse cx="560" cy="940" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="945" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Confirm item received</text>
+<text x="404" y="944" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC11</text>
+<ellipse cx="560" cy="1010" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="1015" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Save payout bank account</text>
+<text x="404" y="1014" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC12</text>
+<ellipse cx="560" cy="1085" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="560" y="1082" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Mark as shipped</text>
+<text x="560" y="1098" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(tracking, serial no. / IMEI)</text>
+<text x="404" y="1089" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC13</text>
+<ellipse cx="930" cy="170" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="167" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Raise dispute</text>
+<text x="930" y="183" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(reason, evidence)</text>
+<text x="774" y="174" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC14</text>
+<ellipse cx="930" cy="240" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="245" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Respond to dispute</text>
+<text x="774" y="244" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC15</text>
+<ellipse cx="930" cy="310" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="307" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Answer admin&#x27;s request</text>
+<text x="930" y="323" text-anchor="middle" font-size="13.5" fill="#0B1F4B">for more evidence</text>
+<text x="774" y="314" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC16</text>
+<ellipse cx="930" cy="385" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="382" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Propose / accept</text>
+<text x="930" y="398" text-anchor="middle" font-size="13.5" fill="#0B1F4B">an agreement</text>
+<text x="774" y="389" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC17</text>
+<ellipse cx="930" cy="460" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="457" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Upload police report</text>
+<text x="930" y="473" text-anchor="middle" font-size="13.5" fill="#0B1F4B">and result</text>
+<text x="774" y="464" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC18</text>
+<ellipse cx="930" cy="535" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="532" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Send item back</text>
+<text x="930" y="548" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(refund after return)</text>
+<text x="774" y="539" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC19</text>
+<ellipse cx="930" cy="615" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="612" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Check returned item /</text>
+<text x="930" y="628" text-anchor="middle" font-size="13.5" fill="#0B1F4B">report a problem</text>
+<text x="774" y="619" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC20</text>
+<ellipse cx="930" cy="780" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="777" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Chat with the</text>
+<text x="930" y="793" text-anchor="middle" font-size="13.5" fill="#0B1F4B">other party</text>
+<text x="774" y="784" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC21</text>
+<ellipse cx="930" cy="850" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="855" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Rate the other party</text>
+<text x="774" y="854" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC22</text>
+<ellipse cx="930" cy="915" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="920" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Report a user</text>
+<text x="774" y="919" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC23</text>
+<ellipse cx="930" cy="980" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="985" text-anchor="middle" font-size="13.5" fill="#0B1F4B">View trust profile</text>
+<text x="774" y="984" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC24</text>
+<ellipse cx="930" cy="1050" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="1047" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Request the other</text>
+<text x="930" y="1063" text-anchor="middle" font-size="13.5" fill="#0B1F4B">party&#x27;s details</text>
+<text x="774" y="1054" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC25</text>
+<ellipse cx="930" cy="1125" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="930" y="1122" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Download receipt /</text>
+<text x="930" y="1138" text-anchor="middle" font-size="13.5" fill="#0B1F4B">police report pack</text>
+<text x="774" y="1129" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC26</text>
+<ellipse cx="1420" cy="170" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="167" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Review identity verification</text>
+<text x="1420" y="183" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(approve / reject)</text>
+<text x="1264" y="174" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC27</text>
+<ellipse cx="1420" cy="240" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="245" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Resolve user reports</text>
+<text x="1264" y="244" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC28</text>
+<ellipse cx="1420" cy="305" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="310" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Flag / suspend user</text>
+<text x="1264" y="309" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC29</text>
+<ellipse cx="1420" cy="380" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="377" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Release contact details</text>
+<text x="1420" y="393" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(stage 1: name + phone)</text>
+<text x="1264" y="384" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC30</text>
+<ellipse cx="1420" cy="520" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="517" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Monitor transactions</text>
+<text x="1420" y="533" text-anchor="middle" font-size="13.5" fill="#0B1F4B">and where the money is</text>
+<text x="1264" y="524" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC31</text>
+<ellipse cx="1420" cy="595" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="592" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Decide dispute: refund, release</text>
+<text x="1420" y="608" text-anchor="middle" font-size="13.5" fill="#0B1F4B">or refund after return</text>
+<text x="1264" y="599" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC32</text>
+<ellipse cx="1420" cy="665" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="670" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Ask for more evidence</text>
+<text x="1264" y="669" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC33</text>
+<ellipse cx="1420" cy="730" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="735" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Hold for police report</text>
+<text x="1264" y="734" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC34</text>
+<ellipse cx="1420" cy="805" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="802" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Record seller payout</text>
+<text x="1420" y="818" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(bank transfer)</text>
+<text x="1264" y="809" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC35</text>
+<ellipse cx="1420" cy="950" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="947" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Release IC details</text>
+<text x="1420" y="963" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(stage 2, with police report)</text>
+<text x="1264" y="954" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC36</text>
+<ellipse cx="1420" cy="1025" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="1022" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Record authority request</text>
+<text x="1420" y="1038" text-anchor="middle" font-size="13.5" fill="#0B1F4B">and export disclosure</text>
+<text x="1264" y="1029" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC37</text>
+<ellipse cx="1420" cy="1095" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="1100" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Delete / anonymise user</text>
+<text x="1264" y="1099" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC38</text>
+<ellipse cx="1420" cy="1160" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="1165" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Manage staff roles</text>
+<text x="1264" y="1164" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC39</text>
+<ellipse cx="1420" cy="1230" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1420" y="1235" text-anchor="middle" font-size="13.5" fill="#0B1F4B">View IC access log</text>
+<text x="1264" y="1234" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC40</text>
+<ellipse cx="680" cy="1255" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="680" y="1252" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Confirm payment and refunds</text>
+<text x="680" y="1268" text-anchor="middle" font-size="13.5" fill="#0B1F4B">(signed webhook)</text>
+<text x="524" y="1259" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC41</text>
+<ellipse cx="1000" cy="1255" rx="150" ry="31" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.6"/>
+<text x="1000" y="1252" text-anchor="middle" font-size="13.5" fill="#0B1F4B">Auto-refund, auto-release</text>
+<text x="1000" y="1268" text-anchor="middle" font-size="13.5" fill="#0B1F4B">and reminders</text>
+<text x="844" y="1259" text-anchor="end" font-size="11" font-weight="700" fill="#475569" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">UC42</text>
+<g>
+  <circle cx="150" cy="132" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="150" y1="145" x2="150" y2="185" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="130" y1="162" x2="170" y2="162" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="150" y1="185" x2="134" y2="210" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="150" y1="185" x2="166" y2="210" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="150" y="232" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Google</text>
+</g>
+<g>
+  <circle cx="285" cy="682" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="285" y1="695" x2="285" y2="735" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="265" y1="712" x2="305" y2="712" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="285" y1="735" x2="269" y2="760" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="285" y1="735" x2="301" y2="760" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="285" y="782" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">User</text>
+</g>
+<g>
+  <circle cx="110" cy="522" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="110" y1="535" x2="110" y2="575" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="90" y1="552" x2="130" y2="552" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="110" y1="575" x2="94" y2="600" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="110" y1="575" x2="126" y2="600" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="110" y="622" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Buyer</text>
+</g>
+<g>
+  <circle cx="110" cy="922" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="110" y1="935" x2="110" y2="975" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="90" y1="952" x2="130" y2="952" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="110" y1="975" x2="94" y2="1000" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="110" y1="975" x2="126" y2="1000" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="110" y="1022" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Seller</text>
+</g>
+<g>
+  <circle cx="1880" cy="212" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1880" y1="225" x2="1880" y2="265" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1860" y1="242" x2="1900" y2="242" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1880" y1="265" x2="1864" y2="290" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1880" y1="265" x2="1896" y2="290" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="1880" y="312" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Reviewer</text>
+</g>
+<g>
+  <circle cx="1880" cy="622" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1880" y1="635" x2="1880" y2="675" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1860" y1="652" x2="1900" y2="652" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1880" y1="675" x2="1864" y2="700" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1880" y1="675" x2="1896" y2="700" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="1880" y="722" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Finance</text>
+</g>
+<g>
+  <circle cx="2030" cy="1032" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="2030" y1="1045" x2="2030" y2="1085" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="2010" y1="1062" x2="2050" y2="1062" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="2030" y1="1085" x2="2014" y2="1110" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="2030" y1="1085" x2="2046" y2="1110" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="2030" y="1132" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Super admin</text>
+</g>
+<g>
+  <circle cx="290" cy="1422" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="290" y1="1435" x2="290" y2="1475" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="270" y1="1452" x2="310" y2="1452" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="290" y1="1475" x2="274" y2="1500" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="290" y1="1475" x2="306" y2="1500" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="290" y="1522" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Stripe</text>
+</g>
+<g>
+  <circle cx="1010" cy="1442" r="13" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1010" y1="1455" x2="1010" y2="1495" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="990" y1="1472" x2="1030" y2="1472" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1010" y1="1495" x2="994" y2="1520" stroke="#0B1F4B" stroke-width="2"/>
+  <line x1="1010" y1="1495" x2="1026" y2="1520" stroke="#0B1F4B" stroke-width="2"/>
+  <text x="1010" y="1542" text-anchor="middle" font-size="17" font-weight="600" fill="#0B1F4B">Scheduler</text>
+</g>
+<text x="40" y="1650" font-size="14" fill="#475569">Buyer and Seller are roles per deal: one account can be the buyer in one deal and the seller in another. Super admin can also do everything Reviewer and Finance can do.</text>
+</svg>
