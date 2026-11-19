@@ -228,9 +228,10 @@ Then the Android app, screen by screen, against the working API.
 - App home shows "Needs your action" (`ActionItems.kt`, from `available_actions`); Deal Detail shows a step tracker and
   countdown (`DealProgress.kt`). Android unit tests: `cd android && ./gradlew testDebugUnitTest`.
 - **Notifications inbox + explainer:** the bell on Home opens the Notifications screen. Every server notification is saved in `inbox_messages` by `Notifier` (before the push is sent); opening the inbox marks all read, and tapping a message opens its deal. `HowItWorksScreen` ("How TrustBridge works") is shown once per phone after the first login, using the `intro_seen` DataStore flag, and can be reopened from Profile.
-- **Location = GPS, town + state only, MANDATORY.** The user cannot type it. `LocationGate.kt` covers the whole app after login
-  until the location is detected: every app start (new session), after logout, and when the app returns after 60 min. It needs
-  PRECISE permission (with "Approximate" Android never uses the GPS chip); no permission / GPS off -> Try again / Open Settings /
+- **Location = GPS, town + state only, MANDATORY.** The user cannot type it. `LocationGate.kt` detects it IN THE BACKGROUND after login
+  (no "Detecting" screen; the app stays usable): every app start (new session), after logout, and when the app returns after 60 min.
+  Only if detection FAILS does it cover the whole app until it succeeds. It needs
+  PRECISE permission (with "Approximate" Android never uses the GPS chip); no permission / GPS off / fake GPS -> Try again / Open Settings /
   Log out. The server enforces it too: create or join a deal needs a location detected in the last
   `TRUSTBRIDGE_LOCATION_MAX_AGE_MINUTES` (120), else 403 `LOCATION_REQUIRED` (`User::hasFreshLocation()`, `DealService`).
   `AreaLocator.kt` reads the GPS chip (fallback fused), refuses fake-GPS (mock) positions, and sends the coordinates ONCE to

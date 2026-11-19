@@ -218,7 +218,7 @@ The Android app has 20 screens and the admin web has 9 pages.
 | A17 | Forgot password | Email, then 6-digit code and new password |
 | A18 | Notifications | Inbox of the latest 50 messages; tapping opens the deal |
 | A19 | How TrustBridge works | Short explainer, shown once after the first login and from Profile |
-| A20 | Location step | Full-screen GPS check before the app can be used (section 11) |
+| A20 | Location needed | Shown only if the background GPS check fails: Try again, Open Settings, Log out (section 11) |
 
 Confirm received is a dialog on Deal Detail, not a separate screen.
 
@@ -308,8 +308,10 @@ anything, so it could not be trusted. The location now comes from the phone's GP
 **Flow**
 
 1. Every time the app opens (a new session), after logout, and when it returns after more than 60 minutes,
-   a full-screen location step covers the app (`LocationGate.kt`). It runs by itself; the user only has to
-   allow the permission the first time.
+   the app detects the location in the background (`LocationGate.kt`) while the user carries on; there is no
+   waiting screen. The user only has to allow the permission the first time. Only if detection fails (no
+   precise permission, GPS off, fake GPS, outside Malaysia) does a full-screen "Location needed" step cover
+   the app until it succeeds.
 2. The app needs **precise** location. With "approximate" only, Android never uses the GPS chip (only Wi-Fi /
    mobile network guesses), so it would not really be GPS.
 3. The phone takes one fresh GPS position (`AreaLocator.kt`). Positions from fake-GPS ("mock location") apps
