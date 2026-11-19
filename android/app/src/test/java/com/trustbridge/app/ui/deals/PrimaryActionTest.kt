@@ -18,6 +18,7 @@ class PrimaryActionTest {
         assertEquals("return", primaryAction(listOf("return")))
         assertEquals("confirm_return", primaryAction(listOf("confirm_return", "return_problem")))
         assertNull(primaryAction(listOf("return_problem")))
+        assertEquals("answer_request", primaryAction(listOf("answer_request")))
     }
 
     @Test

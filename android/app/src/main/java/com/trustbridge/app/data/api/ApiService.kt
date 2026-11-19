@@ -192,6 +192,15 @@ interface ApiService {
         @Part evidence: List<MultipartBody.Part>,
     ): DataWrapper<DealDto>
 
+    /** Answer an admin question in a dispute (text + up to 5 photos). */
+    @Multipart
+    @POST("evidence-requests/{id}/answer")
+    suspend fun answerEvidenceRequest(
+        @Path("id") requestId: Long,
+        @Part("answer") answer: RequestBody,
+        @Part evidence: List<MultipartBody.Part>,
+    ): DataWrapper<DealDto>
+
     @Multipart
     @POST("disputes/{id}/respond")
     suspend fun respondToDispute(

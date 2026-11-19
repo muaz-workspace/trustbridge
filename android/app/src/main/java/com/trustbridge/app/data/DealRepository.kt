@@ -74,6 +74,11 @@ class DealRepository(private val api: ApiService) {
         api.reportReturnProblem(id, description.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
     }
 
+    /** Answer the admin's "more evidence" question. */
+    suspend fun answerEvidenceRequest(requestId: Long, answer: String, photos: List<File>): ApiResult<DealDto> = safeApiCall {
+        api.answerEvidenceRequest(requestId, answer.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
+    }
+
     private fun String.asText() = toRequestBody("text/plain".toMediaType())
     private fun File.asImagePart(field: String) =
         MultipartBody.Part.createFormData(field, name, asRequestBody("image/jpeg".toMediaType()))

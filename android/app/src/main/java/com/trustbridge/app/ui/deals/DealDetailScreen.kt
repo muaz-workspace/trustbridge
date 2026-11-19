@@ -172,6 +172,7 @@ fun DealDetailScreen(
     onPartyClick: (userId: Long) -> Unit,
     onBack: () -> Unit,
     onSendBack: () -> Unit = {},      // refund after return: buyer sends the item back
+    onAnswer: (requestId: Long, question: String) -> Unit = { _, _ -> }, // answer an admin question
     onReturnProblem: () -> Unit = {}, // refund after return: seller reports the returned item is not right
 ) {
     // Reload every time the screen is shown again (e.g. after coming back from the Stripe page).
@@ -227,6 +228,9 @@ fun DealDetailScreen(
                 onRespond = { deal.dispute?.let { onRespond(it.id) } },
                 onReview = { reviewDialog = true },
                 onSendBack = onSendBack,
+                onAnswer = {
+                    deal.dispute?.requests?.firstOrNull { it.answeredAt == null }?.let { q -> onAnswer(q.id, q.question) }
+                },
                 onConfirmReturn = { returnDialog = true },
                 onReturnProblem = onReturnProblem,
             )
@@ -314,6 +318,10 @@ fun DealDetailScreen(
                         back.proofPhotoUrl?.let { AsyncImage(it, "Return parcel", contentScale = ContentScale.Crop, modifier = Modifier.size(120.dp).clip(RoundedCornerShape(10.dp))) }
                     }
                     d.returnProblem?.let { Text("Seller: problem with the returned item: $it", color = dangerColor()) }
+                    d.requests.filter { it.answer != null }.forEach { q ->
+                        Text("Admin asked: ${q.question}", style = MaterialTheme.typography.bodySmall)
+                        Text("Your answer: ${q.answer}")
+                    }
                 }
             }
 
@@ -474,6 +482,7 @@ private fun ActionPanel(
     onRespond: () -> Unit,
     onReview: () -> Unit,
     onSendBack: () -> Unit,
+    onAnswer: () -> Unit,
     onConfirmReturn: () -> Unit,
     onReturnProblem: () -> Unit,
 ) {
@@ -517,6 +526,12 @@ private fun ActionPanel(
                 }
             }
             if ("respond" in actions) MainAction("respond" == primary, vm.busy, "Respond to dispute", onRespond)
+            if ("answer_request" in actions) {
+                deal.dispute?.requests?.firstOrNull { it.answeredAt == null }?.let { q ->
+                    Text("The admin asks you: ${q.question}", fontWeight = FontWeight.SemiBold)
+                }
+                MainAction("answer_request" == primary, vm.busy, "Answer the admin", onAnswer)
+            }
             if ("return" in actions) MainAction("return" == primary, vm.busy, "Send the item back", onSendBack)
             if ("confirm_return" in actions) MainAction("confirm_return" == primary, vm.busy, "Item received back", onConfirmReturn)
             if ("return_problem" in actions) {
@@ -536,7 +551,7 @@ private fun ActionPanel(
 
 /** The next thing to do: the first of these actions the deal offers (pay, ship, confirm, respond, review), or null. */
 fun primaryAction(actions: List<String>): String? =
-    listOf("pay", "ship", "confirm", "respond", "return", "confirm_return", "review").firstOrNull { it in actions }
+    listOf("pay", "ship", "confirm", "respond", "answer_request", "return", "confirm_return", "review").firstOrNull { it in actions }
 
 /** One main action button: filled when it is the primary action, outlined otherwise. */
 @Composable

@@ -210,6 +210,17 @@ data class DisputeDto(
     val evidence: List<EvidenceDto> = emptyList(),
     @SerialName("return") val returnParcel: ReturnParcelDto? = null,  // refund after return: what the buyer sent back
     @SerialName("return_problem") val returnProblem: String? = null,   // seller: the returned item is not right
+    val requests: List<EvidenceRequestDto> = emptyList(),            // admin questions to ME (not the other party's)
+)
+
+/** "Ask for more evidence": an admin question to me in a dispute, and my answer once given. */
+@Serializable
+data class EvidenceRequestDto(
+    val id: Long,
+    val question: String,
+    val answer: String? = null,
+    @SerialName("asked_at") val askedAt: String? = null,
+    @SerialName("answered_at") val answeredAt: String? = null,
 )
 
 /** The parcel the buyer sent back ("refund after return"). */
