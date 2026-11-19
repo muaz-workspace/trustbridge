@@ -44,7 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountBalance
@@ -338,7 +338,7 @@ fun ProfileScreen(
                     )
                     RowDivider()
                     ProfileRow(
-                        Icons.AutoMirrored.Filled.HelpOutline, "How TrustBridge works",
+                        Icons.AutoMirrored.Filled.Help, "How TrustBridge works",
                         "See how your money is protected", MaterialTheme.colorScheme.onSurfaceVariant, onClick = onHowItWorks,
                     )
                 }
