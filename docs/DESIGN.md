@@ -353,7 +353,7 @@ anything, so it could not be trusted. The location now comes from the phone's GP
 | --- | --- |
 | Creating or joining a deal needs a location detected in the last 2 hours (`TRUSTBRIDGE_LOCATION_MAX_AGE_MINUTES`), else 403 `LOCATION_REQUIRED` | Server: `User::hasFreshLocation()`, `DealService::create` / `accept` |
 | Area comes only from GPS; the old free-text field is refused | Server: `ProfileController::updateLocation` |
-| At most 10 location updates per hour; if the limit is reached but the saved location is under 60 minutes old, the app carries on, otherwise it asks the user to wait | Server: route rate limit; App: `LocationGate.kt` |
+| At most 10 saved location updates per hour, and 30 attempts per hour (failed attempts, e.g. outside Malaysia, do not use up the 10); if the limit is reached but the saved location is under 60 minutes old, the app carries on, otherwise it asks the user to wait | Server: `ProfileController::updateLocation` + route rate limit; App: `LocationGate.kt` |
 | No permission / GPS off / fake GPS -> cannot continue (Try again, Open Settings, Log out) | App: `LocationGate.kt`, `AreaLocator.kt` |
 
 **Privacy**

@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**461 backend tests and 89 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**463 backend tests and 90 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -51,7 +51,7 @@ cd android
 | `DashboardChartsTest` | 3 | Deals-per-week and deal-outcome charts: numbers and rendering |
 | `FcmPushSenderTest` | 4 | Firebase HTTP v1 message format (faked), invalid / temporary errors, log-only fallback |
 | `DeadlineTest` | 13 | Auto-release after the inspection period, auto-refund when not shipped in time, retries, schedule |
-| `LocationAreaTest` | 9 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion |
+| `LocationAreaTest` | 11 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion, failed tries outside Malaysia do not use up the 10 saves per hour, 11th save in an hour refused |
 | `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (super admin only, required details, every export logged) |
 | `GoogleIdTokenVerifierTest` | 7 | The real Google token check, with tokens signed by a test key served as Google's keys: good token, another app's token, wrong issuer, expired, wrong key, garbage, unverified email |
 | `GoogleLoginTest` | 8 | Sign in with Google (Google faked): new account without phone, link by email to the same account, found by Google id after an email change, bad token / unverified email refused, server not set up, adding the phone, anonymised account not found again |
@@ -164,7 +164,7 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |
 | `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
 | `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
-| `LocationGateTest` | 6 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old |
+| `LocationGateTest` | 7 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old; emulator tip added to "not in Malaysia" in debug builds only |
 | `ActionItemsTest` | 4 | "Needs your action" on Home: only deals with something to do, most urgent first, the admin's question, send back / check the return |
 | `InboxTest` | 7 | Tapping a message opens its deal (deal wins over screen), the Verify screen or Home; bell badge hidden at 0, capped at "9+" |
 | `HowItWorksTest` | 4 | Explainer has the five steps in order, money held in the middle step, no amounts, every step has a note |

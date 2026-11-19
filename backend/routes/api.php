@@ -66,7 +66,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/me/avatar', [ProfileController::class, 'uploadAvatar']);
     Route::delete('/me/avatar', [ProfileController::class, 'deleteAvatar']);
     // Approximate area ("Shah Alam, Selangor") shown to the other party. Text only, never GPS coordinates.
-    Route::put('/me/location', [ProfileController::class, 'updateLocation'])->middleware('throttle:10,60'); // GPS: 10 per hour
+    // GPS: max 30 attempts per hour (stops trying out coordinates); the controller also allows only 10 SAVED updates per hour,
+    // so failed attempts (e.g. an emulator still at its default US location) do not use up the 10.
+    Route::put('/me/location', [ProfileController::class, 'updateLocation'])->middleware('throttle:30,60');
     Route::delete('/me/location', [ProfileController::class, 'deleteLocation']);
     Route::get('/users/{user}/profile', [ProfileController::class, 'show'])->whereNumber('user');
     Route::post('/users/{user}/report', [ReportController::class, 'store'])->whereNumber('user')->middleware('throttle:10,1');
