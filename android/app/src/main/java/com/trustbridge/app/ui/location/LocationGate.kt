@@ -62,9 +62,11 @@ object LocationSession {
 }
 
 /**
- * MANDATORY location: covers the whole app (after login) until the phone's GPS location has been
- * detected and sent to the server in this session. Runs by itself; the user only has to allow
- * the permission the first time. Checked again whenever the app comes back to the screen.
+ * MANDATORY location, detected in the background: the phone's GPS location is detected and sent to
+ * the server once per session (and again when the app comes back after 60 minutes), without covering
+ * the app. Only if it FAILS (no precise permission, GPS off, fake GPS, outside Malaysia) does this
+ * cover the whole app, with Try again / Open Settings / Log out, until a location is detected.
+ * The user only has to allow the permission the first time (Android's own dialog).
  *
  * The server enforces the same rule (no fresh location -> cannot create / join a deal), so this
  * screen is for the user's convenience, not the only protection.
@@ -77,6 +79,10 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var permissionMissing by remember { mutableStateOf(false) }
+    // True once detection has failed: from then on the app stays covered until it succeeds,
+    // also while "Try again" is running (so the screen does not flash away and back).
+    var blocking by remember { mutableStateOf(false) }
+    fun fail(message: String?) { error = message; blocking = true }
 
     // Coming back from the background (or from Settings): is the location still fresh?
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -92,14 +98,14 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
             try {
                 val p = AreaLocator.currentPosition(context)
                 when (val r = profile.setArea(p.latitude, p.longitude)) {
-                    is ApiResult.Success -> { LocationSession.detected(); needed = false }
-                    is ApiResult.Error -> error = r.fieldErrors["latitude"] ?: r.message
+                    is ApiResult.Success -> { LocationSession.detected(); needed = false; blocking = false }
+                    is ApiResult.Error -> fail(r.fieldErrors["latitude"] ?: r.message)
                 }
             } catch (e: AreaLocator.AreaError) {
-                error = e.message
+                fail(e.message)
             } catch (e: SecurityException) {
                 permissionMissing = true
-                error = "Precise location permission is needed."
+                fail("Precise location permission is needed.")
             }
             busy = false
         }
@@ -111,8 +117,10 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) { permissionMissing = false; detect() }
         else {
             permissionMissing = true
-            error = "TrustBridge needs PRECISE location (GPS) to continue. Choose \"Precise\" when asked, " +
-                "or open Settings > Permissions > Location and turn on \"Use precise location\"."
+            fail(
+                "TrustBridge needs PRECISE location (GPS) to continue. Choose \"Precise\" when asked, " +
+                    "or open Settings > Permissions > Location and turn on \"Use precise location\"."
+            )
         }
     }
 
@@ -123,6 +131,9 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
 
     // Start straight away: no button to press when everything is allowed.
     LaunchedEffect(needed) { if (needed) start() }
+
+    // While detecting normally, the app stays usable: nothing is drawn.
+    if (!blocking) return
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(32.dp),

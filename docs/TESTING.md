@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**367 backend tests and 39 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 18 Nov 2026).
+**379 backend tests and 58 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -28,8 +28,8 @@ cd android
 | File | Tests | What it covers |
 | --- | ---: | --- |
 | `DealStateMachineTest` | 84 | Every allowed move (12) works and is logged; every other from→to pair (69) is refused and changes nothing; final states; rollback |
-| `DealApiTest` | 27 | Create, preview by code, accept, cancel, list, show, signed photo links |
-| `ModerationTest` | 23 | Flag / unflag / suspend / unsuspend rules, effect in the app, Users page, moderation from a dispute, dashboard counts |
+| `DealApiTest` | 28 | Create, preview by code, accept, cancel, list, show, signed photo links, friendly message for a deal that no longer exists |
+| `ModerationTest` | 24 | Flag / unflag / suspend / unsuspend rules, effect in the app, Users page, moderation from a dispute, dashboard counts and "Waiting on you" queue (per role, longest wait first) |
 | `PaymentTest` | 17 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout |
 | `ShipAndDisputeTest` | 13 | Ship, raise dispute (inspection period), seller response, signed evidence links |
 | `AdminDisputeAndTransactionTest` | 14 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files |
@@ -40,7 +40,7 @@ cd android
 | `VerificationReviewTest` | 10 | Admin approve / reject, Filament page, private IC files |
 | `MiddlewareTest` | 6 | `identity.verified` and `not.suspended` |
 | `EndToEndTest` | 6 | Whole deals from start to finish (see below) |
-| `InboxTest` | 9 | Every notification is saved in the inbox (even with no device or a failing push, null deal / screen), inbox list (own messages, newest first, capped at 50), mark all read + unread count in `/me/summary`, wiped on account anonymisation, guests refused |
+| `InboxTest` | 10 | Every notification is saved in the inbox (even with no device or a failing push, null deal / screen), inbox list (own messages, newest first, capped at 50), mark all read + unread count in `/me/summary`, wiped on account anonymisation, the deleted user's name replaced in other users' messages, guests refused |
 | `PushNotificationTest` | 15 | Who is notified for each event, device registration, nothing sent on rollback, uninstalled phones, push failure never breaks an action |
 | `AdminRolesTest` | 10 | Super / reviewer / finance: pages, buttons, services refuse when bypassed, IC files, role changes, `admin:create` |
 | `RemindersReportsReceiptsTest` | 10 | 24-hour deadline reminders (once only), report a user + admin resolve, PDF receipt, tracking link |
@@ -57,7 +57,7 @@ cd android
 | `ShareLinkTest` | 5 | `share_url`, `/join/{code}` page shows no deal details, bad codes, `assetlinks.json` |
 | `AdminUserDetailsTest` | 5 | What super / reviewer / finance see on a user's page (IC vs bank details), IC search |
 | `AdminMoneyTabsTest` | 3 | Transactions tabs by where the money is, "Waiting for" and "Deadline" columns |
-| `AdminDesignTest` | 2 | Gradient header on every admin page, colour per staff role |
+| `AdminDesignTest` | 2 | Header line with numbers on every admin page, colour and dashboard per staff role |
 
 ## State transitions → tests
 
@@ -154,6 +154,11 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |
 | `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
 | `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
-| `LocationGateTest` | 3 | When the mandatory location screen runs again (new session, after 60 minutes) |
+| `LocationGateTest` | 3 | When the background location check runs again (new session, after 60 minutes) |
 | `ActionItemsTest` | 2 | "Needs your action" on Home: only deals with something to do, most urgent first |
+| `InboxTest` | 7 | Tapping a message opens its deal (deal wins over screen), the Verify screen or Home; bell badge hidden at 0, capped at "9+" |
+| `HowItWorksTest` | 4 | Explainer has the five steps in order, money held in the middle step, no amounts, every step has a note |
+| `MoneyTest` | 3 | "3,800.00" grouping, bad input shows 0, money path stages in order |
+| `PrimaryActionTest` | 3 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action |
+| `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
 | `ForgotPasswordTest` | 1 | The reset code must be exactly 6 digits |
