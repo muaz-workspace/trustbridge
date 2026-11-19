@@ -32,8 +32,8 @@ class DealProgressTest {
 
     // Refund after return: still at "Shipped", last step shows the item is going back
     @Test fun returnReplacesLastStep() {
-        assertEquals("Item returning" to StepState.PROBLEM, states(deal("RETURN_REQUESTED")).last())
-        assertEquals("Item returning" to StepState.PROBLEM, states(deal("RETURN_SHIPPED")).last())
+        assertEquals("Returning" to StepState.PROBLEM, states(deal("RETURN_REQUESTED")).last())
+        assertEquals("Returning" to StepState.PROBLEM, states(deal("RETURN_SHIPPED")).last())
     }
 
     @Test fun returnRequestedCountsDownForTheBuyerToSendItBack() {

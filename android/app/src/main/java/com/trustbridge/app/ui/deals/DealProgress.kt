@@ -53,7 +53,7 @@ private val STEP_LABELS = listOf("Created", "Joined", "Paid", "Shipped", "Comple
 
 /**
  * The 5 steps of a normal deal, coloured by how far this deal got.
- * DISPUTED: the last step becomes a red "Disputed". RETURN_REQUESTED / RETURN_SHIPPED: a red "Item returning".
+ * DISPUTED: the last step becomes a red "Disputed". RETURN_REQUESTED / RETURN_SHIPPED: a red "Returning".
  * REFUNDED / CANCELLED: the steps stop where the deal stopped, followed by "Refunded" / "Cancelled".
  */
 fun progressSteps(deal: DealDto): List<ProgressStep> {
@@ -80,7 +80,7 @@ fun progressSteps(deal: DealDto): List<ProgressStep> {
         "DISPUTED" ->
             STEP_LABELS.take(done).map { ProgressStep(it, StepState.DONE) } + ProgressStep("Disputed", StepState.PROBLEM)
         "RETURN_REQUESTED", "RETURN_SHIPPED" ->
-            STEP_LABELS.take(done).map { ProgressStep(it, StepState.DONE) } + ProgressStep("Item returning", StepState.PROBLEM)
+            STEP_LABELS.take(done).map { ProgressStep(it, StepState.DONE) } + ProgressStep("Returning", StepState.PROBLEM)
         else -> STEP_LABELS.mapIndexed { i, label ->
             ProgressStep(label, if (i < done) StepState.DONE else if (i == done) StepState.CURRENT else StepState.TODO)
         }

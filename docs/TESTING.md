@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**394 backend tests and 70 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**456 backend tests and 76 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -27,11 +27,13 @@ cd android
 
 | File | Tests | What it covers |
 | --- | ---: | --- |
-| `DealStateMachineTest` | 84 | Every allowed move (12) works and is logged; every other from→to pair (69) is refused and changes nothing; final states; rollback |
+| `DealStateMachineTest` | 124 | Every allowed move (17, incl. the 5 refund-after-return moves) works and is logged; every other from→to pair of the 11 states (104) is refused and changes nothing; final states; rollback |
 | `DealApiTest` | 28 | Create, preview by code, accept, cancel, list, show, signed photo links, friendly message for a deal that no longer exists |
 | `ModerationTest` | 24 | Flag / unflag / suspend / unsuspend rules, effect in the app, Users page, moderation from a dispute, dashboard counts and "Waiting on you" queue (per role, longest wait first) |
 | `PaymentTest` | 17 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout |
-| `ShipAndDisputeTest` | 13 | Ship, raise dispute (inspection period), seller response, signed evidence links |
+| `ShipAndDisputeTest` | 15 | Ship (with optional serial no. / IMEI, checked and upper-cased), raise dispute (inspection period), seller response, signed evidence links |
+| `ReturnFlowTest` | 13 | Refund after return: admin decision keeps the money held, buyer sends it back in time (only the buyer), seller confirms (refund with idempotency key) or reports a problem (admin decides again, no second return), not sent back = released, not checked = refunded, reminders once, seller can never release, admin page button and tab |
+| `EvidenceRequestTest` | 7 | Ask for more evidence: both sides notified, each sees only its own question, answer once with photos, only the asked party, nothing after the decision, reviewer cannot ask, admin page |
 | `AdminDisputeAndTransactionTest` | 14 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files |
 | `StripeWebhookTest` | 11 | Signature, duplicates, wrong amount / session / unpaid, expiry, delayed payment success/failure |
 | `CoreRulesTest` | 10 | Gaps found in Step 8 (see below) |
@@ -82,7 +84,12 @@ not only through the state machine.
 | SHIPPED → DISPUTED | Buyer disputes | `ShipAndDisputeTest::test_buyer_raises_dispute_with_evidence`, `test_cannot_dispute_after_inspection_period`, `test_seller_cannot_raise_dispute` |
 | DISPUTED → COMPLETED | Admin releases | `AdminDisputeAndTransactionTest::test_admin_releases_to_seller`, `EndToEndTest::test_dispute_path_ends_in_release` |
 | DISPUTED → REFUNDED | Admin refunds | `AdminDisputeAndTransactionTest::test_admin_refunds_buyer`, `test_failed_stripe_refund_keeps_dispute_open`, `EndToEndTest::test_dispute_path_ends_in_refund_and_seller_suspended` |
-| Any move not in the table | – | `DealStateMachineTest::test_forbidden_move_is_refused_and_changes_nothing` (69 cases), `test_final_states_have_no_way_out` |
+| DISPUTED → RETURN_REQUESTED | Admin: refund after return | `ReturnFlowTest::test_refund_after_return_keeps_the_money_held_and_asks_the_buyer_to_send_it_back`, `test_admin_page_offers_refund_after_return_and_shows_the_returning_tab` |
+| RETURN_REQUESTED → RETURN_SHIPPED | Buyer sends it back | `ReturnFlowTest::test_buyer_sends_the_item_back`, `test_only_the_buyer_can_send_it_back_and_only_in_time` |
+| RETURN_REQUESTED → COMPLETED | System: not sent back in time | `ReturnFlowTest::test_not_sent_back_in_time_releases_the_money_to_the_seller` |
+| RETURN_SHIPPED → REFUNDED | Seller confirms / system after 3 days | `ReturnFlowTest::test_seller_confirms_the_item_came_back_and_the_buyer_is_refunded`, `test_seller_who_does_not_check_in_time_means_the_buyer_is_refunded` |
+| RETURN_SHIPPED → DISPUTED | Seller: problem with the return | `ReturnFlowTest::test_seller_reports_a_problem_and_the_admin_decides_again` |
+| Any move not in the table | – | `DealStateMachineTest::test_forbidden_move_is_refused_and_changes_nothing` (104 cases), `test_final_states_have_no_way_out` |
 
 ## Core rules (CLAUDE.md) → tests
 
@@ -91,9 +98,9 @@ not only through the state machine.
 | 1 | Roles are per deal | `DealApiTest::test_buyer_creates_deal_without_payout_account`, `test_seller_joins_buyer_created_deal`, `test_list_shows_only_my_deals_with_role_filter` |
 | 2 | Verified and not suspended to create, join, pay | `MiddlewareTest` (6), `DealApiTest::test_unverified_user_cannot_create/join/preview`, `CoreRulesTest::test_rule2_*` (3), `ModerationTest::test_suspended_user_is_blocked_then_unsuspended_user_can_trade_again` |
 | 3 | Seller must have payout details | `DealApiTest::test_cannot_create_as_seller_without_payout`, `test_joining_as_seller_needs_payout`, `PaymentTest::test_seller_saves_bank_details_encrypted` |
-| 4 | All status changes through the state machine, logged | `DealStateMachineTest` (84), `EndToEndTest` (exact timeline with actors in every journey), `DealApiTest::test_user_cannot_set_status_or_parties_when_creating` |
+| 4 | All status changes through the state machine, logged | `DealStateMachineTest` (124), `EndToEndTest` (exact timeline with actors in every journey), `DealApiTest::test_user_cannot_set_status_or_parties_when_creating` |
 | 5 | Only the verified webhook marks a deal paid; duplicates ignored | `StripeWebhookTest` (11), `PaymentTest::test_return_page_never_changes_the_deal`, `CoreRulesTest::test_rule5_*` (2) |
-| 6 | Seller can never trigger a release | `PaymentTest::test_seller_can_never_release`, `CoreRulesTest::test_rule6_*` (2), `AdminDisputeAndTransactionTest::test_only_admin_resolves`, `PaymentTest::test_only_admin_records_payout_and_only_for_completed_deals` |
+| 6 | Seller can never trigger a release | `PaymentTest::test_seller_can_never_release`, `ReturnFlowTest::test_seller_can_never_release_during_a_return`, `CoreRulesTest::test_rule6_*` (2), `AdminDisputeAndTransactionTest::test_only_admin_resolves`, `PaymentTest::test_only_admin_records_payout_and_only_for_completed_deals` |
 | 7 | Idempotency keys for money moves | `PaymentTest::test_buyer_starts_checkout`, `test_seller_cancels_after_payment_and_buyer_is_refunded`, `CoreRulesTest::test_rule7_retrying_a_failed_refund_uses_the_same_key`, `EndToEndTest::test_expired_checkout_then_pay_again_with_a_new_session` |
 | 8 | Never store card data | `CoreRulesTest::test_rule8_no_table_has_card_data_columns`, `test_rule8_deal_json_never_contains_stripe_or_bank_secrets` |
 
@@ -152,16 +159,16 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | File | Tests | What it covers |
 | --- | ---: | --- |
 | `LivenessCheckerTest` | 10 | Face video challenges: honest user passes, a still photo fails, challenge in the wrong part or with closed eyes / no real nod fails, missing face or a second person fails, 3 different random challenges |
-| `DealProgressTest` | 7 | Step tracker on Deal Detail (paid, completed, dispute, refund, cancelled), countdown only while shipping / inspecting, remaining-time text |
+| `DealProgressTest` | 10 | Step tracker on Deal Detail (paid, completed, dispute, returning, refund, cancelled), countdown while shipping / inspecting / sending back / checking the return, remaining-time text |
 | `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |
 | `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
 | `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
 | `LocationGateTest` | 6 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old |
-| `ActionItemsTest` | 2 | "Needs your action" on Home: only deals with something to do, most urgent first |
+| `ActionItemsTest` | 4 | "Needs your action" on Home: only deals with something to do, most urgent first, the admin's question, send back / check the return |
 | `InboxTest` | 7 | Tapping a message opens its deal (deal wins over screen), the Verify screen or Home; bell badge hidden at 0, capped at "9+" |
 | `HowItWorksTest` | 4 | Explainer has the five steps in order, money held in the middle step, no amounts, every step has a note |
 | `MoneyTest` | 3 | "3,800.00" grouping, bad input shows 0, money path stages in order |
-| `PrimaryActionTest` | 3 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action |
+| `PrimaryActionTest` | 4 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action, return actions (the problem report stays outlined) |
 | `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
 | `LoginBannerTest` | 6 | Login banner: four messages, each with a title and note, short enough for the box, no invented figures (user counts, reviews, percentages), changes every 3-6 seconds, one different photo per message |
 | `ConfirmLogoutTest` | 3 | The "Log out?" question before logging out: asks, says what happens next, buttons say what they do |

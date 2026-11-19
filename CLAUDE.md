@@ -59,7 +59,8 @@ trustbridge/
 
 ## Deal states
 `PENDING_ACCEPTANCE → AWAITING_PAYMENT → PAYMENT_PENDING → FUNDS_HELD → SHIPPED → COMPLETED`
-plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
+plus `DISPUTED`, `RETURN_REQUESTED`, `RETURN_SHIPPED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
+Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_REQUESTED, RETURN_SHIPPED.
 
 | From | To | Trigger | Condition |
 | --- | --- | --- | --- |
@@ -69,7 +70,7 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | AWAITING_PAYMENT | PAYMENT_PENDING | Buyer taps Pay | Checkout Session created |
 | PAYMENT_PENDING | FUNDS_HELD | Webhook `checkout.session.completed` | Signature valid, amount matches, event not processed |
 | PAYMENT_PENDING | AWAITING_PAYMENT | Webhook | Session expired or payment failed |
-| FUNDS_HELD | SHIPPED | Seller marks shipped | Courier + tracking number |
+| FUNDS_HELD | SHIPPED | Seller marks shipped | Courier + tracking number + photo; optional serial no. / IMEI (`shipments.serial_number`) |
 | FUNDS_HELD | REFUNDED | Seller cancels before shipping | Stripe refund succeeds |
 | FUNDS_HELD | REFUNDED | System (`deals:process-deadlines`) | Not shipped within `dispatch_days` (5) of payment; Stripe refund succeeds |
 | SHIPPED | COMPLETED | Buyer confirms received | Seller payout becomes pending; admin records bank transfer |
@@ -77,6 +78,11 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | SHIPPED | DISPUTED | Buyer raises dispute | Within inspection_days of shipped_at |
 | DISPUTED | COMPLETED | Admin decides release | Seller payout becomes pending; admin records bank transfer |
 | DISPUTED | REFUNDED | Admin decides refund | Stripe refund succeeds |
+| DISPUTED | RETURN_REQUESTED | Admin decides "refund after return" | Money stays held; not allowed a second time after a return |
+| RETURN_REQUESTED | RETURN_SHIPPED | Buyer sends the item back (`POST /deals/{id}/return`) | Courier + tracking + photo, within `return_days` (5) of the decision |
+| RETURN_REQUESTED | COMPLETED | System (`deals:process-deadlines`) | Not sent back within `return_days`; seller payout becomes pending |
+| RETURN_SHIPPED | REFUNDED | Seller confirms it came back, or system after `return_check_days` (3) | Stripe refund succeeds |
+| RETURN_SHIPPED | DISPUTED | Seller reports a problem with the return | Within `return_check_days`; dispute reopens, admin decides refund or release |
 
 ## Database (MySQL, money as DECIMAL(10,2) MYR)
 - **users**: id, name, email (unique), phone, password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
@@ -89,9 +95,13 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
   stripe_payment_intent_id, stripe_refund_id, accepted_at, paid_at, shipped_at, completed_at,
   seller_paid_at, seller_payout_reference, seller_paid_by, timestamps
 - **deal_photos**: id, deal_id, path
-- **shipments**: id, deal_id (unique), courier, tracking_number, proof_photo_path, shipped_at
+- **shipments**: id, deal_id (unique), courier, tracking_number, serial_number (nullable, serial no. / IMEI), proof_photo_path, shipped_at
 - **disputes**: id, deal_id (unique), raised_by, reason, description, seller_response, status
-  (open/resolved), decision (refund/release), decision_reason, decided_by, decided_at
+  (open/resolved), decision (refund/release/refund_after_return), decision_reason, decided_by, decided_at,
+  return_courier, return_tracking_number, return_proof_photo_path, return_shipped_at, return_problem, return_problem_at,
+  return_reminder_sent_at, return_check_reminder_sent_at
+- **evidence_requests**: id, dispute_id, party (buyer/seller), question, requested_by (admin), answer, answered_at
+  ("Ask for more evidence"; answer photos are dispute_evidence rows)
 - **dispute_evidence**: id, dispute_id, user_id, path
 - **transaction_events**: id, deal_id, actor_id (null = system/Stripe), from_status, to_status, note, created_at
 - **stripe_events**: id, stripe_event_id (unique), type, processed_at
@@ -127,6 +137,9 @@ plus `DISPUTED`, `REFUNDED`, `CANCELLED`. Final: COMPLETED, REFUNDED, CANCELLED.
 | GET | /deals/code/{code} | Verified user |
 | POST | /deals/{id}/accept · /cancel · /pay · /ship · /confirm · /dispute | Per state table |
 | POST | /disputes/{id}/respond | Seller |
+| POST | /deals/{id}/return (courier, tracking_number, proof_photo) | Buyer, RETURN_REQUESTED |
+| POST | /deals/{id}/return/received · /deals/{id}/return/problem (description, evidence[]) | Seller, RETURN_SHIPPED |
+| POST | /evidence-requests/{id}/answer (answer, evidence[]) | The party the admin asked, dispute open |
 | POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
 | POST, DELETE | /devices (Firebase token for push notifications) | User |
 | GET, POST | /notifications (latest 50 + unread_count) · /notifications/read (mark all read) | User |
@@ -157,8 +170,9 @@ flagged users; count + how long the oldest has waited; longest wait first, only 
 next to `MoneyPath` "Where the money is" (the escrow path: not paid -> held by Stripe (ship / buyer / disputed, in teal) -> payout to send -> paid,
 plus refunded; real counts + RM, each stage opens its Transactions tab; the reviewer gets "Where users are" instead, no money) · Verifications (view IC images, play face video, approve / reject with reason) · Transactions (tabs by where the money is: Money held · Waiting to ship · Waiting for buyer · Disputed · Payout to send ·
 Not paid yet · Finished, each with a count; columns "Waiting for" + "Deadline" from `DealResource::moneyStep()` (auto-refund /
-auto-release countdown, or how long a dispute / payout has waited); dashboard "Pay" opens `?tab=payout`; filter by show parties, Stripe ids, status history, "record seller payout" with bank reference) · Disputes (both sides' evidence, refund or release with
-reason, optional flag/suspend) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
+auto-release countdown, or how long a dispute / payout has waited); dashboard "Pay" opens `?tab=payout`; filter by show parties, Stripe ids, status history, "record seller payout" with bank reference) · Disputes (both sides' evidence, serial no. / IMEI, refund, release or "refund after return"
+with reason, optional flag/suspend; "Ask for more evidence" sends a question to the buyer and/or seller, answers shown on the page;
+"Item sent back" section with the return parcel and any seller problem; Transactions has an "Item returning" tab) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
 only), bank details (full number for super/finance, masked for reviewer), deals, reports, reviews, moderation history,
 logins & devices; search by IC number for super/reviewer; **Delete user** (super only, `UserDeletionService`: no deals ->
 removed; has deals -> personal data wiped, deals kept as "Deleted user #id" (inbox texts rewritten too), open no-money deals cancelled; blocked while a
@@ -203,7 +217,8 @@ Then the Android app, screen by screen, against the working API.
 - Face video for verification is **15 seconds** (3 random challenges, 5 s each), recorded in-app with
   CameraX at 480p, checked on the phone by ML Kit (`LivenessChecker.kt`, unit-tested). The emulator's
   front camera has no face, so debug builds offer "Use anyway (test build only)"; release builds do not.
-- Deadlines: `php artisan deals:process-deadlines` (auto-refund if not shipped in `TRUSTBRIDGE_DISPATCH_DAYS`,
+- Deadlines: `php artisan deals:process-deadlines` (refund after return: release if not sent back in `TRUSTBRIDGE_RETURN_DAYS` (5),
+  refund if the seller does not check in `TRUSTBRIDGE_RETURN_CHECK_DAYS` (3), with 24-hour reminders; auto-refund if not shipped in `TRUSTBRIDGE_DISPATCH_DAYS`,
   auto-release after the inspection period) is scheduled every 15 minutes. Locally run `php artisan schedule:work`
   in its own terminal; on the server add the usual cron line `* * * * * php artisan schedule:run`.
 - Push notifications (Firebase Cloud Messaging): every message text is in `app/Listeners/SendPushNotifications.php`,

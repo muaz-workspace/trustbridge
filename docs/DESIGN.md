@@ -83,11 +83,11 @@ Rules: IC images and face videos are stored in private storage and served only t
 
 ## 4. Escrow transaction states
 
-Every deal moves through nine states, and only the transitions below are allowed; any other request is rejected by the backend. All changes go through one service, `DealStateMachine`, which checks the move, runs inside a database transaction and writes a row to `transaction_events` (actor, from, to, note).
+Every deal moves through eleven states (nine in FYP1, plus two for "refund after return", section 6), and only the transitions below are allowed; any other request is rejected by the backend. All changes go through one service, `DealStateMachine`, which checks the move, runs inside a database transaction and writes a row to `transaction_events` (actor, from, to, note).
 
 &#91;embedded content: Escrow transaction state diagram · 9 states\]
 
-The happy path runs along the top row and down the right side; the left and bottom states are cancellations and refunds.
+The happy path runs along the top row and down the right side; the left and bottom states are cancellations and refunds. The diagram shows the nine FYP1 states; RETURN\_REQUESTED and RETURN\_SHIPPED sit between DISPUTED and REFUNDED / COMPLETED.
 
 | From | To | Triggered by | Condition |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ The happy path runs along the top row and down the right side; the left and bott
 | AWAITING\_PAYMENT | PAYMENT\_PENDING | Buyer taps Pay | Stripe Checkout session created |
 | PAYMENT\_PENDING | FUNDS\_HELD | Stripe webhook | `checkout.session.completed`, signature valid, amount matches, event not processed before |
 | PAYMENT\_PENDING | AWAITING\_PAYMENT | Stripe webhook | Session expired or payment failed |
-| FUNDS\_HELD | SHIPPED | Seller marks shipped | Courier, tracking number and proof photo given |
+| FUNDS\_HELD | SHIPPED | Seller marks shipped | Courier, tracking number and proof photo given; optional serial no. / IMEI |
 | FUNDS\_HELD | REFUNDED | Seller cancels before shipping | Stripe refund succeeds |
 | FUNDS\_HELD | REFUNDED | System (`deals:process-deadlines`) | Seller did not ship within 5 days of payment; Stripe refund succeeds |
 | SHIPPED | COMPLETED | Buyer confirms received | Seller payout becomes pending |
@@ -105,6 +105,11 @@ The happy path runs along the top row and down the right side; the left and bott
 | SHIPPED | DISPUTED | Buyer raises dispute | Within the inspection period |
 | DISPUTED | COMPLETED | Admin (finance) decides release | Seller payout becomes pending |
 | DISPUTED | REFUNDED | Admin (finance) decides refund | Stripe refund succeeds |
+| DISPUTED | RETURN\_REQUESTED | Admin (finance) decides refund after return | Money stays held; only once per deal |
+| RETURN\_REQUESTED | RETURN\_SHIPPED | Buyer sends the item back | Courier, tracking number and photo, within 5 days of the decision |
+| RETURN\_REQUESTED | COMPLETED | System (`deals:process-deadlines`) | Not sent back within 5 days; seller payout pending |
+| RETURN\_SHIPPED | REFUNDED | Seller confirms it came back, or system after 3 days | Stripe refund succeeds |
+| RETURN\_SHIPPED | DISPUTED | Seller reports a problem with the return | Within 3 days; the admin decides refund or release |
 
 COMPLETED, REFUNDED and CANCELLED are final. The seller can never trigger a release; only the buyer's confirmation, an admin decision, or the automatic release when the inspection period ends with no dispute.
 
@@ -143,8 +148,17 @@ A dispute freezes the money until an admin decides full refund or full release.
 2. Buyer picks a reason (not received, not as described, damaged, fake, other), writes a description and uploads up to 5 photos. State becomes DISPUTED; the automatic release no longer applies.
 3. Seller sees the dispute and can add a response and up to 5 photos.
 4. A finance admin (or super admin) opens the dispute on the web dashboard and sees the deal terms, item photos, shipping proof and both sides' evidence.
-5. The admin chooses **Refund buyer** or **Release to seller** and must write a reason ("Quick reasons" help). In the same step the admin can flag or suspend the party who tried to cheat.
-6. Laravel refunds through Stripe, or marks the seller payout pending; the deal becomes REFUNDED or COMPLETED, and both users are notified with the decision and reason.
+5. Before deciding, the admin can **Ask for more evidence**: a question to the buyer, the seller or both (e.g. "send a photo of the serial number"). They are notified, answer in the app with text and up to 5 photos, and the answer appears on the dispute page. This can be repeated, so neither side is limited to one round.
+6. The admin chooses **Refund buyer**, **Release to seller** or **Refund after return** and must write a reason ("Quick reasons" help). In the same step the admin can flag or suspend the party who tried to cheat.
+7. Refund: Laravel refunds through Stripe (REFUNDED). Release: the seller payout becomes pending (COMPLETED). Both users are notified with the decision and reason.
+
+**Refund after return** (for a buyer who may be keeping a genuine item while claiming it is fake). The money stays held and:
+
+1. The deal becomes RETURN\_REQUESTED. The buyer must send the item back within 5 days (`TRUSTBRIDGE_RETURN_DAYS`) with a courier, tracking number and parcel photo, or the payment is released to the seller automatically.
+2. The deal becomes RETURN\_SHIPPED. The seller has 3 days (`TRUSTBRIDGE_RETURN_CHECK_DAYS`) to tap **Item received back** (the buyer is refunded) or **Problem with the return** (a different item, a serial no. / IMEI that does not match the one recorded when shipping, damaged, nothing arrived). If the seller does neither, the buyer is refunded automatically.
+3. A problem report reopens the dispute; the admin sees the return parcel and the seller's report and decides **refund** or **release** (a second return is not offered).
+
+Each party is reminded 24 hours before their return deadline. The seller still cannot release money: the release after a missed return is done by the system.
 
 **User moderation.** A reviewer (or super admin) can flag or suspend a user from the Users page, while resolving a user report, or while resolving a dispute, and must give a reason; every action is logged in `moderation_actions`.
 
@@ -168,8 +182,8 @@ The diagram shows the ten original tables. A user links to deals twice, once as 
 | verifications | id, user\_id, full\_name, ic\_number (encrypted), ic\_number\_hash (for search), ic\_front\_path, ic\_back\_path, face\_video\_path, liveness\_challenge, status, reject\_reason, reviewed\_by, reviewed\_at | Belongs to user; reviewed\_by → users (admin) |
 | deals | id, code (unique, 6 chars), creator\_id, seller\_id (nullable), buyer\_id (nullable), title, description, category, item\_condition, price, inspection\_days, status, stripe\_checkout\_session\_id, stripe\_payment\_intent\_id, stripe\_refund\_id, accepted\_at, paid\_at, shipped\_at, completed\_at, seller\_paid\_at, seller\_payout\_reference, seller\_paid\_by, ship\_reminder\_sent\_at, inspection\_reminder\_sent\_at | creator\_id, seller\_id and buyer\_id → users; the role the creator did not take stays empty until someone joins |
 | deal\_photos | id, deal\_id, path | Belongs to deal |
-| shipments | id, deal\_id (unique), courier, tracking\_number, proof\_photo\_path, shipped\_at | One per deal |
-| disputes | id, deal\_id (unique), raised\_by, reason, description, seller\_response, status (open / resolved), decision (refund / release), decision\_reason, decided\_by, decided\_at | One per deal; raised\_by, decided\_by → users |
+| shipments | id, deal\_id (unique), courier, tracking\_number, serial\_number (optional serial no. / IMEI), proof\_photo\_path, shipped\_at | One per deal |
+| disputes | id, deal\_id (unique), raised\_by, reason, description, seller\_response, status (open / resolved), decision (refund / release / refund\_after\_return), decision\_reason, decided\_by, decided\_at, return\_courier, return\_tracking\_number, return\_proof\_photo\_path, return\_shipped\_at, return\_problem, return\_problem\_at, return reminder times | One per deal; raised\_by, decided\_by → users |
 | dispute\_evidence | id, dispute\_id, user\_id, path | Belongs to dispute and uploader |
 | transaction\_events | id, deal\_id, actor\_id (null = system or Stripe), from\_status, to\_status, note, created\_at | Belongs to deal; audit history |
 | stripe\_events | id, stripe\_event\_id (unique), type, processed\_at | Stops the same webhook being processed twice |
@@ -182,6 +196,7 @@ The diagram shows the ten original tables. A user links to deals twice, once as 
 | Table | Key columns | Purpose |
 | --- | --- | --- |
 | device\_tokens | id, user\_id, token (unique), platform | Firebase token of each phone, for push notifications |
+| evidence\_requests | id, dispute\_id, party (buyer / seller), question, requested\_by, answer, answered\_at | "Ask for more evidence": an admin question in a dispute and the answer |
 | inbox\_messages | id, user\_id, title, body, deal\_id (nullable, no FK), screen (nullable), read\_at | Every notification, kept so the user can read it later in the app |
 | reviews | id, deal\_id, reviewer\_id, reviewee\_id, rating (1-5), comment; unique (deal\_id, reviewer\_id) | One rating per party per finished deal |
 | user\_reports, user\_report\_photos | reporter\_id, reported\_user\_id, deal\_id, reason, description, status, outcome (no\_action / flagged / suspended), admin\_note, resolved\_by, resolved\_at; report\_id, path | Users reporting each other; resolved by a reviewer |
@@ -209,8 +224,8 @@ The Android app has 20 screens and the admin web has 9 pages.
 | A8 | Join Deal | Enter code or scan QR, see deal summary, the other party's verified badge, rating and location (or a Flagged warning) and the role you will take, Accept |
 | A9 | Deal Detail | Item info, step tracker with countdown, status timeline, the one action button for the current user and state, receipt / report pack links, rate the other party |
 | A10 | Payment | Opens Stripe Checkout, then waits for the webhook and shows Funds Held |
-| A11 | Mark as Shipped | Courier, tracking number, proof photo |
-| A12 | Raise Dispute / Respond | Reason, description, evidence photos |
+| A11 | Mark as Shipped / Send the item back | Courier, tracking number, proof photo; serial no. / IMEI when shipping. The same form lets the buyer send the item back after "refund after return" |
+| A12 | Raise Dispute / Respond / Problem with the return / Answer the admin | Reason, description or answer, evidence photos |
 | A13 | Profile | Details, avatar, verification badge, money path, phone, location, bank, change password, How TrustBridge works, logout |
 | A14 | Trust profile | The other party's rating, reviews, deal history, location; Report button |
 | A15 | Report user | Reason, description, up to 3 photos |
@@ -230,7 +245,7 @@ Confirm received is a dialog on Deal Detail, not a separate screen.
 | W2 | Dashboard | "Waiting on you" work queue, "Where the money is" path (reviewer: "Where users are"), deals per week and outcome charts | Staff |
 | W3 | Verifications | Queue; detail shows the IC images and plays the face video, Approve and Reject with reason | Super, reviewer |
 | W4 | Transactions | Tabs by where the money is, "Waiting for" and "Deadline" columns; detail shows parties, Stripe ids and status history; Record seller payout (super, finance only); Download receipt | Staff |
-| W5 | Disputes | Both sides' evidence, Refund or Release with reason, optional flag / suspend | Super, finance |
+| W5 | Disputes | Both sides' evidence and answers, serial no. / IMEI, return parcel; Ask for more evidence; Refund, Release or Refund after return with reason, optional flag / suspend | Super, finance |
 | W6 | Users | Tabs: overview, Identity, bank, deals, reports, reviews, moderation, logins and devices; flag / suspend; Delete user, Authority request and Change staff role (super only) | Staff (tabs and actions by role) |
 | W7 | Reports | User reports; resolve with no action, flag or suspend | Super, reviewer |
 | W8 | Authority requests | Recorded police / court requests, Download again | Super |
@@ -238,7 +253,7 @@ Confirm received is a dialog on Deal Detail, not a separate screen.
 
 ## 9. API endpoints
 
-The Android app uses 43 JSON routes under `/api`; all except register, login, Google sign-in, forgot / reset password and the Stripe webhook need a Sanctum bearer token. File routes use signed links.
+The Android app uses 48 JSON routes under `/api`; all except register, login, Google sign-in, forgot / reset password and the Stripe webhook need a Sanctum bearer token. File routes use signed links.
 
 | Method | Endpoint | Purpose | Who |
 | --- | --- | --- | --- |
@@ -263,6 +278,9 @@ The Android app uses 43 JSON routes under `/api`; all except register, login, Go
 | POST | /deals/{id}/confirm | Confirm received, release (payout pending) | Buyer |
 | POST | /deals/{id}/dispute | Raise dispute with evidence | Buyer |
 | POST | /disputes/{id}/respond | Seller response and evidence | Seller |
+| POST | /deals/{id}/return | Refund after return: send the item back (courier, tracking, photo) | Buyer |
+| POST | /deals/{id}/return/received, /deals/{id}/return/problem | The item came back (buyer refunded), or it is not right (admin decides again) | Seller |
+| POST | /evidence-requests/{id}/answer | Answer the admin's question with text and photos | The asked party |
 | POST | /deals/{id}/review | Rate the other party (1-5, comment), once | Party, after COMPLETED / REFUNDED |
 | GET | /users/{id}/profile | Trust profile: rating, reviews, history | Users who share a deal with them |
 | POST | /users/{id}/report | Report a user (reason, description, up to 3 photos) | Same people; one open report per pair |
@@ -286,7 +304,7 @@ The design keeps the proposal's three modules and escrow lifecycle but changes t
 | Database | PostgreSQL | MySQL | Default with Laravel and common hosting |
 | Payment provider | Razorpay Curlec first, Stripe as alternative | Stripe test mode first, provider adapter kept | Test mode is usable immediately; Curlec can be added behind the same adapter |
 | Seller payout (changed later) | Not specified | FYP1: Stripe Connect transfer. Built: admin bank transfer, recorded in the system (section 12) | Stripe does not allow this setup for a Malaysian platform |
-| Lifecycle | 11 steps incl. reconciliation | 9 states, full refund or full release only | Smaller scope for a working demo |
+| Lifecycle | 11 steps incl. reconciliation | 11 states: full refund, full release, or refund after return; no partial refunds | Smaller scope for a working demo |
 | Security | Full list in section 5.10 | Token auth, verified-only actions, server-side state rules, webhook signature, no card data stored; later also staff roles, encrypted IC and bank numbers, IC access log, fingerprint before money actions (sections 14, 17) | Start with a working flow, then protect personal data |
 | Location (added later) | Not in the proposal | Mandatory GPS location, shown as "Town, State" only (section 11) | A typed location could say anything, so the other party could not trust it |
 | Notifications (added later) | Not specified | Push notifications + in-app inbox (section 16) | Users must know when it is their turn, or deadlines pass |
@@ -383,6 +401,8 @@ Without deadlines, a seller who never ships or a buyer who never confirms would 
 | --- | --- | --- |
 | Seller must ship within 5 days of payment (`TRUSTBRIDGE_DISPATCH_DAYS`) | Buyer is refunded automatically through Stripe | Seller is reminded 24 hours before |
 | Buyer has `inspection_days` after shipping to confirm or dispute | Money is released automatically (seller payout pending) | Buyer is reminded 24 hours before |
+| Refund after return: buyer must send the item back within 5 days of the decision (`TRUSTBRIDGE_RETURN_DAYS`) | Money is released to the seller | Buyer is reminded 24 hours before |
+| Refund after return: seller must check the returned item within 3 days (`TRUSTBRIDGE_RETURN_CHECK_DAYS`) | Buyer is refunded through Stripe | Seller is reminded 24 hours before |
 
 The command `php artisan deals:process-deadlines` (`DeadlineService`) runs every 15 minutes through the
 Laravel scheduler. It moves deals through `DealStateMachine` like any other actor (actor = system), so the
@@ -481,17 +501,17 @@ the key rules have their own tests ("seller cannot release", "duplicate webhook 
 marks a deal paid"). Tests never call Stripe: `FakePaymentGateway` records what would have been sent. The
 full rule → test and transition → test maps are in `docs/TESTING.md`.
 
-## 19. Future work (known limitations)
+## 19. Lying in a dispute: what protects each side
 
-Ideas noted for later, not built. Mostly about disputes where one side lies, e.g. a buyer who receives a
-genuine item in good condition but claims it is fake.
+Built after FYP1 for disputes where one side lies, e.g. a buyer who receives a genuine item in good condition but claims
+it is fake (they were first listed here as future work).
 
-| Idea | Problem it solves | Sketch |
+| Problem | Built | Where |
 | --- | --- | --- |
-| Refund only after return | Today a refund is immediate and full, so a buyer who wins a dispute (even wrongly) keeps the item and the money | Admin decides "refund after return"; the buyer ships the item back with a tracking number; the seller confirms it arrived (or it auto-confirms after a few days); only then Stripe refunds. Needs a new deal state, e.g. RETURN_PENDING |
-| Serial number / IMEI on the deal | "Fake" is hard to prove from photos, and a buyer could keep the real item and send back a copy | The seller enters the serial number or IMEI when creating the deal; dispute and return photos must show the same number |
-| Ask for more evidence | The admin can only judge what was uploaded, and each side gets one round (buyer reports, seller responds once) | The admin requests specific photos or answers from either side before deciding; each request and reply is kept with the dispute |
+| A refund was immediate, so a buyer who won a dispute (even wrongly) kept the item and the money | **Refund after return**: the buyer is refunded only when the item comes back (section 6) | `DisputeService::shipReturn / confirmReturn / reportReturnProblem`, states RETURN\_REQUESTED, RETURN\_SHIPPED |
+| "Fake" is hard to prove from photos, and a buyer could keep the real item and send back a copy | **Serial no. / IMEI** recorded by the seller when shipping, shown to both sides and the admin; dispute and return photos must show the same number | `shipments.serial_number` |
+| The admin could only judge what was uploaded, and each side had one round | **Ask for more evidence**: the admin asks either side a question, as often as needed | `evidence_requests`, `DisputeService::askForEvidence / answerRequest` |
 
-For the viva: the platform never decides a dispute by itself (an admin weighs both sides' evidence, and can
-flag or suspend the side that lied), and every user is identity-verified, so lying has a cost. The missing return
-step is the main known gap.
+For the viva: the platform never decides a dispute by itself (an admin weighs both sides' evidence, and can flag or
+suspend the side that lied), every user is identity-verified, and a refund after return means lying about a genuine item
+no longer pays. Still not possible: an independent authenticity check of the item (e.g. by a watch expert), and partial refunds.
