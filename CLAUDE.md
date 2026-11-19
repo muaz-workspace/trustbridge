@@ -102,6 +102,8 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
   (open/resolved), decision (refund/release/refund_after_return), decision_reason, decided_by, decided_at,
   return_courier, return_tracking_number, return_proof_photo_path, return_shipped_at, return_problem, return_problem_at,
   return_reminder_sent_at, return_check_reminder_sent_at
+- **police_reports**: id, dispute_id, user_id, kind (report/result), report_number, file_path, note; disputes also has police_hold_at,
+  police_hold_note, police_reminder_sent_at ("Hold for police report": money stays held, deal stays DISPUTED, reminders every 14 days)
 - **evidence_requests**: id, dispute_id, party (buyer/seller), question, requested_by (admin), answer, answered_at
   ("Ask for more evidence"; answer photos are dispute_evidence rows)
 - **dispute_evidence**: id, dispute_id, user_id, path
@@ -142,6 +144,7 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | POST | /deals/{id}/return (courier, tracking_number, proof_photo) | Buyer, RETURN_REQUESTED |
 | POST | /deals/{id}/return/received · /deals/{id}/return/problem (description, evidence[]) | Seller, RETURN_SHIPPED |
 | POST | /evidence-requests/{id}/answer (answer, evidence[]) | The party the admin asked, dispute open |
+| POST | /disputes/{id}/police (kind report/result, report_number, file jpg/png/pdf, note) | Buyer or seller, dispute on police hold |
 | POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
 | POST, DELETE | /devices (Firebase token for push notifications) | User |
 | GET, POST | /notifications (latest 50 + unread_count) · /notifications/read (mark all read) | User |

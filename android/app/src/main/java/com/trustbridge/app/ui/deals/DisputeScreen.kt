@@ -2,6 +2,7 @@ package com.trustbridge.app.ui.deals
 
 import com.trustbridge.app.ui.components.ChoiceRow
 import com.trustbridge.app.ui.components.FormCard
+import com.trustbridge.app.ui.components.FormField
 import com.trustbridge.app.ui.components.FormScreen
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ val DISPUTE_REASONS = listOf(
  *   respond        (seller) disputeId set             -> response + photos
  *   return problem (seller) isReturnProblem = true    -> what is wrong with the returned item + photos
  *   answer         (either) requestId set             -> answer to the admin's question + photos
+ *   police         (either) policeKind set            -> police report number + photo of the report / result + note
  */
 class DisputeViewModel(
     private val deals: DealRepository,
@@ -47,9 +49,12 @@ class DisputeViewModel(
     val isReturnProblem: Boolean = false,
     val requestId: Long? = null,     // answering an admin question
     val question: String? = null,    // shown above the answer field
+    val policeKind: String? = null,  // "report" or "result": police hold upload
 ) : ViewModel() {
+    val isPolice get() = policeKind != null
+    var reportNumber by mutableStateOf("")
     val isAnswer get() = requestId != null
-    val isResponse get() = disputeId != null && !isReturnProblem && !isAnswer
+    val isResponse get() = disputeId != null && !isReturnProblem && !isAnswer && !isPolice
     val form = FormState()
     var reason by mutableStateOf<String?>(null)
     var text by mutableStateOf("")
@@ -57,14 +62,20 @@ class DisputeViewModel(
 
     fun submit(onDone: () -> Unit) {
         val errors = buildMap {
-            if (!isResponse && !isReturnProblem && !isAnswer && reason == null) put("reason", "Choose what went wrong.")
-            if (text.isBlank()) put(if (isResponse) "response" else if (isAnswer) "answer" else "description", "Please explain what happened.")
+            if (isPolice) {
+                if (reportNumber.isBlank()) put("report_number", "Enter the police report number.")
+                if (photos.isEmpty()) put("file", "Add a photo of the police ${if (policeKind == "result") "result" else "report"}.")
+            } else {
+                if (!isResponse && !isReturnProblem && !isAnswer && reason == null) put("reason", "Choose what went wrong.")
+                if (text.isBlank()) put(if (isResponse) "response" else if (isAnswer) "answer" else "description", "Please explain what happened.")
+            }
         }
         if (errors.isNotEmpty()) { form.fieldErrors = errors; return }
 
         form.loading = true; form.error = null
         viewModelScope.launch {
             val result = when {
+                isPolice -> deals.uploadPolice(disputeId!!, policeKind == "result", reportNumber, photos.first(), text)
                 isAnswer -> deals.answerEvidenceRequest(requestId!!, text, photos.toList())
                 isReturnProblem -> deals.reportReturnProblem(dealId, text, photos.toList())
                 isResponse -> deals.respondToDispute(disputeId!!, text, photos.toList())
@@ -85,12 +96,15 @@ class DisputeViewModel(
 fun DisputeScreen(vm: DisputeViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     FormScreen(
         title = when {
+            vm.isPolice -> if (vm.policeKind == "result") "Upload the police result" else "Upload your police report"
             vm.isAnswer -> "Answer the admin"
             vm.isReturnProblem -> "Problem with the return"
             vm.isResponse -> "Respond to dispute"
             else -> "Report a problem"
         },
         intro = when {
+            vm.isPolice -> if (vm.policeKind == "result") "When the police case is settled, upload the result (e.g. the letter or report from the police). The admin decides after that."
+            else "Make a report at a police station (or online), then upload a photo of it here. The money stays held until the admin decides."
             vm.isAnswer -> "The admin asked: \"${vm.question.orEmpty()}\" Your answer and photos help them decide."
             vm.isReturnProblem -> "The money stays held and an admin looks at it again, then decides a full refund or a full release."
             vm.isResponse -> "Tell the admin your side. Photos of the item before sending or of the packing help."
@@ -100,6 +114,21 @@ fun DisputeScreen(vm: DisputeViewModel, onDone: () -> Unit, onBack: () -> Unit) 
     ) {
         ErrorText(vm.form.error)
         val e = vm.form.fieldErrors
+
+        if (vm.isPolice) {
+            FormCard("Police report number", "As printed on the report, e.g. KAJANG/012345/26.") {
+                FormField(vm.reportNumber, { vm.reportNumber = it }, "Report number", e["report_number"])
+            }
+            FormCard(if (vm.policeKind == "result") "Photo of the police result" else "Photo of the police report", "Clear, all pages readable. Only the admin sees it.") {
+                PhotoAttachments(vm.photos, max = 1, onAdd = { vm.photos.addAll(it) }, onRemove = { vm.photos.remove(it); it.delete() }, prefix = "police")
+                e["file"]?.let { ErrorText(it) }
+            }
+            FormCard("Note (optional)") {
+                OutlinedTextField(value = vm.text, onValueChange = { vm.text = it }, label = { Text("Anything the admin should know") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            }
+            PrimaryButton("Upload", vm.form.loading, onClick = { vm.submit(onDone) })
+            return@FormScreen
+        }
 
         if (!vm.isResponse && !vm.isReturnProblem && !vm.isAnswer) {
             FormCard("What went wrong?") {

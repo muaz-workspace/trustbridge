@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**469 backend tests and 93 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**476 backend tests and 95 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -33,6 +33,7 @@ cd android
 | `PaymentTest` | 17 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout |
 | `ShipAndDisputeTest` | 15 | Ship (with optional serial no. / IMEI, checked and upper-cased), raise dispute (inspection period), seller response, signed evidence links |
 | `ReturnFlowTest` | 13 | Refund after return: admin decision keeps the money held, buyer sends it back in time (only the buyer), seller confirms (refund with idempotency key) or reports a problem (admin decides again, no second return), not sent back = released, not checked = refunded, reminders once, seller can never release, admin page button and tab |
+| `PoliceHoldTest` | 7 | Police hold: money stays held, both parties asked, report before result, each sees only own files, only parties and only on hold, reminder every 14 days to whoever has no result, deciding ends the hold, reviewer cannot hold or hold twice, admin page |
 | `EvidenceRequestTest` | 7 | Ask for more evidence: both sides notified, each sees only its own question, answer once with photos, only the asked party, nothing after the decision, reviewer cannot ask, admin page |
 | `AdminDisputeAndTransactionTest` | 15 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files, serial no. / IMEI on the dispute page and searchable in both lists |
 | `StripeWebhookTest` | 11 | Signature, duplicates, wrong amount / session / unpaid, expiry, delayed payment success/failure |
@@ -166,11 +167,11 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
 | `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
 | `LocationGateTest` | 7 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old; emulator tip added to "not in Malaysia" in debug builds only |
-| `ActionItemsTest` | 4 | "Needs your action" on Home: only deals with something to do, most urgent first, the admin's question, send back / check the return |
+| `ActionItemsTest` | 5 | "Needs your action" on Home: only deals with something to do, most urgent first, the admin's question, send back / check the return, police report upload |
 | `InboxTest` | 7 | Tapping a message opens its deal (deal wins over screen), the Verify screen or Home; bell badge hidden at 0, capped at "9+" |
 | `HowItWorksTest` | 4 | Explainer has the five steps in order, money held in the middle step, no amounts, every step has a note |
 | `MoneyTest` | 3 | "3,800.00" grouping, bad input shows 0, money path stages in order |
-| `PrimaryActionTest` | 4 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action, return actions (the problem report stays outlined) |
+| `PrimaryActionTest` | 5 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action, return actions (the problem report stays outlined), police upload asks for the report first then the result |
 | `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
 | `LoginBannerTest` | 6 | Login banner: four messages, each with a title and note, short enough for the box, no invented figures (user counts, reviews, percentages), changes every 3-6 seconds, one different photo per message |
 | `ConfirmLogoutTest` | 3 | The "Log out?" question before logging out: asks, says what happens next, buttons say what they do |

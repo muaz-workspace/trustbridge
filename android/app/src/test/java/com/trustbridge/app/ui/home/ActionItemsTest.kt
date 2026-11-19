@@ -21,6 +21,9 @@ class ActionItemsTest {
         assertEquals("Pay", items.single().button)
     }
 
+    @Test fun policeHoldShowsAnUploadItem() =
+        assertEquals("Upload", actionItems(listOf(deal(1, "DISPUTED", listOf("police_upload")))).single().button)
+
     @Test fun adminQuestionShowsAnAnswerItem() =
         assertEquals("Answer", actionItems(listOf(deal(1, "DISPUTED", listOf("answer_request")))).single().button)
 

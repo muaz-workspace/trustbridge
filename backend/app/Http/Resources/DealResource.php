@@ -98,6 +98,21 @@ class DealResource extends JsonResource
                         : null,
                 ] : null,
                 'return_problem' => $this->dispute->return_problem,
+                // Police hold: the admin waits for both parties' police reports / results (money stays held)
+                'police_hold' => $this->dispute->police_hold_at ? [
+                    'since' => $this->dispute->police_hold_at,
+                    'note' => $this->dispute->police_hold_note,
+                    'uploads' => $this->dispute->policeReports->map(fn ($p) => [
+                        'id' => $p->id,
+                        'from' => $p->user_id === $this->buyer_id ? 'buyer' : 'seller',
+                        'mine' => $p->user_id === $user->id,
+                        'kind' => $p->kind,
+                        'report_number' => $p->report_number,
+                        'uploaded_at' => $p->created_at,
+                        // only my own files: the other side's police documents are for the admin
+                        'url' => $p->user_id === $user->id ? self::signedUrl('files.police-report', ['report' => $p->id]) : null,
+                    ]),
+                ] : null,
                 // Admin questions: each party sees only the questions asked to them
                 'requests' => $this->dispute->evidenceRequests
                     ->where('party', $this->roleOf($user))

@@ -159,6 +159,8 @@ A dispute freezes the money until an admin decides full refund or full release.
 2. The deal becomes RETURN\_SHIPPED. The seller has 3 days (`TRUSTBRIDGE_RETURN_CHECK_DAYS`) to tap **Item received back** (the buyer is refunded) or **Problem with the return** (a different item, a serial no. / IMEI that does not match the one recorded when shipping, damaged, nothing arrived). If the seller does neither, the buyer is refunded automatically.
 3. A problem report reopens the dispute; the admin sees the return parcel and the seller's report and decides **refund** or **release** (a second return is not offered).
 
+**Police hold** (when the admin cannot tell who lied). The admin taps **Hold for police report** with a message to both parties. The deal stays DISPUTED, so the money stays held and nothing is decided automatically. Each party makes a police report (the existing police report pack helps) and uploads the report number and a photo; when the case is settled they upload the police result. Each side sees only its own files; the admin sees both on the dispute page. Parties without a result are reminded every 14 days, and the dashboard lists these disputes as "Waiting for police" with how long they have waited. The admin can still decide at any time.
+
 Each party is reminded 24 hours before their return deadline. The seller still cannot release money: the release after a missed return is done by the system.
 
 **User moderation.** A reviewer (or super admin) can flag or suspend a user from the Users page, while resolving a user report, or while resolving a dispute, and must give a reason; every action is logged in `moderation_actions`.

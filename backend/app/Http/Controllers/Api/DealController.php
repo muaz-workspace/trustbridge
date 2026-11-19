@@ -22,7 +22,7 @@ class DealController extends Controller
     public const CONDITIONS = ['new', 'like_new', 'good', 'fair'];
 
     /** What we load whenever we return a full deal. */
-    public const DETAIL_RELATIONS = ['seller', 'buyer', 'photos', 'events.actor', 'shipment', 'dispute.evidence', 'dispute.evidenceRequests', 'reviews'];
+    public const DETAIL_RELATIONS = ['seller', 'buyer', 'photos', 'events.actor', 'shipment', 'dispute.evidence', 'dispute.evidenceRequests', 'dispute.policeReports', 'reviews'];
 
     public function __construct(
         private DealService $deals,

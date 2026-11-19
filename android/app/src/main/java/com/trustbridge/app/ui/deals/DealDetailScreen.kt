@@ -173,6 +173,7 @@ fun DealDetailScreen(
     onBack: () -> Unit,
     onSendBack: () -> Unit = {},      // refund after return: buyer sends the item back
     onAnswer: (requestId: Long, question: String) -> Unit = { _, _ -> }, // answer an admin question
+    onPoliceUpload: (disputeId: Long, kind: String) -> Unit = { _, _ -> }, // police hold: report, then result
     onReturnProblem: () -> Unit = {}, // refund after return: seller reports the returned item is not right
 ) {
     // Reload every time the screen is shown again (e.g. after coming back from the Stripe page).
@@ -232,6 +233,7 @@ fun DealDetailScreen(
                     deal.dispute?.requests?.firstOrNull { it.answeredAt == null }?.let { q -> onAnswer(q.id, q.question) }
                 },
                 onConfirmReturn = { returnDialog = true },
+                onPoliceUpload = { deal.dispute?.let { d -> onPoliceUpload(d.id, policeUploadKind(d)) } },
                 onReturnProblem = onReturnProblem,
             )
 
@@ -318,6 +320,12 @@ fun DealDetailScreen(
                         back.proofPhotoUrl?.let { AsyncImage(it, "Return parcel", contentScale = ContentScale.Crop, modifier = Modifier.size(120.dp).clip(RoundedCornerShape(10.dp))) }
                     }
                     d.returnProblem?.let { Text("Seller: problem with the returned item: $it", color = dangerColor()) }
+                    d.policeHold?.let { hold ->
+                        Text("On police hold since ${formatDateTime(hold.since)}: the money stays held until the admin decides.", fontWeight = FontWeight.SemiBold)
+                        hold.uploads.forEach { u ->
+                            Text("${if (u.mine) "You" else "The ${u.from}"} uploaded the police ${u.kind} (${u.reportNumber})", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     d.requests.filter { it.answer != null }.forEach { q ->
                         Text("Admin asked: ${q.question}", style = MaterialTheme.typography.bodySmall)
                         Text("Your answer: ${q.answer}")
@@ -483,6 +491,7 @@ private fun ActionPanel(
     onReview: () -> Unit,
     onSendBack: () -> Unit,
     onAnswer: () -> Unit,
+    onPoliceUpload: () -> Unit,
     onConfirmReturn: () -> Unit,
     onReturnProblem: () -> Unit,
 ) {
@@ -532,6 +541,12 @@ private fun ActionPanel(
                 }
                 MainAction("answer_request" == primary, vm.busy, "Answer the admin", onAnswer)
             }
+            if ("police_upload" in actions) {
+                deal.dispute?.policeHold?.note?.let { Text("The admin asks: $it", fontWeight = FontWeight.SemiBold) }
+                val kind = deal.dispute?.let(::policeUploadKind)
+                MainAction("police_upload" == primary, vm.busy, if (kind == "result") "Upload the police result" else "Upload your police report", onPoliceUpload)
+                deal.reportPackUrl?.let { Text("Tip: download the police report pack below and bring it to the police station.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
             if ("return" in actions) MainAction("return" == primary, vm.busy, "Send the item back", onSendBack)
             if ("confirm_return" in actions) MainAction("confirm_return" == primary, vm.busy, "Item received back", onConfirmReturn)
             if ("return_problem" in actions) {
@@ -551,7 +566,11 @@ private fun ActionPanel(
 
 /** The next thing to do: the first of these actions the deal offers (pay, ship, confirm, respond, review), or null. */
 fun primaryAction(actions: List<String>): String? =
-    listOf("pay", "ship", "confirm", "respond", "answer_request", "return", "confirm_return", "review").firstOrNull { it in actions }
+    listOf("pay", "ship", "confirm", "respond", "answer_request", "police_upload", "return", "confirm_return", "review").firstOrNull { it in actions }
+
+/** Police hold: upload my police report first, then (once I have one) the police result. */
+fun policeUploadKind(dispute: com.trustbridge.app.data.api.DisputeDto): String =
+    if (dispute.policeHold?.uploads?.any { it.mine && it.kind == "report" } == true) "result" else "report"
 
 /** One main action button: filled when it is the primary action, outlined otherwise. */
 @Composable

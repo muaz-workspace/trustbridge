@@ -194,6 +194,17 @@ interface ApiService {
         @Part evidence: List<MultipartBody.Part>,
     ): DataWrapper<DealDto>
 
+    /** Police hold: my police report or, later, the police result (report number + a photo of it). */
+    @Multipart
+    @POST("disputes/{id}/police")
+    suspend fun uploadPolice(
+        @Path("id") disputeId: Long,
+        @Part("kind") kind: RequestBody,
+        @Part("report_number") reportNumber: RequestBody,
+        @Part file: MultipartBody.Part,
+        @Part("note") note: RequestBody? = null,
+    ): DataWrapper<DealDto>
+
     /** Answer an admin question in a dispute (text + up to 5 photos). */
     @Multipart
     @POST("evidence-requests/{id}/answer")

@@ -74,6 +74,14 @@ class DealRepository(private val api: ApiService) {
         api.reportReturnProblem(id, description.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
     }
 
+    /** Police hold: upload my police report ([isResult] false) or the police result (true). */
+    suspend fun uploadPolice(disputeId: Long, isResult: Boolean, reportNumber: String, photo: File, note: String): ApiResult<DealDto> = safeApiCall {
+        api.uploadPolice(
+            disputeId, (if (isResult) "result" else "report").asText(), reportNumber.trim().asText(),
+            photo.asImagePart("file"), note.trim().takeIf { it.isNotEmpty() }?.asText(),
+        ).data
+    }
+
     /** Answer the admin's "more evidence" question. */
     suspend fun answerEvidenceRequest(requestId: Long, answer: String, photos: List<File>): ApiResult<DealDto> = safeApiCall {
         api.answerEvidenceRequest(requestId, answer.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data

@@ -211,6 +211,26 @@ data class DisputeDto(
     @SerialName("return") val returnParcel: ReturnParcelDto? = null,  // refund after return: what the buyer sent back
     @SerialName("return_problem") val returnProblem: String? = null,   // seller: the returned item is not right
     val requests: List<EvidenceRequestDto> = emptyList(),            // admin questions to ME (not the other party's)
+    @SerialName("police_hold") val policeHold: PoliceHoldDto? = null,  // admin waits for police reports (money held)
+)
+
+/** Police hold: the admin's message and what each side has uploaded (only my own files have a link). */
+@Serializable
+data class PoliceHoldDto(
+    val since: String? = null,
+    val note: String? = null,
+    val uploads: List<PoliceUploadDto> = emptyList(),
+)
+
+@Serializable
+data class PoliceUploadDto(
+    val id: Long,
+    val from: String,            // buyer / seller
+    val mine: Boolean = false,
+    val kind: String,            // report / result
+    @SerialName("report_number") val reportNumber: String,
+    @SerialName("uploaded_at") val uploadedAt: String? = null,
+    val url: String? = null,
 )
 
 /** "Ask for more evidence": an admin question to me in a dispute, and my answer once given. */

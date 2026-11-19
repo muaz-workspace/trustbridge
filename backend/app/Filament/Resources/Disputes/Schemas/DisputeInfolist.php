@@ -53,6 +53,30 @@ class DisputeInfolist
                         TextEntry::make('decision_reason')->columnSpanFull(),
                     ]),
 
+                // Police hold: each side's police report and, later, the police result
+                Section::make('Police reports')
+                    ->columnSpanFull()
+                    ->visible(fn (Dispute $record) => $record->police_hold_at !== null)
+                    ->schema([
+                        TextEntry::make('police_hold_at')->label('On hold since')->dateTime(),
+                        TextEntry::make('police_hold_note')->label('Message to the parties'),
+                        \Filament\Infolists\Components\RepeatableEntry::make('policeReports')
+                            ->label('Uploads')
+                            ->placeholder('Nothing uploaded yet')
+                            ->columns(4)
+                            ->schema([
+                                TextEntry::make('from')->label('From')->badge()
+                                    ->state(fn ($record) => $record->user_id === $record->dispute->deal->buyer_id ? 'buyer' : 'seller'),
+                                TextEntry::make('kind')->label('Document')->badge()
+                                    ->formatStateUsing(fn (string $state) => $state === 'result' ? 'Police result' : 'Police report'),
+                                TextEntry::make('report_number')->label('Report no.')->copyable(),
+                                TextEntry::make('created_at')->label('Uploaded')->dateTime(),
+                                TextEntry::make('file')->label('File')->state('Open file')
+                                    ->url(fn ($record) => DealResource::fileUrl('police-reports', $record->id), shouldOpenInNewTab: true),
+                                TextEntry::make('note')->columnSpan(3)->placeholder('-'),
+                            ]),
+                    ]),
+
                 // "Ask for more evidence": the admin's questions and the answers (photos are in the evidence above)
                 Section::make('Questions to the buyer / seller')
                     ->columnSpanFull()

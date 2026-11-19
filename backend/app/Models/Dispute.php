@@ -43,6 +43,8 @@ class Dispute extends Model
             'return_problem_at' => 'datetime',
             'return_reminder_sent_at' => 'datetime',
             'return_check_reminder_sent_at' => 'datetime',
+            'police_hold_at' => 'datetime',
+            'police_reminder_sent_at' => 'datetime',
         ];
     }
 
@@ -64,6 +66,18 @@ class Dispute extends Model
     }
 
     /** Photos from both buyer and seller. */
+    /** Police reports / results uploaded during a police hold, oldest first. */
+    public function policeReports(): HasMany
+    {
+        return $this->hasMany(PoliceReport::class)->orderBy('id');
+    }
+
+    /** The admin is waiting for police reports before deciding (money stays held). */
+    public function isOnPoliceHold(): bool
+    {
+        return $this->status === self::STATUS_OPEN && $this->police_hold_at !== null;
+    }
+
     /** Admin questions to the buyer / seller ("ask for more evidence"), oldest first. */
     public function evidenceRequests(): HasMany
     {

@@ -38,6 +38,12 @@ class DealFileController extends Controller
         return $this->serve($dispute->return_proof_photo_path);
     }
 
+    /** A police report / result uploaded during a police hold (photo or PDF). */
+    public function policeReport(\App\Models\PoliceReport $report): BinaryFileResponse
+    {
+        return $this->serve($report->file_path);
+    }
+
     public function disputeEvidence(DisputeEvidence $evidence): BinaryFileResponse
     {
         return $this->serve($evidence->path);
