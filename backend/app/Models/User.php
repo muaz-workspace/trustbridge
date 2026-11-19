@@ -63,6 +63,7 @@ class User extends Authenticatable implements FilamentUser
         'password',
         'remember_token',
         'payout_account_number',
+        'google_id',
     ];
 
     protected function casts(): array

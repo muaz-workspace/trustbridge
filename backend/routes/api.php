@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/auth/google', [AuthController::class, 'google']); // "Sign in with Google" (ID token from the app)
 });
 
 // Forgot password: 6-digit code by email (PasswordResetService). Each route has its own counter (3rd value).
