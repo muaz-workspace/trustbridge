@@ -25,6 +25,8 @@ class VerificationRepository(private val api: ApiService) {
         icFront: File,
         icBack: File,
         faceVideo: File,
+        icPhotoNumber: String? = null,
+        icPhotoProblem: String? = null,
     ): ApiResult<VerificationStatusResponse> = safeApiCall {
         val text = "text/plain".toMediaType()
         api.submitVerification(
@@ -34,6 +36,8 @@ class VerificationRepository(private val api: ApiService) {
             icFront = icFront.toPart("ic_front", "image/jpeg"),
             icBack = icBack.toPart("ic_back", "image/jpeg"),
             faceVideo = faceVideo.toPart("face_video", "video/mp4"),
+            icPhotoNumber = icPhotoNumber?.toRequestBody(text),
+            icPhotoProblem = icPhotoProblem?.toRequestBody(text),
         )
     }
 

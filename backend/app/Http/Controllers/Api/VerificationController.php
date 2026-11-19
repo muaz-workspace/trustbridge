@@ -17,7 +17,8 @@ class VerificationController extends Controller
 
     /**
      * POST /api/verification  (multipart/form-data)
-     * Fields: full_name, ic_number, liveness_challenge, ic_front (image), ic_back (image), face_video (video)
+     * Fields: full_name, ic_number, liveness_challenge, ic_front (image), ic_back (image), face_video (video),
+     *         optional IC photo check from the phone: ic_photo_number (what ML Kit read) or ic_photo_problem (why it could not)
      */
     public function store(Request $request): JsonResponse
     {
@@ -33,11 +34,20 @@ class VerificationController extends Controller
             'ic_front' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],   // max 5 MB
             'ic_back' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
             'face_video' => ['required', 'file', 'mimetypes:video/mp4,video/quicktime,video/3gpp', 'max:20480'], // max 20 MB
+            // IC photo check (read on the phone). Optional so older app versions still work.
+            'ic_photo_number' => ['nullable', 'string', 'regex:/^\d{6}-?\d{2}-?\d{4}$/'],
+            'ic_photo_problem' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Models\Verification::PHOTO_PROBLEMS)],
         ]);
 
         // Always store the IC number in one format: 900101-14-5678
         $digits = preg_replace('/\D/', '', $data['ic_number']);
         $data['ic_number'] = substr($digits, 0, 6).'-'.substr($digits, 6, 2).'-'.substr($digits, 8, 4);
+
+        // The server decides match / mismatch itself; "unreadable" only when the phone says why.
+        $read = $data['ic_photo_number'] ?? null;
+        $data['ic_photo_check'] = \App\Models\Verification::photoCheck($read, $data['ic_number'])
+            ?? (isset($data['ic_photo_problem']) ? 'unreadable' : null);
+        $data['ic_photo_problem'] = $read === null ? ($data['ic_photo_problem'] ?? null) : null;
 
         $verification = $this->verifications->submit(
             $request->user(),

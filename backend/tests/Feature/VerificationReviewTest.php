@@ -98,6 +98,21 @@ class VerificationReviewTest extends TestCase
         Livewire::test(ListVerifications::class)->assertCanSeeTableRecords([$pending]);
     }
 
+    public function test_review_page_shows_the_ic_photo_check(): void
+    {
+        $this->actingAs($this->admin);
+
+        $mismatch = $this->pendingVerification();
+        $mismatch->forceFill(['ic_photo_number' => '880202-10-5555', 'ic_photo_check' => 'mismatch'])->save();
+        Livewire::test(ViewVerification::class, ['record' => $mismatch->id])
+            ->assertSee('Does NOT match: photo shows 880202-10-5555');
+
+        $blurry = $this->pendingVerification();
+        $blurry->forceFill(['ic_photo_check' => 'unreadable', 'ic_photo_problem' => 'blurry'])->save();
+        Livewire::test(ViewVerification::class, ['record' => $blurry->id])
+            ->assertSee('Could not be read (photo blurry)');
+    }
+
     public function test_admin_approves_from_view_page(): void
     {
         $verification = $this->pendingVerification();

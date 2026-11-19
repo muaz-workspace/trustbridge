@@ -1,5 +1,7 @@
 package com.trustbridge.app.ui.verify
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Warning
 import com.trustbridge.app.ui.theme.dangerColor
 import com.trustbridge.app.ui.theme.warningColor
 import com.trustbridge.app.ui.theme.successColor
@@ -99,6 +101,19 @@ class VerifyIdentityViewModel(private val repository: VerificationRepository) : 
     var faceVideo by mutableStateOf<File?>(null)
     var challenges by mutableStateOf<List<Challenge>>(emptyList())
 
+    // IC photo check (IcPhotoCheck.kt): what ML Kit read on the IC front photo, or why it could not
+    var checkingIc by mutableStateOf(false)
+    private var icRead by mutableStateOf<String?>(null)
+    private var icProblem by mutableStateOf(IcPhotoProblem.NOT_FOUND)
+    private var icChecked by mutableStateOf(false)
+
+    /** Compared again whenever the typed number changes, so fixing a typo turns the warning green. */
+    val icCheck: IcPhotoResult?
+        get() = if (!icChecked || checkingIc) null else IcNumberReader.compare(icRead, icNumber) { icProblem }
+
+    /** "Use this number": fill the field with the number read from the photo. */
+    fun useReadNumber() { icRead?.let { icNumber = it } }
+
     // Thumbnails shown in the form
     var icFrontPreview by mutableStateOf<Bitmap?>(null)
     var icBackPreview by mutableStateOf<Bitmap?>(null)
@@ -123,6 +138,15 @@ class VerifyIdentityViewModel(private val repository: VerificationRepository) : 
             }
             if (isFront) { icFront = file; icFrontPreview = preview } else { icBack = file; icBackPreview = preview }
             form.fieldErrors = form.fieldErrors - (if (isFront) "ic_front" else "ic_back")
+            if (isFront) {
+                // Read the IC number from the new front photo, on the phone
+                checkingIc = true
+                val result = IcTextReader.check(context, file, icNumber)
+                icRead = (result as? IcPhotoResult.Match)?.number ?: (result as? IcPhotoResult.Mismatch)?.number
+                icProblem = (result as? IcPhotoResult.Unreadable)?.problem ?: IcPhotoProblem.NOT_FOUND
+                icChecked = true
+                checkingIc = false
+            }
         }
     }
 
@@ -140,6 +164,8 @@ class VerifyIdentityViewModel(private val repository: VerificationRepository) : 
             if (icFront == null) put("ic_front", "Take a photo of the front of your IC.")
             if (icBack == null) put("ic_back", "Take a photo of the back of your IC.")
             if (faceVideo == null) put("face_video", "Record the face video.")
+            // The IC photo clearly shows another number: fix the typed number or retake the photo first.
+            (icCheck as? IcPhotoResult.Mismatch)?.let { put("ic_number", "This does not match the IC photo (it shows ${it.number}).") }
         }
         if (missing.isNotEmpty()) {
             form.fieldErrors = missing
@@ -151,6 +177,8 @@ class VerifyIdentityViewModel(private val repository: VerificationRepository) : 
         viewModelScope.launch {
             val result = repository.submit(
                 fullName, icNumber, challenges.map { it.code }, icFront!!, icBack!!, faceVideo!!,
+                icPhotoNumber = icRead,
+                icPhotoProblem = (icCheck as? IcPhotoResult.Unreadable)?.problem?.code,
             )
             when (result) {
                 is ApiResult.Success -> {
@@ -301,6 +329,7 @@ private fun VerificationForm(
             PhotoSlot("IC front", vm.icFrontPreview, errors["ic_front"], onTakeFront, Modifier.weight(1f))
             PhotoSlot("IC back", vm.icBackPreview, errors["ic_back"], onTakeBack, Modifier.weight(1f))
         }
+        IcCheckBanner(vm, onRetakeFront = onTakeFront)
     }
 
     StepCard(3, "Face video", "$FACE_VIDEO_SECONDS seconds with the front camera. You follow 3 simple instructions, such as turning your head or blinking.", vm.faceVideo != null) {
@@ -409,6 +438,47 @@ private fun PhotoSlot(label: String, preview: Bitmap?, error: String?, onTake: (
         }
         Text(if (preview != null) "$label · tap to retake" else label, style = MaterialTheme.typography.bodySmall)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+/**
+ * Result of reading the IC number from the front photo: green if it matches the typed number, red if the photo
+ * shows another number, amber with a tip and "Retake" if it could not be read (blurry, dark, glare, not found).
+ */
+@Composable
+private fun IcCheckBanner(vm: VerifyIdentityViewModel, onRetakeFront: () -> Unit) {
+    if (vm.checkingIc) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            Text("Reading the IC number…", style = MaterialTheme.typography.bodySmall)
+        }
+        return
+    }
+    val result = vm.icCheck ?: return
+    val (color, text) = when (result) {
+        is IcPhotoResult.Match -> successColor() to "IC number on the photo matches (${result.number})."
+        is IcPhotoResult.Mismatch ->
+            if (vm.icNumber.isBlank()) successColor() to "IC number read from the photo: ${result.number}."
+            else dangerColor() to "The photo shows ${result.number}, but you typed ${vm.icNumber}. Fix the number above, or retake the photo."
+        is IcPhotoResult.Unreadable -> warningColor() to result.problem.message
+    }
+    Column(
+        Modifier.fillMaxWidth().background(color.copy(alpha = 0.10f), RoundedCornerShape(12.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (result is IcPhotoResult.Match) Icons.Filled.CheckCircle else Icons.Filled.Warning, null, tint = color, modifier = Modifier.size(20.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (result is IcPhotoResult.Mismatch && vm.icNumber.isBlank()) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = vm::useReadNumber) { Text("Use this number") }
+        }
+        if (result !is IcPhotoResult.Match && !(result is IcPhotoResult.Mismatch && vm.icNumber.isBlank())) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onRetakeFront) { Text("Retake IC front") }
+        }
+        if (result is IcPhotoResult.Unreadable) {
+            Text("You can still submit: the admin checks the photo by eye.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

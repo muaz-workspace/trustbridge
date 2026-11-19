@@ -42,6 +42,27 @@ class VerificationInfolist
                             ->placeholder('None')
                             ->color('danger')
                             ->columnSpanFull(),
+                        // Hint from the phone (ML Kit read the IC front photo). The reviewer still looks at the photo.
+                        TextEntry::make('ic_photo_check')
+                            ->label('IC number read from the photo')
+                            ->state(fn (Verification $record) => match ($record->ic_photo_check) {
+                                'match' => 'Matches the typed number',
+                                'mismatch' => 'Does NOT match: photo shows '.$record->ic_photo_number,
+                                'unreadable' => 'Could not be read ('.str_replace('_', ' ', match ($record->ic_photo_problem) {
+                                    'blurry' => 'photo blurry',
+                                    'dark' => 'photo too dark',
+                                    'glare' => 'glare on the card',
+                                    default => 'no IC number found',
+                                }).'): check the photo by eye',
+                                default => null,
+                            })
+                            ->placeholder('Not checked (older app)')
+                            ->badge()
+                            ->color(fn (Verification $record) => match ($record->ic_photo_check) {
+                                'match' => 'success', 'mismatch' => 'danger', default => 'warning',
+                            })
+                            ->helperText('Read on the phone by ML Kit. A hint only: always compare the IC photo yourself.')
+                            ->columnSpanFull(),
                         TextEntry::make('liveness_challenge')
                             ->label('Liveness challenge')
                             ->helperText('The user had to do these actions in the video.'),
