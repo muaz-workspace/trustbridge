@@ -28,7 +28,7 @@ class VerificationInfolist
                     ->schema([
                         TextEntry::make('user.name')->label('Account name'),
                         TextEntry::make('user.email')->label('Account email'),
-                        TextEntry::make('user.phone')->label('Phone'),
+                        TextEntry::make('user.phone')->label('Phone')->formatStateUsing(fn (?string $state) => \App\Support\Phone::pretty($state)),
                         TextEntry::make('created_at')->label('Submitted')->dateTime(),
                         TextEntry::make('full_name')->label('Full name (typed)'),
                         TextEntry::make('ic_number')->label('IC number (typed)'),

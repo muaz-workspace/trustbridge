@@ -27,7 +27,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', 'regex:/^01[0-9]{8,9}$/'], // Malaysian mobile, e.g. 0123456789
+            'phone' => ['required', 'string', new \App\Rules\MalaysianMobile], // e.g. 012-345 6789 or +60 12-345 6789; saved as +60123456789
             'password' => ['required', 'confirmed', Password::min(8)],   // needs password_confirmation too
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);

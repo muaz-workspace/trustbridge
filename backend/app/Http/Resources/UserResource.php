@@ -17,7 +17,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'phone' => $this->phone,
+            'phone' => $this->phone,                                   // +60123456789
+            'phone_display' => \App\Support\Phone::pretty($this->phone), // +60 12-345 6789
             'avatar_url' => $this->avatarUrl(),
             'name_locked' => $this->isVerified(), // name must match the IC once verified
             'verification_status' => $this->verification_status, // unverified / pending / verified / rejected

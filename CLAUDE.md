@@ -85,7 +85,7 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | RETURN_SHIPPED | DISPUTED | Seller reports a problem with the return | Within `return_check_days`; dispute reopens, admin decides refund or release |
 
 ## Database (MySQL, money as DECIMAL(10,2) MYR)
-- **users**: id, name, email (unique), phone, password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
+- **users**: id, name, email (unique), phone (always +60123456789, `App\Support\Phone`; shown +60 12-345 6789; app fields have a fixed +60 prefix), password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
   (unverified/pending/verified/rejected), account_status (active/flagged/suspended), payout_bank_name,
   payout_account_holder, payout_account_number (encrypted), avatar_path, location_area, location_updated_at, timestamps
 - **verifications**: id, user_id, full_name, ic_number (encrypted, `encrypted` cast), ic_number_hash (HMAC-SHA256 of the 12 digits, for search),

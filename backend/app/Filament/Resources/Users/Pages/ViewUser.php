@@ -217,7 +217,7 @@ class ViewUser extends ViewRecord
         }
 
         return Hero::make(
-            $user->email.($user->phone ? ' · '.$user->phone : ''),
+            $user->email.($user->phone ? ' · '.\App\Support\Phone::pretty($user->phone) : ''),
             pills: $pills,
             stats: [
                 Hero::stat($user->dealsAsSeller()->count(), 'Deals as seller'),

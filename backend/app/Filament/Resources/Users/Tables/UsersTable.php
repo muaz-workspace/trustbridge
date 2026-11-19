@@ -19,7 +19,11 @@ class UsersTable
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('email')->searchable(),
-                TextColumn::make('phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('phone')
+                    ->formatStateUsing(fn (?string $state) => \App\Support\Phone::pretty($state))
+                    // "0123456789" or "+60 12-345 6789" both find +60123456789
+                    ->searchable(query: fn ($query, string $search) => $query->orWhere('phone', 'like', '%'.\App\Support\Phone::searchDigits($search).'%'))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 // IC number from the latest verification: only for staff allowed to see IC data (not finance)
                 // Masked here; search needs the FULL IC number (matched by hash, see Verification::icHash).
                 TextColumn::make('latestVerification.ic_number')->label('IC number')->placeholder('-')

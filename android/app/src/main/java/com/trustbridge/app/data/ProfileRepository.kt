@@ -24,7 +24,7 @@ class ProfileRepository(private val api: ApiService) {
     suspend fun markInboxRead(): ApiResult<Unit> = safeApiCall { api.markInboxRead(); Unit }
 
     suspend fun update(phone: String, name: String?): ApiResult<UserDto> =
-        safeApiCall { api.updateMe(UpdateMeRequest(phone.trim(), name?.trim())).data }
+        safeApiCall { api.updateMe(UpdateMeRequest(com.trustbridge.app.ui.components.PhoneFormat.forServer(phone), name?.trim())).data }
 
     suspend fun changePassword(current: String, new: String, confirm: String): ApiResult<String> =
         safeApiCall { api.changePassword(PasswordRequest(current, new, confirm)).message }

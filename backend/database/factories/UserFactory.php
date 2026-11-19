@@ -23,7 +23,7 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'phone' => '01'.fake()->numerify('########'),
+            'phone' => '+601'.fake()->numerify('########'),
             'password' => static::$password ??= Hash::make('password'),
             'role' => User::ROLE_USER,
             'verification_status' => User::VERIFICATION_UNVERIFIED,

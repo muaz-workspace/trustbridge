@@ -53,7 +53,7 @@
             <tr><td class="k">TrustBridge reference</td><td>TB-USER-{{ $subject->id }}</td></tr>
             <tr><td class="k">Name on account</td><td>{{ $subject->name }}</td></tr>
             <tr><td class="k">Email</td><td>{{ $subject->email }}</td></tr>
-            <tr><td class="k">Phone</td><td>{{ $subject->phone ?? '-' }}</td></tr>
+            <tr><td class="k">Phone</td><td>{{ \App\Support\Phone::pretty($subject->phone) ?? '-' }}</td></tr>
             <tr><td class="k">Area shared by user</td><td>{{ $subject->location_area ?? '-' }}</td></tr>
             <tr><td class="k">Registered</td><td>{{ $when($subject->created_at) }}</td></tr>
             <tr><td class="k">Account status</td><td>{{ $words($subject->account_status) }}{{ $subject->isDeleted() ? ' (personal data wiped '.$when($subject->account_deleted_at).')' : '' }}</td></tr>

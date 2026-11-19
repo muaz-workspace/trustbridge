@@ -54,7 +54,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'phone' => ['required', 'string', 'regex:/^01[0-9]{8,9}$/'],
+            'phone' => ['required', 'string', new \App\Rules\MalaysianMobile], // saved as +60123456789
             'name' => ['sometimes', 'string', 'max:255'],
         ]);
 

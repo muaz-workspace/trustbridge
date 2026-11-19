@@ -64,7 +64,7 @@ class UserInfolist
                                         TextEntry::make('id')->label('User ID'),
                                         TextEntry::make('name'),
                                         TextEntry::make('email')->copyable(),
-                                        TextEntry::make('phone')->placeholder('-')->copyable(),
+                                        TextEntry::make('phone')->placeholder('-')->copyable()->formatStateUsing(fn (?string $state) => \App\Support\Phone::pretty($state)),
                                         TextEntry::make('location_area')->label('Area (shared by user)')->placeholder('Not shared')
                                             ->helperText(fn (User $record) => $record->location_updated_at ? 'Updated '.$record->location_updated_at->diffForHumans() : null),
                                         TextEntry::make('role')->badge()

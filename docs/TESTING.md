@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**464 backend tests and 90 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**469 backend tests and 93 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -55,6 +55,7 @@ cd android
 | `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (super admin only, required details, every export logged) |
 | `GoogleIdTokenVerifierTest` | 7 | The real Google token check, with tokens signed by a test key served as Google's keys: good token, another app's token, wrong issuer, expired, wrong key, garbage, unverified email |
 | `GoogleLoginTest` | 8 | Sign in with Google (Google faked): new account without phone, link by email to the same account, found by Google id after an email change, bad token / unverified email refused, server not set up, adding the phone, anonymised account not found again |
+| `PhoneTest` | 5 | Phone numbers: every common way of typing gives +60123456789, landlines / foreign / short numbers refused, pretty +60 12-345 6789, register saves +60, the User model always stores +60 |
 | `PasswordResetTest` | 8 | 6-digit code: full flow, same answer for unknown emails, 5 wrong codes, 15-minute expiry, one code per minute, rate limit, email content |
 | `IcProtectionTest` | 7 | IC number encrypted at rest, hash search, masked in lists, IC access log (once per 5 minutes, survives deletion), same-IC warning |
 | `UserDeletionTest` | 6 | Removed vs anonymised, blocked while money is held or a payout is pending, super admin only |
@@ -173,4 +174,5 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
 | `LoginBannerTest` | 6 | Login banner: four messages, each with a title and note, short enough for the box, no invented figures (user counts, reviews, percentages), changes every 3-6 seconds, one different photo per message |
 | `ConfirmLogoutTest` | 3 | The "Log out?" question before logging out: asks, says what happens next, buttons say what they do |
+| `PhoneFormatTest` | 3 | Phone field after the fixed +60: typed with or without 0 / 60, not-a-mobile refused, pretty format, editing a saved number |
 | `ForgotPasswordTest` | 1 | The reset code must be exactly 6 digits |
