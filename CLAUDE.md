@@ -260,7 +260,7 @@ Then the Android app, screen by screen, against the working API.
 - **Database viewer:** phpMyAdmin (`brew install phpmyadmin`, config `/opt/homebrew/etc/phpmyadmin.config.inc.php`, host 127.0.0.1,
   root without password). Start with `cd backend && ./phpmyadmin-start.sh`, open http://127.0.0.1:8080 (this Mac only).
   Do not install XAMPP: its own MySQL would clash with the Homebrew MySQL on port 3306 and hold none of the data.
-- **Sign in with Google** (`AuthController::google`, `GoogleIdTokenVerifier` with google/auth; tests fake it): server needs
+- **Sign in with Google** (`AuthController::google`, `GoogleIdTokenVerifier` with firebase/php-jwt: Google's public keys cached 1 h, checks signature, expiry, issuer, audience; `GoogleIdTokenVerifierTest` signs real test tokens, `GoogleLoginTest` fakes Google): server needs
   `GOOGLE_CLIENT_ID` (Firebase > Authentication > Google > Web client ID) in `.env` / `.env.demo`; the app needs the same ID as
   `google.webClientId` in `android/local.properties` (or `-PgoogleWebClientId=`), else the button is hidden. The debug key's SHA-1
   must be added to the Firebase Android app. New Google accounts get the Add phone screen (`AddPhoneScreen.kt`) before Home.

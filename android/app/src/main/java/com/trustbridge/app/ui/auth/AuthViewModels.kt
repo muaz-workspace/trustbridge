@@ -51,7 +51,8 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
         viewModelScope.launch {
             when (val result = auth.loginWithGoogle(idToken)) {
                 is ApiResult.Success -> onSuccess(result.data)
-                is ApiResult.Error -> form.showError(result)
+                // Login has no "id_token" field to show it under, so the message goes at the top of the form.
+                is ApiResult.Error -> { form.fieldErrors = emptyMap(); form.error = result.fieldErrors["id_token"] ?: result.message }
             }
             form.loading = false
         }
