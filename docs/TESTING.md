@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**463 backend tests and 90 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**464 backend tests and 90 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -34,7 +34,7 @@ cd android
 | `ShipAndDisputeTest` | 15 | Ship (with optional serial no. / IMEI, checked and upper-cased), raise dispute (inspection period), seller response, signed evidence links |
 | `ReturnFlowTest` | 13 | Refund after return: admin decision keeps the money held, buyer sends it back in time (only the buyer), seller confirms (refund with idempotency key) or reports a problem (admin decides again, no second return), not sent back = released, not checked = refunded, reminders once, seller can never release, admin page button and tab |
 | `EvidenceRequestTest` | 7 | Ask for more evidence: both sides notified, each sees only its own question, answer once with photos, only the asked party, nothing after the decision, reviewer cannot ask, admin page |
-| `AdminDisputeAndTransactionTest` | 14 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files |
+| `AdminDisputeAndTransactionTest` | 15 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files, serial no. / IMEI on the dispute page and searchable in both lists |
 | `StripeWebhookTest` | 11 | Signature, duplicates, wrong amount / session / unpaid, expiry, delayed payment success/failure |
 | `CoreRulesTest` | 10 | Gaps found in Step 8 (see below) |
 | `AuthTest` | 10 | Register, login, logout, `/me`, cannot self-promote to admin |

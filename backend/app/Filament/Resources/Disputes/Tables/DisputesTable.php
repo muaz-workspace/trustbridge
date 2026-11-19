@@ -20,6 +20,7 @@ class DisputesTable
                 TextColumn::make('raiser.name')->label('Buyer'),
                 TextColumn::make('deal.seller.name')->label('Seller'),
                 TextColumn::make('deal.price')->label('Amount')->money('MYR'),
+                TextColumn::make('deal.shipment.serial_number')->label('Serial / IMEI')->searchable()->placeholder('-')->toggleable(),
                 TextColumn::make('reason')->badge()->formatStateUsing(fn (string $state) => str_replace('_', ' ', $state)),
                 TextColumn::make('seller_response')
                     ->label('Seller replied')

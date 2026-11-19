@@ -148,6 +148,18 @@ class AdminDisputeAndTransactionTest extends TestCase
         $this->assertSame($refund['damaged'][1], $dispute->fresh()->decision_reason);
     }
 
+    public function test_admin_sees_and_searches_the_serial_number(): void
+    {
+        $dispute = $this->openDispute();
+        $dispute->deal->shipment()->create(['courier' => 'J&T', 'tracking_number' => 'JT1', 'serial_number' => 'IMEI356789012345678', 'shipped_at' => now()]);
+        $other = $this->openDispute();
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewDispute::class, ['record' => $dispute->id])->assertSee('IMEI356789012345678');
+        Livewire::test(ListDisputes::class)->searchTable('IMEI356789')->assertCanSeeTableRecords([$dispute])->assertCanNotSeeTableRecords([$other]);
+        Livewire::test(ListDeals::class)->searchTable('IMEI356789')->assertCanSeeTableRecords([$dispute->deal])->assertCanNotSeeTableRecords([$other->deal]);
+    }
+
     public function test_admin_resolves_from_view_page_with_required_reason(): void
     {
         $dispute = $this->openDispute();

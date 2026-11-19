@@ -36,6 +36,9 @@ class DisputeInfolist
                         TextEntry::make('reason')->badge()->formatStateUsing(fn (string $state) => str_replace('_', ' ', $state)),
                         TextEntry::make('created_at')->label('Raised at')->dateTime(),
                         TextEntry::make('deal.shipped_at')->label('Shipped at')->dateTime(),
+                        // Compare with the number in the buyer's photos (and in the return parcel): no swapping a real item for a copy.
+                        TextEntry::make('deal.shipment.serial_number')->label('Serial no. / IMEI (recorded by the seller)')
+                            ->copyable()->weight('bold')->placeholder('Not given')->columnSpanFull(),
                     ]),
 
                 Section::make('Decision')

@@ -24,6 +24,7 @@ class DealsTable
                 TextColumn::make('seller.name')->label('Seller')->placeholder('(open)')->searchable(),
                 TextColumn::make('buyer.name')->label('Buyer')->placeholder('(open)')->searchable(),
                 TextColumn::make('price')->money('MYR')->sortable(),
+                TextColumn::make('shipment.serial_number')->label('Serial / IMEI')->searchable()->placeholder('-')->toggleable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => DealResource::statusColor($state)),
                 TextColumn::make('seller_payout')
                     ->label('Seller payout')
