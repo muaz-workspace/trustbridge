@@ -19,7 +19,7 @@ import com.trustbridge.app.ui.components.PrimaryButton
 
 @Composable
 fun LoginScreen(vm: LoginViewModel, onLoggedIn: () -> Unit, onRegisterClick: () -> Unit, onForgotClick: () -> Unit) {
-    AuthLayout(title = null, subtitle = "Safe payments for second-hand gadgets") {
+    AuthLayout(title = null, subtitle = "Safe payments for second-hand gadgets", banner = { LoginBanner() }) {
         Text("Welcome back", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
         vm.notice?.let { Text(it, color = successColor(), style = MaterialTheme.typography.bodyMedium) }

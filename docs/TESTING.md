@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**379 backend tests and 58 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**379 backend tests and 63 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -161,4 +161,5 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `MoneyTest` | 3 | "3,800.00" grouping, bad input shows 0, money path stages in order |
 | `PrimaryActionTest` | 3 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action |
 | `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
+| `LoginBannerTest` | 5 | Login banner: four messages, each with a title and note, short enough for the box, no invented figures (user counts, reviews, percentages), changes every 3-6 seconds |
 | `ForgotPasswordTest` | 1 | The reset code must be exactly 6 digits |

@@ -39,6 +39,7 @@ import com.trustbridge.app.ui.theme.Navy
 /**
  * Shared flat look for Login, Register and Forgot password: brand mark and name at the top,
  * then the screen title (left out when null: the subtitle then sits under the brand as a tagline), then the form inside an outlined card on the page background.
+ * [banner] (Login only) replaces the three small trust points with one sliding banner.
  * The status bar icons follow the system theme (enableEdgeToEdge in MainActivity), so nothing is set here.
  */
 @Composable
@@ -47,6 +48,7 @@ fun AuthLayout(
     subtitle: String,
     onBack: (() -> Unit)? = null,
     showTrustPoints: Boolean = true,
+    banner: (@Composable () -> Unit)? = null,
     form: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -80,7 +82,10 @@ fun AuthLayout(
             Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)
         }
         Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-        if (showTrustPoints) {
+        if (banner != null) {
+            Spacer(Modifier.height(16.dp))
+            banner()
+        } else if (showTrustPoints) {
             Spacer(Modifier.height(16.dp))
             TrustPoint(Icons.Filled.Verified, "Verified users")
             TrustPoint(Icons.Filled.Lock, "Money held")
