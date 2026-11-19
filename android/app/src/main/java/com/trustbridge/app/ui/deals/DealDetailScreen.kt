@@ -198,6 +198,7 @@ fun DealDetailScreen(
     onAnswer: (requestId: Long, question: String) -> Unit = { _, _ -> }, // answer an admin question
     onPoliceUpload: (disputeId: Long, kind: String) -> Unit = { _, _ -> }, // police hold: report, then result
     onChat: () -> Unit = {},                                                // chat with the other party
+    onRequestDetails: (otherRole: String) -> Unit = {},                     // ask the admin for the other party's details
     onReturnProblem: () -> Unit = {}, // refund after return: seller reports the returned item is not right
 ) {
     // Reload every time the screen is shown again (e.g. after coming back from the Stripe page).
@@ -268,6 +269,13 @@ fun DealDetailScreen(
                 }
             }
             if (deal.status == "DISPUTED" && deal.dispute?.status == "open") AgreementCard(deal, vm)
+            // After payment, either side can ask the admin for the other's details (name + phone, later IC with a police report)
+            if (deal.chatOpen && deal.paidAt != null) {
+                val otherRole = if (deal.myRole == "seller") "buyer" else "seller"
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { onRequestDetails(otherRole) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Request the $otherRole's details")
+                }
+            }
 
             // ---- Invite (still waiting for the other person to join) ----
             if (deal.status == "PENDING_ACCEPTANCE" && deal.openRole != null) {

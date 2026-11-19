@@ -194,6 +194,21 @@ interface ApiService {
         @Part evidence: List<MultipartBody.Part>,
     ): DataWrapper<DealDto>
 
+    // ---------- Other party's details (requested from the admin) ----------
+
+    @GET("deals/{id}/detail-requests")
+    suspend fun detailRequests(@Path("id") id: Long): DetailRequestsResponse
+
+    @Multipart
+    @POST("deals/{id}/detail-requests")
+    suspend fun requestDetails(
+        @Path("id") id: Long,
+        @Part("stage") stage: RequestBody,
+        @Part("reason") reason: RequestBody,
+        @Part("police_report_number") policeReportNumber: RequestBody? = null,
+        @Part policeReport: MultipartBody.Part? = null,
+    )
+
     // ---------- Deal chat + agreements ----------
 
     @GET("deals/{id}/messages")

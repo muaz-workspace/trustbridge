@@ -448,6 +448,15 @@ request (agency, report number, officer) and downloads a disclosure PDF (IC, ban
 moderation) from `AuthorityDisclosureService`. Every export adds an `ic_access_logs` row
 `disclosed_to_authority`.
 
+**Details requests between users** (`DetailRequestService`, admin page "Detail requests"). After being cheated, a user may need to contact or report the other party. A party of a paid deal can ask the admin, in two stages:
+
+| Stage | Released | Needs | Who approves |
+| --- | --- | --- | --- |
+| 1 | Full name (as on the verified IC) and phone | A reason | Super admin or reviewer (`release-contact-details`) |
+| 2 | IC number and IC front photo | Stage 1 released, plus a police report number and file | Super admin only (`disclose-to-authorities`) |
+
+PDPA: only for a stated purpose, the minimum data per stage, shown to the requester for 30 days only, the other party is always told what was shared and why, stage 2 is written to `ic_access_logs` (`disclosed_to_user`), and bank details are never given to users (police get them only through an official authority request).
+
 **Deleting a user** (super admin only, `UserDeletionService`):
 
 - No deals → the account is removed.

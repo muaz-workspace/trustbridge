@@ -236,6 +236,30 @@ data class PoliceUploadDto(
     val url: String? = null,
 )
 
+/** My request to the admin for the other party's details (stage 1 name + phone, stage 2 IC). */
+@Serializable
+data class DetailRequestDto(
+    val id: Long,
+    val stage: Int,
+    val status: String,                                         // pending / approved / rejected
+    @SerialName("admin_note") val adminNote: String? = null,
+    @SerialName("asked_at") val askedAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    val details: ReleasedDetailsDto? = null,                    // only while approved and not expired
+)
+
+@Serializable
+data class ReleasedDetailsDto(
+    @SerialName("full_name") val fullName: String,
+    val phone: String? = null,
+    @SerialName("phone_display") val phoneDisplay: String? = null,
+    @SerialName("ic_number") val icNumber: String? = null,       // stage 2
+    @SerialName("ic_photo_url") val icPhotoUrl: String? = null,  // stage 2, short signed link
+)
+
+@Serializable
+data class DetailRequestsResponse(val data: List<DetailRequestDto>)
+
 /** During a dispute: a proposal to settle it ("refund after return"). The admin still decides. */
 @Serializable
 data class AgreementDto(

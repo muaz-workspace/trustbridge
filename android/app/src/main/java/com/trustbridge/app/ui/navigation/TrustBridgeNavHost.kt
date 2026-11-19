@@ -106,6 +106,7 @@ object Routes {
     const val ANSWER = "deals/{id}/answer/{requestId}?q={q}" // answer an admin question
     const val POLICE = "deals/{id}/police/{disputeId}?kind={kind}" // police hold: report or result
     const val CHAT = "deals/{id}/chat"                              // chat with the other party
+    const val DETAILS = "deals/{id}/details?role={role}"            // ask the admin for the other party's details
     const val PROFILE = "profile"
     const val CHANGE_PASSWORD = "profile/password"
     const val PUBLIC_PROFILE = "users/{id}"
@@ -122,6 +123,7 @@ object Routes {
     fun sendBack(id: Long) = "deals/$id/send-back"
     fun returnProblem(id: Long) = "deals/$id/return-problem"
     fun chat(id: Long) = "deals/$id/chat"
+    fun details(id: Long, otherRole: String) = "deals/$id/details?role=$otherRole"
     fun police(id: Long, disputeId: Long, kind: String) = "deals/$id/police/$disputeId?kind=$kind"
     fun answer(id: Long, requestId: Long, question: String) = "deals/$id/answer/$requestId?q=${android.net.Uri.encode(question)}"
     fun publicProfile(userId: Long) = "users/$userId"
@@ -293,6 +295,15 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onAnswer = { requestId, question -> nav.navigate(Routes.answer(id, requestId, question)) },
                 onPoliceUpload = { disputeId, kind -> nav.navigate(Routes.police(id, disputeId, kind)) },
                 onChat = { nav.navigate(Routes.chat(id)) },
+                onRequestDetails = { otherRole -> nav.navigate(Routes.details(id, otherRole)) },
+            )
+        }
+        composable(Routes.DETAILS, arguments = listOf(navArgument("role") { type = NavType.StringType; defaultValue = "other party" })) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            com.trustbridge.app.ui.details.DetailRequestScreen(
+                vm = appViewModel { com.trustbridge.app.ui.details.DetailRequestViewModel(container.dealRepository, id) },
+                otherRole = entry.arguments?.getString("role") ?: "other party",
+                onBack = { nav.popBackStack() },
             )
         }
         composable(

@@ -77,6 +77,18 @@ class DealRepository(private val api: ApiService) {
         api.reportReturnProblem(id, description.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
     }
 
+    // ---------- Other party's details ----------
+
+    suspend fun detailRequests(id: Long): ApiResult<List<com.trustbridge.app.data.api.DetailRequestDto>> = safeApiCall { api.detailRequests(id).data }
+
+    suspend fun requestDetails(id: Long, stage: Int, reason: String, policeNumber: String, policeReport: File?): ApiResult<Unit> = safeApiCall {
+        api.requestDetails(
+            id, stage.toString().asText(), reason.trim().asText(),
+            policeNumber.trim().takeIf { stage == 2 && it.isNotEmpty() }?.asText(),
+            policeReport?.takeIf { stage == 2 }?.asImagePart("police_report"),
+        )
+    }
+
     // ---------- Chat ----------
 
     suspend fun chatMessages(id: Long, after: Long = 0): ApiResult<ChatMessagesResponse> = safeApiCall { api.chatMessages(id, after) }
