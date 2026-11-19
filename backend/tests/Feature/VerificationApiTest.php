@@ -140,4 +140,49 @@ class VerificationApiTest extends TestCase
             ->assertJsonPath('verification_status', 'unverified')
             ->assertJsonPath('latest', null);
     }
+
+    // ---------- IC photo check (number read on the phone by ML Kit) ----------
+
+    public function test_number_read_from_the_photo_that_matches_is_stored_encrypted(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->post('/api/verification', $this->payload(['ic_photo_number' => '900101-14-5678']), ['Accept' => 'application/json'])->assertCreated();
+
+        $v = Verification::first();
+        $this->assertSame('match', $v->ic_photo_check);
+        $this->assertNull($v->ic_photo_problem);
+        $raw = \Illuminate\Support\Facades\DB::table('verifications')->value('ic_photo_number');
+        $this->assertStringNotContainsString('900101', $raw); // encrypted at rest, like ic_number
+    }
+
+    public function test_server_decides_the_mismatch_itself(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        // The phone only says what it read; the server compares with the typed 900101145678.
+        $this->post('/api/verification', $this->payload(['ic_photo_number' => '880202105555']), ['Accept' => 'application/json'])->assertCreated();
+
+        $v = Verification::first();
+        $this->assertSame('mismatch', $v->ic_photo_check);
+        $this->assertSame('880202105555', $v->ic_photo_number);
+    }
+
+    public function test_unreadable_photo_keeps_the_reason(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->post('/api/verification', $this->payload(['ic_photo_problem' => 'blurry']), ['Accept' => 'application/json'])->assertCreated();
+
+        $v = Verification::first();
+        $this->assertSame('unreadable', $v->ic_photo_check);
+        $this->assertSame('blurry', $v->ic_photo_problem);
+    }
+
+    public function test_unknown_problem_is_refused_and_old_apps_still_work(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $this->post('/api/verification', $this->payload(['ic_photo_problem' => 'sunny']), ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('ic_photo_problem');
+
+        $this->post('/api/verification', $this->payload(), ['Accept' => 'application/json'])->assertCreated(); // no check fields
+        $this->assertNull(Verification::first()->ic_photo_check);
+    }
 }

@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**456 backend tests and 76 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**461 backend tests and 89 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -38,8 +38,8 @@ cd android
 | `StripeWebhookTest` | 11 | Signature, duplicates, wrong amount / session / unpaid, expiry, delayed payment success/failure |
 | `CoreRulesTest` | 10 | Gaps found in Step 8 (see below) |
 | `AuthTest` | 10 | Register, login, logout, `/me`, cannot self-promote to admin |
-| `VerificationApiTest` | 9 | IC + face video upload, one pending at a time, resubmit after rejection |
-| `VerificationReviewTest` | 10 | Admin approve / reject, Filament page, private IC files |
+| `VerificationApiTest` | 13 | IC + face video upload, one pending at a time, resubmit after rejection; IC photo check: match stored encrypted, the server decides a mismatch, unreadable keeps the reason, unknown reason refused, old apps without the check still work |
+| `VerificationReviewTest` | 11 | Admin approve / reject, Filament page, private IC files, IC photo check shown (mismatch with the number read, could not be read and why) |
 | `MiddlewareTest` | 6 | `identity.verified` and `not.suspended` |
 | `EndToEndTest` | 6 | Whole deals from start to finish (see below) |
 | `InboxTest` | 10 | Every notification is saved in the inbox (even with no device or a failing push, null deal / screen), inbox list (own messages, newest first, capped at 50), mark all read + unread count in `/me/summary`, wiped on account anonymisation, the deleted user's name replaced in other users' messages, guests refused |
@@ -158,6 +158,7 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 
 | File | Tests | What it covers |
 | --- | ---: | --- |
+| `IcPhotoCheckTest` | 13 | Reading the MyKad number from OCR text (other card text, spaces / no dashes, O/0 I/1 S/5 look-alikes, not a date, phone numbers), comparing with the typed number, why a photo could not be read (dark, glare, blurry, sharp but no number) |
 | `LivenessCheckerTest` | 10 | Face video challenges: honest user passes, a still photo fails, challenge in the wrong part or with closed eyes / no real nod fails, missing face or a second person fails, 3 different random challenges |
 | `DealProgressTest` | 10 | Step tracker on Deal Detail (paid, completed, dispute, returning, refund, cancelled), countdown while shipping / inspecting / sending back / checking the return, remaining-time text |
 | `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |

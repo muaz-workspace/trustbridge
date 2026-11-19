@@ -50,6 +50,9 @@ class VerificationService
                     'full_name' => $data['full_name'],
                     'ic_number' => $data['ic_number'],
                     'liveness_challenge' => $data['liveness_challenge'],
+                    'ic_photo_number' => $data['ic_photo_number'] ?? null,
+                    'ic_photo_check' => $data['ic_photo_check'] ?? null,
+                    'ic_photo_problem' => $data['ic_photo_problem'] ?? null,
                     'status' => Verification::STATUS_PENDING,
                     ...$paths,
                 ]);

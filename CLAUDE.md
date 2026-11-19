@@ -88,7 +88,9 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 - **users**: id, name, email (unique), phone, password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
   (unverified/pending/verified/rejected), account_status (active/flagged/suspended), payout_bank_name,
   payout_account_holder, payout_account_number (encrypted), avatar_path, location_area, location_updated_at, timestamps
-- **verifications**: id, user_id, full_name, ic_number (encrypted, `encrypted` cast), ic_number_hash (HMAC-SHA256 of the 12 digits, for search), ic_front_path, ic_back_path, face_video_path,
+- **verifications**: id, user_id, full_name, ic_number (encrypted, `encrypted` cast), ic_number_hash (HMAC-SHA256 of the 12 digits, for search),
+  ic_photo_number (encrypted: number ML Kit read on the phone from the IC front photo), ic_photo_check (match/mismatch/unreadable, decided by the server),
+  ic_photo_problem (blurry/dark/glare/not_found), ic_front_path, ic_back_path, face_video_path,
   liveness_challenge, status (pending/approved/rejected), reject_reason, reviewed_by, reviewed_at, timestamps
 - **deals**: id, code (unique, 6 chars), creator_id, seller_id (nullable), buyer_id (nullable), title,
   description, category, item_condition, price, inspection_days, status, stripe_checkout_session_id,
@@ -279,4 +281,8 @@ Then the Android app, screen by screen, against the working API.
   `GOOGLE_CLIENT_ID` (Firebase > Authentication > Google > Web client ID) in `.env` / `.env.demo`; the app needs the same ID as
   `google.webClientId` in `android/local.properties` (or `-PgoogleWebClientId=`), else the button is hidden. The debug key's SHA-1
   must be added to the Firebase Android app. New Google accounts get the Add phone screen (`AddPhoneScreen.kt`) before Home.
+- **IC photo check** (`ui/verify/IcPhotoCheck.kt` + `IcTextReader.kt`, ML Kit text recognition bundled in the app, offline): after the IC front
+  photo the app finds the MyKad number (fixes O/0, I/1, S/5 look-alikes, needs a real YYMMDD date) and compares it with the typed number.
+  Mismatch blocks Submit; unreadable shows why (dark / glare / blurry from simple pixel checks, else not found) with Retake, but Submit is
+  still allowed. The server re-compares and the Verifications page shows the result as a hint; the reviewer still decides.
 - Use only Stripe test cards and dummy IC data.

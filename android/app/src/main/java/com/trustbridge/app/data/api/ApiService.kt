@@ -105,6 +105,8 @@ interface ApiService {
         @Part icFront: MultipartBody.Part,
         @Part icBack: MultipartBody.Part,
         @Part faceVideo: MultipartBody.Part,
+        @Part("ic_photo_number") icPhotoNumber: RequestBody? = null,   // what ML Kit read on the IC front photo
+        @Part("ic_photo_problem") icPhotoProblem: RequestBody? = null, // or why it could not (blurry / dark / glare / not_found)
     ): VerificationStatusResponse
 
     // ---------- A5 Payout (seller bank details) ----------

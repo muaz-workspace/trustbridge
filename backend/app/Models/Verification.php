@@ -26,6 +26,9 @@ class Verification extends Model
         'ic_back_path',
         'face_video_path',
         'liveness_challenge',
+        'ic_photo_number',    // encrypted: IC number the phone read from the IC front photo
+        'ic_photo_check',     // match / mismatch / unreadable (null = old app, not checked)
+        'ic_photo_problem',   // unreadable because: blurry / dark / glare / not_found
         'status',
         'reject_reason',
         'reviewed_by',
@@ -39,7 +42,24 @@ class Verification extends Model
             // Stored encrypted with APP_KEY; Laravel decrypts it automatically when the app reads it.
             // Someone with only the database (a dump, a leaked backup) sees random text, not the IC number.
             'ic_number' => 'encrypted',
+            'ic_photo_number' => 'encrypted',
         ];
+    }
+
+    public const PHOTO_PROBLEMS = ['blurry', 'dark', 'glare', 'not_found'];
+
+    /**
+     * Compare the number read from the photo with the typed one (digits only), on the SERVER:
+     * the phone sends only what it read, never the verdict, so a wrong "match" cannot be sent.
+     */
+    public static function photoCheck(?string $readNumber, string $typedNumber): ?string
+    {
+        if ($readNumber === null) {
+            return null;
+        }
+        $digits = fn (string $s) => preg_replace('/\D/', '', $s);
+
+        return $digits($readNumber) === $digits($typedNumber) ? 'match' : 'mismatch';
     }
 
     protected static function booted(): void

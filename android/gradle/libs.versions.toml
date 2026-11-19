@@ -13,6 +13,7 @@ okhttp = "5.5.1"
 kotlinxSerialization = "1.13.0"
 camerax = "1.6.2"
 mlkitFaceDetection = "16.1.7"
+mlkitTextRecognition = "16.0.1"  # reads the IC number from the IC photo, on the phone
 coil = "3.6.3"
 browser = "1.10.0"
 firebaseBom = "35.2.0"
@@ -48,6 +49,7 @@ camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref =
 camerax-video = { module = "androidx.camera:camera-video", version.ref = "camerax" }
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 mlkit-face-detection = { module = "com.google.mlkit:face-detection", version.ref = "mlkitFaceDetection" }
+mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitTextRecognition" }
 junit = { module = "junit:junit", version = "4.13.2" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }

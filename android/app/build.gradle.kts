@@ -87,6 +87,7 @@ dependencies {
     implementation(libs.camerax.video)
     implementation(libs.camerax.view)
     implementation(libs.mlkit.face.detection)
+    implementation(libs.mlkit.text.recognition)
 
     // Opens Stripe Checkout in an in-app browser tab (Custom Tab)
     implementation(libs.androidx.browser)
