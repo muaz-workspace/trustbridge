@@ -1,0 +1,102 @@
+@startuml use-case-android
+' TrustBridge Android app: what buyers and sellers do.
+' Render: plantuml -tpng docs/diagrams/use-case-android.puml   (or -tsvg)
+' Use cases are grouped by WHO does them, so every actor's lines stay short.
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "Helvetica"
+skinparam packageStyle rectangle
+skinparam nodesep 12
+skinparam ranksep 90
+skinparam usecase {
+  BackgroundColor White
+  BorderColor #0B1F4B
+  FontColor #0B1F4B
+}
+skinparam actorBorderColor #0B1F4B
+skinparam ArrowColor #64748B
+
+actor "Buyer" as Buyer
+actor "User\n(buyer or seller)" as User
+actor "Seller" as Seller
+
+User <|-- Buyer
+User <|-- Seller
+
+rectangle "TrustBridge Android app" {
+  package "Every user" {
+    usecase "UC01 Register / log in\n(email or Google)" as UC01
+    usecase "UC02 Reset forgotten password" as UC02
+    usecase "UC03 Manage profile\n(+60 phone, photo, password)" as UC03
+    usecase "UC04 Detect GPS location\n(town and state only)" as UC04
+    usecase "UC05 Verify identity\n(IC photos, face video)" as UC05
+    usecase "UC06 Create deal\n(as buyer or seller)" as UC06
+    usecase "UC07 Join deal (code or QR)" as UC07
+    usecase "UC08 Cancel deal (before payment)" as UC08
+    usecase "UC09 Track deal and notifications" as UC09
+    usecase "UC16 Answer admin's request\nfor more evidence" as UC16
+    usecase "UC17 Propose / accept an agreement" as UC17
+    usecase "UC18 Upload police report and result" as UC18
+    usecase "UC21 Chat with the other party" as UC21
+    usecase "UC22 Rate the other party" as UC22
+    usecase "UC23 Report a user" as UC23
+    usecase "UC24 View trust profile" as UC24
+    usecase "UC25 Request the other party's details" as UC25
+    usecase "UC26 Download receipt /\npolice report pack" as UC26
+  }
+  package "Buyer" as PB {
+    usecase "UC10 Pay into escrow\n(Stripe Checkout)" as UC10
+    usecase "UC11 Confirm item received" as UC11
+    usecase "UC14 Raise dispute\n(reason, evidence)" as UC14
+    usecase "UC19 Send item back\n(refund after return)" as UC19
+  }
+  package "Seller" as PS {
+    usecase "UC12 Save payout bank account" as UC12
+    usecase "UC13 Mark as shipped\n(tracking, serial no. / IMEI)" as UC13
+    usecase "UC15 Respond to dispute" as UC15
+    usecase "UC20 Check returned item /\nreport a problem" as UC20
+  }
+  package "Automatic (backend)" {
+    usecase "UC41 Confirm payment and refunds\n(signed webhook)" as UC41
+    usecase "UC42 Auto-refund, auto-release\nand reminders" as UC42
+  }
+}
+
+actor "Google" as Google <<external>>
+actor "Stripe" as Stripe <<external>>
+actor "Scheduler" as Scheduler <<system>>
+
+User -- UC01
+User -- UC02
+User -- UC03
+User -- UC04
+User -- UC05
+User -- UC06
+User -- UC07
+User -- UC08
+User -- UC09
+User -- UC16
+User -- UC17
+User -- UC18
+User -- UC21
+User -- UC22
+User -- UC23
+User -- UC24
+User -- UC25
+User -- UC26
+
+Buyer -- UC10
+Buyer -- UC11
+Buyer -- UC14
+Buyer -- UC19
+
+Seller -- UC12
+Seller -- UC13
+Seller -- UC15
+Seller -- UC20
+
+UC01 -- Google
+UC10 -- Stripe
+UC41 -- Stripe
+UC42 -- Scheduler
+@enduml

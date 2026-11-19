@@ -1,0 +1,70 @@
+@startuml use-case-admin
+' TrustBridge admin web (Filament, /admin): what staff do.
+' Render: plantuml -tpng docs/diagrams/use-case-admin.puml   (or -tsvg)
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "Helvetica"
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor White
+  BorderColor #0B1F4B
+  FontColor #0B1F4B
+}
+skinparam actorBorderColor #0B1F4B
+skinparam ArrowColor #64748B
+
+actor "Reviewer" as Reviewer
+actor "Finance" as Finance
+actor "Super admin" as Super
+actor "Stripe" as Stripe <<external>>
+
+Super -|> Reviewer
+Super -|> Finance
+
+rectangle "TrustBridge admin web (Filament)" {
+  usecase "UC31 Monitor transactions and\nwhere the money is (dashboard)" as UC31
+  package "Verification and moderation" {
+    usecase "UC27 Review identity verification\n(approve / reject)" as UC27
+    usecase "UC28 Resolve user reports" as UC28
+    usecase "UC29 Flag / suspend user" as UC29
+    usecase "UC30 Release contact details\n(stage 1: name + phone)" as UC30
+  }
+  package "Money and disputes" {
+    usecase "UC32 Decide dispute: refund, release\nor refund after return" as UC32
+    usecase "UC33 Ask for more evidence" as UC33
+    usecase "UC34 Hold for police report" as UC34
+    usecase "UC35 Record seller payout\n(bank transfer)" as UC35
+  }
+  package "Super admin only" {
+    usecase "UC36 Release IC details\n(stage 2, with police report)" as UC36
+    usecase "UC37 Record authority request\nand export disclosure" as UC37
+    usecase "UC38 Delete / anonymise user" as UC38
+    usecase "UC39 Manage staff roles" as UC39
+    usecase "UC40 View IC access log" as UC40
+  }
+}
+
+Reviewer --> UC27
+Reviewer --> UC28
+Reviewer --> UC29
+Reviewer --> UC30
+Reviewer --> UC31
+
+Finance --> UC31
+Finance --> UC32
+Finance --> UC33
+Finance --> UC34
+Finance --> UC35
+
+Super --> UC36
+Super --> UC37
+Super --> UC38
+Super --> UC39
+Super --> UC40
+
+UC32 <-- Stripe : refund
+
+UC28 ..> UC29 : <<extend>>
+UC32 ..> UC29 : <<extend>>
+UC30 <.. UC36 : <<precondition>>\nstage 1 first
+@enduml
