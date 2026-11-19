@@ -199,7 +199,7 @@ The Android app has 20 screens and the admin web has 9 pages.
 
 | No. | Screen | Main content |
 | --- | --- | --- |
-| A1 | Login | Banner that slides every 4 seconds through four real trust points (money held by Stripe, verified users, refund if not shipped, fair disputes); email, password, links to Register and Forgot password |
+| A1 | Login | Banner that slides every 4 seconds through four real trust points, each with a flat picture (money held by Stripe, verified users, refund if not shipped, fair disputes); email, password, links to Register and Forgot password |
 | A2 | Register | Name, email, phone, password |
 | A3 | Home | Verification banner, money path (held / waiting / paid out), "Needs your action", My deals, Create deal and Join deal, bell with unread count |
 | A4 | Verify Identity | Full name, IC number, IC front, IC back, face video recording with challenge prompts, status |

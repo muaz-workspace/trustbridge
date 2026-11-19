@@ -14,12 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Gavel
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +28,7 @@ import kotlinx.coroutines.delay
 /** One message of the login banner. Every message is a real rule of the system, nothing invented. */
 data class BannerSlide(val title: String, val note: String)
 
-/** Plain Kotlin, unit-tested in LoginBannerTest. Same order as the icons in [LoginBanner]. */
+/** Plain Kotlin, unit-tested in LoginBannerTest. Same order as the pictures in [BannerArt]. */
 fun loginBannerSlides(): List<BannerSlide> = listOf(
     BannerSlide("Stripe holds the money", "The seller is paid only after the buyer confirms the item."),
     BannerSlide("Every user is verified", "MyKad photos and a face video, checked by an admin."),
@@ -45,11 +39,10 @@ fun loginBannerSlides(): List<BannerSlide> = listOf(
 /** How long each message stays before the banner slides to the next one. */
 const val BANNER_SECONDS = 4L
 
-/** Flat rectangle on the Login page that slides to the next message by itself; the user can also swipe it. */
+/** Flat rectangle on the Login page with a picture per message; slides to the next one by itself, and can be swiped. */
 @Composable
 fun LoginBanner() {
     val slides = loginBannerSlides()
-    val icons = listOf(Icons.Filled.Lock, Icons.Filled.Verified, Icons.Filled.Replay, Icons.Filled.Gavel)
     val pager = rememberPagerState { slides.size }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
 
@@ -63,18 +56,18 @@ fun LoginBanner() {
     }
 
     Box(
-        Modifier.fillMaxWidth().height(116.dp)
+        Modifier.fillMaxWidth().height(132.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.primaryContainer),
     ) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             Row(
-                Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+                Modifier.fillMaxSize().padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 26.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Icon(icons[page], contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
-                Column {
+                BannerArt(page, "Picture: ${slides[page].title}", Modifier.size(88.dp))
+                Column(Modifier.weight(1f)) {
                     Text(slides[page].title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(slides[page].note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
