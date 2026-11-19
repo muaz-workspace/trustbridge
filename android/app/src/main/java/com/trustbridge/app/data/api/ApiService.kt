@@ -194,6 +194,55 @@ interface ApiService {
         @Part evidence: List<MultipartBody.Part>,
     ): DataWrapper<DealDto>
 
+    // ---------- Other party's details (requested from the admin) ----------
+
+    @GET("deals/{id}/detail-requests")
+    suspend fun detailRequests(@Path("id") id: Long): DetailRequestsResponse
+
+    @Multipart
+    @POST("deals/{id}/detail-requests")
+    suspend fun requestDetails(
+        @Path("id") id: Long,
+        @Part("stage") stage: RequestBody,
+        @Part("reason") reason: RequestBody,
+        @Part("police_report_number") policeReportNumber: RequestBody? = null,
+        @Part policeReport: MultipartBody.Part? = null,
+    )
+
+    // ---------- Deal chat + agreements ----------
+
+    @GET("deals/{id}/messages")
+    suspend fun chatMessages(@Path("id") id: Long, @Query("after") after: Long = 0): ChatMessagesResponse
+
+    @Multipart
+    @POST("deals/{id}/messages")
+    suspend fun sendChatMessage(
+        @Path("id") id: Long,
+        @Part("body") body: RequestBody?,
+        @Part photo: MultipartBody.Part?,
+    ): ChatMessageResponse
+
+    @POST("deals/{id}/messages/read")
+    suspend fun markChatRead(@Path("id") id: Long)
+
+    @POST("deals/{id}/agreements")
+    suspend fun proposeAgreement(@Path("id") id: Long, @Body body: AgreementRequest): DataWrapper<DealDto>
+
+    /** answer = accept / decline / withdraw */
+    @POST("agreements/{id}/{answer}")
+    suspend fun answerAgreement(@Path("id") id: Long, @Path("answer") answer: String): DataWrapper<DealDto>
+
+    /** Police hold: my police report or, later, the police result (report number + a photo of it). */
+    @Multipart
+    @POST("disputes/{id}/police")
+    suspend fun uploadPolice(
+        @Path("id") disputeId: Long,
+        @Part("kind") kind: RequestBody,
+        @Part("report_number") reportNumber: RequestBody,
+        @Part file: MultipartBody.Part,
+        @Part("note") note: RequestBody? = null,
+    ): DataWrapper<DealDto>
+
     /** Answer an admin question in a dispute (text + up to 5 photos). */
     @Multipart
     @POST("evidence-requests/{id}/answer")

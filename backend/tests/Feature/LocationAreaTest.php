@@ -69,6 +69,27 @@ class LocationAreaTest extends TestCase
             ->assertStatus(422)->assertJsonPath('message', 'Your location is not in Malaysia.');
     }
 
+    // An emulator starts at its default US location: those failed tries must not use up the 10 saves per hour.
+    public function test_failed_tries_outside_malaysia_do_not_use_up_the_saves(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        for ($i = 0; $i < 12; $i++) {
+            $this->putJson('/api/me/location', ['latitude' => 37.42, 'longitude' => -122.08])->assertStatus(422); // Mountain View
+        }
+
+        $this->putJson('/api/me/location', ['latitude' => 2.9927, 'longitude' => 101.7909])
+            ->assertOk()->assertJsonPath('data.location_area', 'Kajang, Selangor');
+    }
+
+    public function test_only_ten_saved_updates_per_hour(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        for ($i = 0; $i < 10; $i++) {
+            $this->putJson('/api/me/location', ['latitude' => 2.9927, 'longitude' => 101.7909])->assertOk();
+        }
+        $this->putJson('/api/me/location', ['latitude' => 2.9927, 'longitude' => 101.7909])->assertStatus(429);
+    }
+
     public function test_other_party_sees_area_on_the_deal_and_profile(): void
     {
         $seller = User::factory()->verified()->withPayout()->create(['location_area' => 'Kajang, Selangor', 'location_updated_at' => now()]);

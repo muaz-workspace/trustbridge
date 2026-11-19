@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**461 backend tests and 89 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**492 backend tests and 103 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -33,8 +33,12 @@ cd android
 | `PaymentTest` | 17 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout |
 | `ShipAndDisputeTest` | 15 | Ship (with optional serial no. / IMEI, checked and upper-cased), raise dispute (inspection period), seller response, signed evidence links |
 | `ReturnFlowTest` | 13 | Refund after return: admin decision keeps the money held, buyer sends it back in time (only the buyer), seller confirms (refund with idempotency key) or reports a problem (admin decides again, no second return), not sent back = released, not checked = refunded, reminders once, seller can never release, admin page button and tab |
+| `DetailRequestTest` | 7 | Details requests: stage 1 name from the IC + phone and the other party told, stage 2 only after stage 1 and with a police report, only super releases IC (IC photo link, IC access log), only parties of a paid deal, one pending, hidden after 30 days, rejection note, admin page approves, finance cannot open it |
+| `DealChatTest` | 5 | Chat: both sides send text / photo (signed link), unread count and mark read, push without an inbox row, only parties and only after both joined, read-only after the deal ends, empty messages and more than 30/minute refused, admin reads it on the deal page |
+| `DealAgreementTest` | 4 | Agreements: propose and accept (not your own), nothing moves by itself, system lines, one pending at a time, decline and withdraw (only the proposer), only during a dispute, admin sees "Both parties agreed" and the reason is pre-filled |
+| `PoliceHoldTest` | 7 | Police hold: money stays held, both parties asked, report before result, each sees only own files, only parties and only on hold, reminder every 14 days to whoever has no result, deciding ends the hold, reviewer cannot hold or hold twice, admin page |
 | `EvidenceRequestTest` | 7 | Ask for more evidence: both sides notified, each sees only its own question, answer once with photos, only the asked party, nothing after the decision, reviewer cannot ask, admin page |
-| `AdminDisputeAndTransactionTest` | 14 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files |
+| `AdminDisputeAndTransactionTest` | 15 | Admin refund / release, failed Stripe refund, Disputes and Transactions pages, record payout, admin-only files, serial no. / IMEI on the dispute page and searchable in both lists |
 | `StripeWebhookTest` | 11 | Signature, duplicates, wrong amount / session / unpaid, expiry, delayed payment success/failure |
 | `CoreRulesTest` | 10 | Gaps found in Step 8 (see below) |
 | `AuthTest` | 10 | Register, login, logout, `/me`, cannot self-promote to admin |
@@ -51,10 +55,11 @@ cd android
 | `DashboardChartsTest` | 3 | Deals-per-week and deal-outcome charts: numbers and rendering |
 | `FcmPushSenderTest` | 4 | Firebase HTTP v1 message format (faked), invalid / temporary errors, log-only fallback |
 | `DeadlineTest` | 13 | Auto-release after the inspection period, auto-refund when not shipped in time, retries, schedule |
-| `LocationAreaTest` | 9 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion |
+| `LocationAreaTest` | 11 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion, failed tries outside Malaysia do not use up the 10 saves per hour, 11th save in an hour refused |
 | `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (super admin only, required details, every export logged) |
 | `GoogleIdTokenVerifierTest` | 7 | The real Google token check, with tokens signed by a test key served as Google's keys: good token, another app's token, wrong issuer, expired, wrong key, garbage, unverified email |
 | `GoogleLoginTest` | 8 | Sign in with Google (Google faked): new account without phone, link by email to the same account, found by Google id after an email change, bad token / unverified email refused, server not set up, adding the phone, anonymised account not found again |
+| `PhoneTest` | 5 | Phone numbers: every common way of typing gives +60123456789, landlines / foreign / short numbers refused, pretty +60 12-345 6789, register saves +60, the User model always stores +60 |
 | `PasswordResetTest` | 8 | 6-digit code: full flow, same answer for unknown emails, 5 wrong codes, 15-minute expiry, one code per minute, rate limit, email content |
 | `IcProtectionTest` | 7 | IC number encrypted at rest, hash search, masked in lists, IC access log (once per 5 minutes, survives deletion), same-IC warning |
 | `UserDeletionTest` | 6 | Removed vs anonymised, blocked while money is held or a payout is pending, super admin only |
@@ -164,13 +169,16 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 | `AreaLocatorTest` | 6 | "detected today / yesterday / N days / months ago" under a person's area |
 | `JoinLinksTest` | 6 | Reading the deal code from share links (incl. local server with port), `trustbridge://` links and typed codes; anything else refused |
 | `MoneyGuardTest` | 4 | Fingerprint / PIN before money actions: asks when the phone has a lock, suggests one when it has none, fallback, cancel vs lockout |
-| `LocationGateTest` | 6 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old |
-| `ActionItemsTest` | 4 | "Needs your action" on Home: only deals with something to do, most urgent first, the admin's question, send back / check the return |
+| `LocationGateTest` | 7 | When the background location check runs again (new session, after 60 minutes); after a rate limit (429) the app carries on only if the saved location is under 60 minutes old; emulator tip added to "not in Malaysia" in debug builds only |
+| `ActionItemsTest` | 5 | "Needs your action" on Home: only deals with something to do, most urgent first, the admin's question, send back / check the return, police report upload |
 | `InboxTest` | 7 | Tapping a message opens its deal (deal wins over screen), the Verify screen or Home; bell badge hidden at 0, capped at "9+" |
 | `HowItWorksTest` | 4 | Explainer has the five steps in order, money held in the middle step, no amounts, every step has a note |
 | `MoneyTest` | 3 | "3,800.00" grouping, bad input shows 0, money path stages in order |
-| `PrimaryActionTest` | 4 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action, return actions (the problem report stays outlined) |
+| `PrimaryActionTest` | 5 | Only one filled button per screen: the first main action wins, review alone is filled, none when there is no main action, return actions (the problem report stays outlined), police upload asks for the report first then the result |
 | `HomeLayoutTest` | 2 | "Create deal" is filled only when nothing is waiting and the user can trade |
 | `LoginBannerTest` | 6 | Login banner: four messages, each with a title and note, short enough for the box, no invented figures (user counts, reviews, percentages), changes every 3-6 seconds, one different photo per message |
 | `ConfirmLogoutTest` | 3 | The "Log out?" question before logging out: asks, says what happens next, buttons say what they do |
+| `PhoneFormatTest` | 3 | Phone field after the fixed +60: typed with or without 0 / 60, not-a-mobile refused, pretty format, editing a saved number |
+| `DetailRequestTest` (app) | 4 | Which stage can be asked next: stage 1 first, none while one waits, stage 2 only after stage 1 was released (again after a rejection), nothing after stage 2 |
+| `ChatUiTest` | 4 | Chat button with new-message count, polling does not add a message twice, agreement outcomes use the server's words, safety line |
 | `ForgotPasswordTest` | 1 | The reset code must be exactly 6 digits |

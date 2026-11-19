@@ -39,7 +39,7 @@ class AuthRepository(
 
     suspend fun register(name: String, email: String, phone: String, password: String, confirm: String): ApiResult<UserDto> {
         val result = safeApiCall {
-            api.register(RegisterRequest(name.trim(), email.trim(), phone.trim(), password, confirm))
+            api.register(RegisterRequest(name.trim(), email.trim(), com.trustbridge.app.ui.components.PhoneFormat.forServer(phone), password, confirm))
         }
         if (result is ApiResult.Success) { tokenStore.save(result.data.token); push.register() }
         return result.map { it.user }

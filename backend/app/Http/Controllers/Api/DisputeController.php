@@ -30,6 +30,24 @@ class DisputeController extends Controller
     }
 
     /**
+     * POST /api/disputes/{dispute}/police (multipart) - police hold: buyer or seller uploads their police report
+     * or, later, the police result. Fields: kind (report|result), report_number, file (jpg/png/pdf), note
+     */
+    public function police(Request $request, Dispute $dispute): DealResource
+    {
+        $data = $request->validate([
+            'kind' => ['required', \Illuminate\Validation\Rule::in(['report', 'result'])],
+            'report_number' => ['required', 'string', 'max:60'],
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $this->disputes->uploadPoliceDocument($dispute, $request->user(), $data['kind'], $data['report_number'], $request->file('file'), $data['note'] ?? null);
+
+        return new DealResource($dispute->deal->load(DealController::DETAIL_RELATIONS));
+    }
+
+    /**
      * POST /api/evidence-requests/{evidenceRequest}/answer (multipart) - buyer or seller answers the admin's question.
      * Fields: answer, evidence[] (0-5 images)
      */

@@ -7,6 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
 use App\Models\Dispute;
 use App\Models\EvidenceRequest;
+use App\Models\PoliceReport;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,10 @@ use Throwable;
  *   confirmReturn       seller: "item received back"                      RETURN_SHIPPED   -> REFUNDED
  *   reportReturnProblem seller: wrong / different / missing item          RETURN_SHIPPED   -> DISPUTED (admin decides again)
  *   (deals:process-deadlines: not sent back in time -> COMPLETED; seller did not check in time -> REFUNDED)
+ *
+ * Police hold (no status change; the deal stays DISPUTED and the money held):
+ *   holdForPolice         admin cannot tell who lied: both parties make a police report
+ *   uploadPoliceDocument  each party uploads their report, later the police result; then the admin decides
  *
  * Ask for more evidence (before deciding, no status change):
  *   askForEvidence  admin asks the buyer and/or seller a question
@@ -74,6 +79,71 @@ class DisputeService
         }
 
         return $requests;
+    }
+
+    /** Admin puts the dispute on police hold. Both parties are told to make a police report. */
+    public function holdForPolice(Dispute $dispute, User $admin, string $note): Dispute
+    {
+        if (! $admin->can('move-money')) {
+            throw new BusinessRuleException('Only a finance or super admin can put a dispute on police hold.', 'NOT_ALLOWED', 403);
+        }
+        if ($dispute->status !== Dispute::STATUS_OPEN) {
+            throw new BusinessRuleException('This dispute is already resolved.', 'DISPUTE_RESOLVED');
+        }
+        if ($dispute->police_hold_at !== null) {
+            throw new BusinessRuleException('This dispute is already on police hold.', 'ALREADY_ON_HOLD');
+        }
+
+        $dispute->forceFill(['police_hold_at' => now(), 'police_hold_note' => trim($note), 'police_reminder_sent_at' => now()])->save();
+
+        $deal = $dispute->deal;
+        foreach ([$deal->buyer, $deal->seller] as $party) {
+            $this->notifier->notify($party, 'Police report needed',
+                "The admin cannot decide {$deal->title} yet and keeps the money held. Make a police report and upload it in the deal. ".trim($note),
+                ['deal_id' => $deal->id]);
+        }
+
+        return $dispute;
+    }
+
+    /**
+     * A party uploads their police report, or later the police result (only after their own report).
+     *
+     * @param  'report'|'result'  $kind
+     */
+    public function uploadPoliceDocument(Dispute $dispute, User $user, string $kind, string $reportNumber, UploadedFile $file, ?string $note = null): PoliceReport
+    {
+        $deal = $dispute->deal;
+        if (! in_array($user->id, [$deal->buyer_id, $deal->seller_id], true)) {
+            throw new BusinessRuleException('Only the buyer or seller can upload a police report.', 'NOT_A_PARTY', 403);
+        }
+        if (! $dispute->isOnPoliceHold()) {
+            throw new BusinessRuleException('The admin has not asked for a police report.', 'NOT_ON_POLICE_HOLD');
+        }
+        $mine = $dispute->policeReports()->where('user_id', $user->id);
+        if ($kind === PoliceReport::KIND_RESULT && ! (clone $mine)->where('kind', PoliceReport::KIND_REPORT)->exists()) {
+            throw new BusinessRuleException('Upload your police report first.', 'REPORT_FIRST');
+        }
+        if ((clone $mine)->where('kind', PoliceReport::KIND_RESULT)->exists()) {
+            throw new BusinessRuleException('You have already uploaded the police result.', 'ALREADY_UPLOADED');
+        }
+
+        $path = $file->store("deals/{$deal->code}/police", self::DISK);
+        try {
+            $report = $dispute->policeReports()->create([
+                'user_id' => $user->id, 'kind' => $kind, 'report_number' => trim($reportNumber),
+                'file_path' => $path, 'note' => $note ? trim($note) : null,
+            ]);
+        } catch (Throwable $e) {
+            Storage::disk(self::DISK)->delete($path);
+            throw $e;
+        }
+
+        $other = $user->id === $deal->buyer_id ? $deal->seller : $deal->buyer;
+        $this->notifier->notify($other, $kind === 'result' ? 'Police result uploaded' : 'Police report uploaded',
+            "The other party uploaded their police ".($kind === 'result' ? 'result' : 'report')." for {$deal->title}.", ['deal_id' => $deal->id]);
+
+        return $report;
     }
 
     /** The asked party answers an admin question (text + up to 5 photos, stored as dispute evidence). */

@@ -59,10 +59,20 @@ class NeedsAction extends Widget
             'title' => 'Verifications to review', 'subtitle' => 'Check the IC photos and face video',
             'button' => 'Review', 'url' => VerificationResource::getUrl(),
         ]);
-        $add(true, Dispute::where('status', Dispute::STATUS_OPEN), 'created_at', [
+        $add(true, Dispute::where('status', Dispute::STATUS_OPEN)->whereNull('police_hold_at'), 'created_at', [
             'title' => 'Open disputes',
             'subtitle' => $canMoveMoney ? 'Refund the buyer or release to the seller' : 'Waiting for finance to decide',
             'button' => $canMoveMoney ? 'Decide' : 'View', 'url' => DisputeResource::getUrl(),
+        ]);
+        // On police hold: nothing to decide until the police results are in, so it is listed apart and counts how long it waits.
+        $add($canMoveMoney, Dispute::where('status', Dispute::STATUS_OPEN)->whereNotNull('police_hold_at'), 'police_hold_at', [
+            'title' => 'Waiting for police',
+            'subtitle' => 'Disputes on police hold: decide once the police results are uploaded',
+            'button' => 'View', 'url' => DisputeResource::getUrl(),
+        ]);
+        $add($admin->can('release-contact-details'), \App\Models\DetailRequest::where('status', 'pending'), 'created_at', [
+            'title' => 'Detail requests', 'subtitle' => 'Users asking for the other party\'s name, phone or IC',
+            'button' => 'Review', 'url' => \App\Filament\Resources\DetailRequests\DetailRequestResource::getUrl(),
         ]);
         $add($canMoveMoney, $payouts, 'completed_at', [
             'title' => 'Seller payouts to send',

@@ -108,7 +108,7 @@ class GoogleLoginTest extends TestCase
         $token = $this->postJson('/api/auth/google', ['id_token' => 'tok-new'])->json('token');
 
         $this->withToken($token)->putJson('/api/me', ['phone' => '0198765432'])->assertOk();
-        $this->assertSame('0198765432', User::where('email', 'aina@gmail.com')->first()->phone);
+        $this->assertSame('+60198765432', User::where('email', 'aina@gmail.com')->first()->phone);
     }
 
     public function test_deleted_user_is_not_found_by_google_anymore(): void

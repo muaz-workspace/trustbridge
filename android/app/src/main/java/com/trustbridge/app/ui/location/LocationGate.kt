@@ -55,6 +55,13 @@ object LocationSession {
 
     fun detected(now: Instant = Instant.now()) { lastDetectedAt = now }
 
+    /** Tip for testers: an emulator's GPS starts in California, which the server refuses ("not in Malaysia"). */
+    const val EMULATOR_TIP = "On an emulator: open ⋯ (Extended controls) > Location, choose a place in Malaysia (e.g. Kajang), tap Set location, then Try again."
+
+    /** Debug builds (incl. the demo APK) add [EMULATOR_TIP] to the "not in Malaysia" message. Plain Kotlin, unit-tested. */
+    fun explain(message: String?, debug: Boolean = com.trustbridge.app.BuildConfig.DEBUG): String? =
+        if (debug && message?.contains("not in Malaysia") == true) "$message $EMULATOR_TIP" else message
+
     /** Shown when the server's limit (10 location updates per hour) is reached and no fresh location is saved. */
     const val TOO_MANY_MESSAGE = "Too many location checks in the last hour. Please wait a few minutes, then tap Try again."
 
@@ -94,7 +101,7 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
     // also while "Try again" is running (so the screen does not flash away and back).
     var blocking by remember { mutableStateOf(false) }
     var askLogout by remember { mutableStateOf(false) } // "Log out?" dialog
-    fun fail(message: String?) { error = message; blocking = true }
+    fun fail(message: String?) { error = LocationSession.explain(message); blocking = true }
 
     // Coming back from the background (or from Settings): is the location still fresh?
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

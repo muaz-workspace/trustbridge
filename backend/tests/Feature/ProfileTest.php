@@ -43,7 +43,8 @@ class ProfileTest extends TestCase
     {
         Sanctum::actingAs($user = User::factory()->verified()->create());
 
-        $this->putJson('/api/me', ['phone' => '0198887777'])->assertOk()->assertJsonPath('data.phone', '0198887777');
+        $this->putJson('/api/me', ['phone' => '0198887777'])->assertOk()
+            ->assertJsonPath('data.phone', '+60198887777')->assertJsonPath('data.phone_display', '+60 19-888 7777');
         $this->putJson('/api/me', ['phone' => '12345'])->assertUnprocessable()->assertJsonValidationErrors('phone');
     }
 

@@ -28,6 +28,7 @@ fun actionItems(deals: List<DealDto>): List<ActionItem> {
             "confirm" in actions -> ActionItem(deal, "Check the item: confirm or report a problem", "Check", parseInstant(deal.autoReleaseAt))
             "respond" in actions -> ActionItem(deal, "The buyer reported a problem. Give your side", "Respond", null)
             "answer_request" in actions -> ActionItem(deal, "The admin needs more evidence from you", "Answer", null)
+            "police_upload" in actions -> ActionItem(deal, "The admin needs your police report", "Upload", null)
             "return" in actions -> ActionItem(deal, "Send the item back to get your refund", "Send back", parseInstant(deal.returnDueAt))
             "confirm_return" in actions -> ActionItem(deal, "The buyer sent the item back. Check it", "Check", parseInstant(deal.returnCheckEndsAt))
             "review" in actions -> ActionItem(deal, "Rate the $other", "Rate", null)

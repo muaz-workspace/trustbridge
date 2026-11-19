@@ -82,6 +82,8 @@ class DealInfolist
                         TextEntry::make('sellerPaidBy.name')->label('Recorded by')->placeholder('-'),
                     ]),
 
+                \App\Filament\Support\ChatTranscript::section(fn (Deal $record) => $record),
+
                 Section::make('Shipping')
                     ->columns(2)
                     ->visible(fn (Deal $record) => $record->shipment !== null)

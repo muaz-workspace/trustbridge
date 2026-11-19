@@ -41,7 +41,7 @@ class TrustBridgeMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.data["title"] ?: return
         val body = message.data["body"].orEmpty()
-        show(this, title, body, message.data["deal_id"]?.toLongOrNull())
+        show(this, title, body, message.data["deal_id"]?.toLongOrNull(), openChat = message.data["screen"] == "chat")
     }
 
     companion object {
@@ -55,12 +55,12 @@ class TrustBridgeMessagingService : FirebaseMessagingService() {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
-        fun show(context: Context, title: String, body: String, dealId: Long?) {
+        fun show(context: Context, title: String, body: String, dealId: Long?, openChat: Boolean = false) {
             // Without permission (Android 13+ and the user said no) we simply don't show it.
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
 
             val open = if (dealId != null) {
-                Intent(Intent.ACTION_VIEW, Uri.parse("trustbridge://deals/$dealId")).setPackage(context.packageName)
+                Intent(Intent.ACTION_VIEW, Uri.parse("trustbridge://deals/$dealId" + if (openChat) "/chat" else "")).setPackage(context.packageName)
             } else {
                 Intent(context, MainActivity::class.java)
             }

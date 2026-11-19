@@ -47,8 +47,8 @@ fun AddPhoneScreen(vm: AddPhoneViewModel, onSaved: () -> Unit) {
     ) {
         ErrorText(vm.form.error)
         FormField(
-            vm.phone, { vm.phone = it }, "Phone (e.g. 0123456789)", vm.form.fieldErrors["phone"],
-            keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done, onDone = { vm.save(onSaved) },
+            vm.phone, { vm.phone = it }, "Phone (e.g. 12 345 6789)", vm.form.fieldErrors["phone"],
+            keyboardType = KeyboardType.Phone, prefix = "+60 ", imeAction = ImeAction.Done, onDone = { vm.save(onSaved) },
         )
         Spacer(Modifier.height(8.dp))
         PrimaryButton("Continue", vm.form.loading, onClick = { vm.save(onSaved) })

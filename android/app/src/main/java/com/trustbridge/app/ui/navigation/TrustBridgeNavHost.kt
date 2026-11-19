@@ -104,6 +104,9 @@ object Routes {
     const val SEND_BACK = "deals/{id}/send-back"           // refund after return: buyer
     const val RETURN_PROBLEM = "deals/{id}/return-problem" // refund after return: seller
     const val ANSWER = "deals/{id}/answer/{requestId}?q={q}" // answer an admin question
+    const val POLICE = "deals/{id}/police/{disputeId}?kind={kind}" // police hold: report or result
+    const val CHAT = "deals/{id}/chat"                              // chat with the other party
+    const val DETAILS = "deals/{id}/details?role={role}"            // ask the admin for the other party's details
     const val PROFILE = "profile"
     const val CHANGE_PASSWORD = "profile/password"
     const val PUBLIC_PROFILE = "users/{id}"
@@ -119,6 +122,9 @@ object Routes {
     fun respond(id: Long, disputeId: Long) = "deals/$id/respond/$disputeId"
     fun sendBack(id: Long) = "deals/$id/send-back"
     fun returnProblem(id: Long) = "deals/$id/return-problem"
+    fun chat(id: Long) = "deals/$id/chat"
+    fun details(id: Long, otherRole: String) = "deals/$id/details?role=$otherRole"
+    fun police(id: Long, disputeId: Long, kind: String) = "deals/$id/police/$disputeId?kind=$kind"
     fun answer(id: Long, requestId: Long, question: String) = "deals/$id/answer/$requestId?q=${android.net.Uri.encode(question)}"
     fun publicProfile(userId: Long) = "users/$userId"
     fun reportUser(userId: Long, name: String) = "users/$userId/report?name=${android.net.Uri.encode(name)}"
@@ -287,6 +293,39 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onSendBack = { nav.navigate(Routes.sendBack(id)) },
                 onReturnProblem = { nav.navigate(Routes.returnProblem(id)) },
                 onAnswer = { requestId, question -> nav.navigate(Routes.answer(id, requestId, question)) },
+                onPoliceUpload = { disputeId, kind -> nav.navigate(Routes.police(id, disputeId, kind)) },
+                onChat = { nav.navigate(Routes.chat(id)) },
+                onRequestDetails = { otherRole -> nav.navigate(Routes.details(id, otherRole)) },
+            )
+        }
+        composable(Routes.DETAILS, arguments = listOf(navArgument("role") { type = NavType.StringType; defaultValue = "other party" })) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            com.trustbridge.app.ui.details.DetailRequestScreen(
+                vm = appViewModel { com.trustbridge.app.ui.details.DetailRequestViewModel(container.dealRepository, id) },
+                otherRole = entry.arguments?.getString("role") ?: "other party",
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(
+            Routes.CHAT,
+            // A chat push opens trustbridge://deals/{id}/chat
+            deepLinks = listOf(navDeepLink { uriPattern = "trustbridge://deals/{id}/chat" }),
+        ) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            com.trustbridge.app.ui.chat.ChatScreen(
+                vm = appViewModel { com.trustbridge.app.ui.chat.ChatViewModel(container.dealRepository, id) },
+                title = "Chat",
+                onBack = { if (!nav.popBackStack()) goTo(Routes.dealDetail(id)) },
+            )
+        }
+        composable(Routes.POLICE, arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "report" })) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            val disputeId = entry.arguments?.getString("disputeId")!!.toLong()
+            val kind = entry.arguments?.getString("kind") ?: "report"
+            DisputeScreen(
+                vm = appViewModel { DisputeViewModel(container.dealRepository, id, disputeId = disputeId, policeKind = kind) },
+                onDone = { nav.popBackStack() },
+                onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.ANSWER, arguments = listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) { entry ->

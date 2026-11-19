@@ -29,6 +29,9 @@ class DeadlineService
     /** How long before a deadline the reminder is sent. */
     public const REMINDER_HOURS = 24;
 
+    /** Police hold: parties are reminded every this many days until they upload the police result. */
+    public const POLICE_REMINDER_DAYS = 14;
+
     public function __construct(private PaymentService $payments, private Notifier $notifier) {}
 
     /** @return array{refunded: int, released: int, failed: int, reminded: int} */
@@ -105,6 +108,20 @@ class DeadlineService
                 "Confirm {$deal->title} or report a problem by {$this->time($deal->inspectionEndsAt())}. After that the payment is released to the seller.", ['deal_id' => $deal->id]);
             $deal->forceFill(['inspection_reminder_sent_at' => now()])->save();
             $sent++;
+        }
+
+        // Police hold: every 14 days, remind the parties who have not uploaded the police result yet.
+        $onHold = \App\Models\Dispute::where('status', \App\Models\Dispute::STATUS_OPEN)->whereNotNull('police_hold_at')
+            ->where('police_reminder_sent_at', '<=', now()->subDays(self::POLICE_REMINDER_DAYS))->with(['deal.buyer', 'deal.seller', 'policeReports'])->get();
+        foreach ($onHold as $dispute) {
+            foreach ([$dispute->deal->buyer, $dispute->deal->seller] as $party) {
+                if ($party && ! $dispute->policeReports->contains(fn ($p) => $p->user_id === $party->id && $p->kind === 'result')) {
+                    $this->notifier->notify($party, 'Upload your police report or result',
+                        "The money for {$dispute->deal->title} is still held until the police case is settled. Upload your police report, or the result when you have it.", ['deal_id' => $dispute->deal_id]);
+                    $sent++;
+                }
+            }
+            $dispute->forceFill(['police_reminder_sent_at' => now()])->save();
         }
 
         $returning = Deal::where('status', Deal::STATUS_RETURN_REQUESTED)->with(['dispute', 'buyer'])->get()

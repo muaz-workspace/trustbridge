@@ -162,6 +162,9 @@ data class DealDto(
     @SerialName("inspection_ends_at") val inspectionEndsAt: String? = null,
     @SerialName("ship_by") val shipBy: String? = null,                  // FUNDS_HELD: ship before this or the buyer is refunded
     @SerialName("auto_release_at") val autoReleaseAt: String? = null,   // SHIPPED: money released automatically at this time
+    @SerialName("chat_unread") val chatUnread: Int = 0,                 // chat messages from the other party I have not read
+    @SerialName("chat_open") val chatOpen: Boolean = false,             // both parties joined: the chat can be used
+    val agreement: AgreementDto? = null,                                // dispute: proposal being discussed (pending / accepted)
     @SerialName("return_due_at") val returnDueAt: String? = null,       // RETURN_REQUESTED: buyer must send the item back by then
     @SerialName("return_check_ends_at") val returnCheckEndsAt: String? = null, // RETURN_SHIPPED: seller must check it by then
     @SerialName("accepted_at") val acceptedAt: String? = null,
@@ -211,7 +214,81 @@ data class DisputeDto(
     @SerialName("return") val returnParcel: ReturnParcelDto? = null,  // refund after return: what the buyer sent back
     @SerialName("return_problem") val returnProblem: String? = null,   // seller: the returned item is not right
     val requests: List<EvidenceRequestDto> = emptyList(),            // admin questions to ME (not the other party's)
+    @SerialName("police_hold") val policeHold: PoliceHoldDto? = null,  // admin waits for police reports (money held)
 )
+
+/** Police hold: the admin's message and what each side has uploaded (only my own files have a link). */
+@Serializable
+data class PoliceHoldDto(
+    val since: String? = null,
+    val note: String? = null,
+    val uploads: List<PoliceUploadDto> = emptyList(),
+)
+
+@Serializable
+data class PoliceUploadDto(
+    val id: Long,
+    val from: String,            // buyer / seller
+    val mine: Boolean = false,
+    val kind: String,            // report / result
+    @SerialName("report_number") val reportNumber: String,
+    @SerialName("uploaded_at") val uploadedAt: String? = null,
+    val url: String? = null,
+)
+
+/** My request to the admin for the other party's details (stage 1 name + phone, stage 2 IC). */
+@Serializable
+data class DetailRequestDto(
+    val id: Long,
+    val stage: Int,
+    val status: String,                                         // pending / approved / rejected
+    @SerialName("admin_note") val adminNote: String? = null,
+    @SerialName("asked_at") val askedAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    val details: ReleasedDetailsDto? = null,                    // only while approved and not expired
+)
+
+@Serializable
+data class ReleasedDetailsDto(
+    @SerialName("full_name") val fullName: String,
+    val phone: String? = null,
+    @SerialName("phone_display") val phoneDisplay: String? = null,
+    @SerialName("ic_number") val icNumber: String? = null,       // stage 2
+    @SerialName("ic_photo_url") val icPhotoUrl: String? = null,  // stage 2, short signed link
+)
+
+@Serializable
+data class DetailRequestsResponse(val data: List<DetailRequestDto>)
+
+/** During a dispute: a proposal to settle it ("refund after return"). The admin still decides. */
+@Serializable
+data class AgreementDto(
+    val id: Long,
+    val outcome: String,      // refund / release / refund_after_return
+    val note: String? = null,
+    val status: String,       // pending / accepted
+    @SerialName("proposed_by_me") val proposedByMe: Boolean = false,
+)
+
+/** One chat message. from = me / other / system ("Ali proposed ..."). */
+@Serializable
+data class ChatMessageDto(
+    val id: Long,
+    val from: String,
+    @SerialName("sender_name") val senderName: String? = null,
+    val body: String? = null,
+    @SerialName("photo_url") val photoUrl: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class ChatMessagesResponse(val data: List<ChatMessageDto>, @SerialName("can_send") val canSend: Boolean = false)
+
+@Serializable
+data class ChatMessageResponse(val data: ChatMessageDto)
+
+@Serializable
+data class AgreementRequest(val outcome: String, val note: String? = null)
 
 /** "Ask for more evidence": an admin question to me in a dispute, and my answer once given. */
 @Serializable

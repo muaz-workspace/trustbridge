@@ -70,7 +70,7 @@ class ReportPackAndAuthorityTest extends TestCase
         $this->assertStringContainsString('Scam Seller', $html);
         $this->assertStringContainsString('TB-USER-'.$this->seller->id, $html);
         $this->assertStringContainsString('Box was empty', $html);
-        foreach (['900101-14-5678', '0129998888', $this->seller->email, $this->seller->payout_account_number] as $secret) {
+        foreach (['900101-14-5678', '+60129998888', '+60 12-999 8888', '129998888', $this->seller->email, $this->seller->payout_account_number] as $secret) {
             $this->assertStringNotContainsString($secret, $html);
         }
     }
@@ -112,7 +112,7 @@ class ReportPackAndAuthorityTest extends TestCase
 
         // The disclosure really contains the identity (rendered HTML)
         $html = $this->renderDisclosure($request, $super);
-        foreach (['900101-14-5678', 'Scam Seller Bin Ali', '0129998888', $this->seller->payout_account_number, 'KL/012345/26', 'Insp. Aminah'] as $text) {
+        foreach (['900101-14-5678', 'Scam Seller Bin Ali', '+60 12-999 8888', $this->seller->payout_account_number, 'KL/012345/26', 'Insp. Aminah'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
     }

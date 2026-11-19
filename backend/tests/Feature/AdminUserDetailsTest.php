@@ -40,7 +40,7 @@ class AdminUserDetailsTest extends TestCase
             ->assertSee('900101-14-5678')                                              // IC number
             ->assertSee(route('admin.private.verification', [$this->user->latestVerification, 'ic-front']), false)
             ->assertSee('112233445566')                                                // full bank account
-            ->assertSee('0123456789')
+            ->assertSee('+60 12-345 6789') // shown in the +60 format
             ->assertSee('SEL001')                                                      // deals tab
             ->assertSee('Sony A7 III');
     }

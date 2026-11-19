@@ -19,6 +19,21 @@ class PrimaryActionTest {
         assertEquals("confirm_return", primaryAction(listOf("confirm_return", "return_problem")))
         assertNull(primaryAction(listOf("return_problem")))
         assertEquals("answer_request", primaryAction(listOf("answer_request")))
+        assertEquals("police_upload", primaryAction(listOf("police_upload")))
+    }
+
+    // Police hold: my report first, then the police result.
+    @Test
+    fun policeUploadAsksForTheReportThenTheResult() {
+        fun dispute(vararg uploads: com.trustbridge.app.data.api.PoliceUploadDto) = com.trustbridge.app.data.api.DisputeDto(
+            id = 1, status = "open", reason = "fake", description = "x",
+            policeHold = com.trustbridge.app.data.api.PoliceHoldDto(uploads = uploads.toList()),
+        )
+        val mine = com.trustbridge.app.data.api.PoliceUploadDto(1, "buyer", mine = true, kind = "report", reportNumber = "K/1")
+        val theirs = mine.copy(id = 2, from = "seller", mine = false)
+        assertEquals("report", policeUploadKind(dispute()))
+        assertEquals("report", policeUploadKind(dispute(theirs))) // the other side's report does not count
+        assertEquals("result", policeUploadKind(dispute(mine)))
     }
 
     @Test

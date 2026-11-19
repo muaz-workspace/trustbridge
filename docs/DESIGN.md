@@ -29,7 +29,7 @@ The escrow state rules sit inside Laravel, so both the app and the admin panel g
 
 **Added after FYP1** (sections 11 to 18): mandatory GPS location, manual seller payout, automatic deadlines and reminders, staff roles and IC protection, reviews and user reports, push notifications with an in-app inbox, account security features.
 
-**Out of scope:** partial refunds, email notifications (except the forgot-password code), in-app chat, live-money processing, automatic IC checks against government records.
+**Out of scope:** partial refunds, email notifications (except the forgot-password code), live-money processing, automatic IC checks against government records.
 
 ## 2. Actors and use cases
 
@@ -158,6 +158,10 @@ A dispute freezes the money until an admin decides full refund or full release.
 1. The deal becomes RETURN\_REQUESTED. The buyer must send the item back within 5 days (`TRUSTBRIDGE_RETURN_DAYS`) with a courier, tracking number and parcel photo, or the payment is released to the seller automatically.
 2. The deal becomes RETURN\_SHIPPED. The seller has 3 days (`TRUSTBRIDGE_RETURN_CHECK_DAYS`) to tap **Item received back** (the buyer is refunded) or **Problem with the return** (a different item, a serial no. / IMEI that does not match the one recorded when shipping, damaged, nothing arrived). If the seller does neither, the buyer is refunded automatically.
 3. A problem report reopens the dispute; the admin sees the return parcel and the seller's report and decides **refund** or **release** (a second return is not offered).
+
+**Chat and agreements.** Once both parties have joined, they can chat in the deal (text and photos; the chat stays readable but closed after the deal ends). Many disputes are a misunderstanding, so during a dispute either side can **propose an agreement** (full refund, release, or refund after return) that the other accepts or declines. The admin reads the chat on the deal and dispute pages; an accepted agreement shows "Both parties agreed: …" and pre-fills the decision reason, but the admin still clicks the decision, so no money moves because of the chat. The app reminds users to keep payment inside TrustBridge and never share an OTP.
+
+**Police hold** (when the admin cannot tell who lied). The admin taps **Hold for police report** with a message to both parties. The deal stays DISPUTED, so the money stays held and nothing is decided automatically. Each party makes a police report (the existing police report pack helps) and uploads the report number and a photo; when the case is settled they upload the police result. Each side sees only its own files; the admin sees both on the dispute page. Parties without a result are reminded every 14 days, and the dashboard lists these disputes as "Waiting for police" with how long they have waited. The admin can still decide at any time.
 
 Each party is reminded 24 hours before their return deadline. The seller still cannot release money: the release after a missed return is done by the system.
 
@@ -353,7 +357,7 @@ anything, so it could not be trusted. The location now comes from the phone's GP
 | --- | --- |
 | Creating or joining a deal needs a location detected in the last 2 hours (`TRUSTBRIDGE_LOCATION_MAX_AGE_MINUTES`), else 403 `LOCATION_REQUIRED` | Server: `User::hasFreshLocation()`, `DealService::create` / `accept` |
 | Area comes only from GPS; the old free-text field is refused | Server: `ProfileController::updateLocation` |
-| At most 10 location updates per hour; if the limit is reached but the saved location is under 60 minutes old, the app carries on, otherwise it asks the user to wait | Server: route rate limit; App: `LocationGate.kt` |
+| At most 10 saved location updates per hour, and 30 attempts per hour (failed attempts, e.g. outside Malaysia, do not use up the 10); if the limit is reached but the saved location is under 60 minutes old, the app carries on, otherwise it asks the user to wait | Server: `ProfileController::updateLocation` + route rate limit; App: `LocationGate.kt` |
 | No permission / GPS off / fake GPS -> cannot continue (Try again, Open Settings, Log out) | App: `LocationGate.kt`, `AreaLocator.kt` |
 
 **Privacy**
@@ -443,6 +447,15 @@ accent colour in the admin panel (super blue, reviewer violet, finance green); t
 request (agency, report number, officer) and downloads a disclosure PDF (IC, bank, deals, reports,
 moderation) from `AuthorityDisclosureService`. Every export adds an `ic_access_logs` row
 `disclosed_to_authority`.
+
+**Details requests between users** (`DetailRequestService`, admin page "Detail requests"). After being cheated, a user may need to contact or report the other party. A party of a paid deal can ask the admin, in two stages:
+
+| Stage | Released | Needs | Who approves |
+| --- | --- | --- | --- |
+| 1 | Full name (as on the verified IC) and phone | A reason | Super admin or reviewer (`release-contact-details`) |
+| 2 | IC number and IC front photo | Stage 1 released, plus a police report number and file | Super admin only (`disclose-to-authorities`) |
+
+PDPA: only for a stated purpose, the minimum data per stage, shown to the requester for 30 days only, the other party is always told what was shared and why, stage 2 is written to `ic_access_logs` (`disclosed_to_user`), and bank details are never given to users (police get them only through an official authority request).
 
 **Deleting a user** (super admin only, `UserDeletionService`):
 

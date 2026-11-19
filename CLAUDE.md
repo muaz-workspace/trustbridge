@@ -85,7 +85,7 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | RETURN_SHIPPED | DISPUTED | Seller reports a problem with the return | Within `return_check_days`; dispute reopens, admin decides refund or release |
 
 ## Database (MySQL, money as DECIMAL(10,2) MYR)
-- **users**: id, name, email (unique), phone, password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
+- **users**: id, name, email (unique), phone (always +60123456789, `App\Support\Phone`; shown +60 12-345 6789; app fields have a fixed +60 prefix), password, google_id (nullable, unique; wiped when anonymised), role (user/admin), admin_role (super/reviewer/finance), verification_status
   (unverified/pending/verified/rejected), account_status (active/flagged/suspended), payout_bank_name,
   payout_account_holder, payout_account_number (encrypted), avatar_path, location_area, location_updated_at, timestamps
 - **verifications**: id, user_id, full_name, ic_number (encrypted, `encrypted` cast), ic_number_hash (HMAC-SHA256 of the 12 digits, for search),
@@ -102,6 +102,16 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
   (open/resolved), decision (refund/release/refund_after_return), decision_reason, decided_by, decided_at,
   return_courier, return_tracking_number, return_proof_photo_path, return_shipped_at, return_problem, return_problem_at,
   return_reminder_sent_at, return_check_reminder_sent_at
+- **detail_requests** (deal_id, requester_id, subject_id, stage 1|2, reason, police_report_number/path, status, admin_note, decided_by, decided_at,
+  expires_at): a party of a PAID deal asks the admin for the other party's details (`DetailRequestService`). Stage 1 = full name as on the
+  verified IC + phone (gate `release-contact-details`: super, reviewer); stage 2 = IC number + IC front photo, only after stage 1 and with a police
+  report (gate `disclose-to-authorities`: super), logged as `disclosed_to_user`. Shown 30 days; the other party is told; bank never released
+- **deal_messages** (deal_id, user_id null = system line, body, photo_path), **deal_chat_reads** (deal_id, user_id, last_read_id),
+  **deal_agreements** (deal_id, proposed_by, outcome refund/release/refund_after_return, note, status pending/accepted/declined/withdrawn):
+  chat between buyer and seller (`DealChatService`; open once both joined, read-only after a final state, 30/min, push only, no inbox row);
+  an accepted agreement shows "Both parties agreed" to the admin and pre-fills the reason, the admin still decides
+- **police_reports**: id, dispute_id, user_id, kind (report/result), report_number, file_path, note; disputes also has police_hold_at,
+  police_hold_note, police_reminder_sent_at ("Hold for police report": money stays held, deal stays DISPUTED, reminders every 14 days)
 - **evidence_requests**: id, dispute_id, party (buyer/seller), question, requested_by (admin), answer, answered_at
   ("Ask for more evidence"; answer photos are dispute_evidence rows)
 - **dispute_evidence**: id, dispute_id, user_id, path
@@ -142,6 +152,10 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | POST | /deals/{id}/return (courier, tracking_number, proof_photo) | Buyer, RETURN_REQUESTED |
 | POST | /deals/{id}/return/received · /deals/{id}/return/problem (description, evidence[]) | Seller, RETURN_SHIPPED |
 | POST | /evidence-requests/{id}/answer (answer, evidence[]) | The party the admin asked, dispute open |
+| GET, POST | /deals/{id}/messages (?after=ID; body and/or photo) · POST /deals/{id}/messages/read | Buyer or seller, both joined |
+| POST | /deals/{id}/agreements (outcome, note) · /agreements/{id}/accept · decline · withdraw | Buyer or seller, dispute open |
+| GET, POST | /deals/{id}/detail-requests (stage, reason; stage 2 + police_report_number, police_report) | Buyer or seller of a paid deal |
+| POST | /disputes/{id}/police (kind report/result, report_number, file jpg/png/pdf, note) | Buyer or seller, dispute on police hold |
 | POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
 | POST, DELETE | /devices (Firebase token for push notifications) | User |
 | GET, POST | /notifications (latest 50 + unread_count) · /notifications/read (mark all read) | User |
@@ -163,7 +177,7 @@ user) live in Filament, not in the public API.
 Staff = users with `role = admin`, plus `admin_role`: **super** (everything, changes other admins' roles),
 **reviewer** (verifications incl. IC files, reports, flag/suspend; no money), **finance** (seller payouts,
 dispute refund/release; no IC files, no moderation). Permissions are Gates in `AppServiceProvider`
-(`review-verifications`, `resolve-reports`, `moderate-users`, `move-money`, `manage-admins`, `delete-users`, `disclose-to-authorities`), checked by Filament
+(`review-verifications`, `resolve-reports`, `moderate-users`, `move-money`, `manage-admins`, `delete-users`, `release-contact-details`, `disclose-to-authorities`), checked by Filament
 AND again inside the services. New staff: `php artisan admin:create email "Name" --role=reviewer`.
 
 ## Admin (Filament) pages
@@ -192,7 +206,7 @@ same IC is on another account. Reports (user reports: resolve with no action / f
 suspend, reporter is notified). Transactions has "Download receipt" for finished deals.
 
 ## Out of scope (do not build unless asked)
-Partial refunds, email notifications (except the forgot-password code), in-app chat, live money, automatic IC checks against government
+Partial refunds, email notifications (except the forgot-password code), live money, automatic IC checks against government
 records. (Auto-release, the seller dispatch deadline and push notifications were added after the build order.)
 
 ## Build order (backend first)
@@ -255,7 +269,8 @@ Then the Android app, screen by screen, against the working API.
   `AreaLocator.kt` reads the GPS chip (fallback fused), refuses fake-GPS (mock) positions, and sends the coordinates ONCE to
   `PUT /me/location`. The server (`App\Services\AreaResolver`) finds the state (point-in-polygon) and the nearest town of
   10,000+ people within 30 km, from `resources/geo/malaysia-areas.json` (GeoNames + geoBoundaries, CC BY, offline), and saves
-  only "Kajang, Selangor" + `location_updated_at`. Coordinates are never stored or logged; outside Malaysia -> 422. Rate limit 10/hour; on 429 the app carries on if
+  only "Kajang, Selangor" + `location_updated_at`. Coordinates are never stored or logged; outside Malaysia -> 422. Rate limit: 10 SAVED updates/hour (controller) + 30 attempts/hour (route), so failed tries (e.g. an emulator at its default US
+  location) do not use up the 10; debug builds add an emulator tip to "not in Malaysia". On 429 the app carries on if
   the server's saved location is under 60 min old, else shows "Too many location checks" (`LocationSession.serverLocationStillFresh`).
   Shown under each party's name on deals as "Kajang, Selangor · GPS, detected 2 days ago", on the trust profile and in admin.
   Emulator: choose "Precise", and feed GPS while the app waits (geo fix sends one point only):

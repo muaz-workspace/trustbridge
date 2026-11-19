@@ -54,7 +54,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'phone' => ['required', 'string', 'regex:/^01[0-9]{8,9}$/'],
+            'phone' => ['required', 'string', new \App\Rules\MalaysianMobile], // saved as +60123456789
             'name' => ['sometimes', 'string', 'max:255'],
         ]);
 
@@ -124,6 +124,8 @@ class ProfileController extends Controller
      * and saves only that text + the time. The coordinates are not saved or logged anywhere, so we cannot
      * leak where someone lives. The user cannot type the area, so the other party can trust it more.
      */
+    public const LOCATION_SAVES_PER_HOUR = 10;
+
     public function updateLocation(Request $request, AreaResolver $resolver): UserResource
     {
         $data = $request->validate([
@@ -142,6 +144,14 @@ class ProfileController extends Controller
         }
 
         $user = $request->user();
+
+        // 10 saved updates per hour (failed attempts above do not count here).
+        $key = 'location-saves:'.$user->id;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, self::LOCATION_SAVES_PER_HOUR)) {
+            throw new \Illuminate\Http\Exceptions\ThrottleRequestsException('Too Many Attempts.');
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
+
         $user->forceFill(['location_area' => $area, 'location_updated_at' => now()])->save();
 
         return new UserResource($user);

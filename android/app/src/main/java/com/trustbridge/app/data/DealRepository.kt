@@ -1,6 +1,9 @@
 package com.trustbridge.app.data
 
+import com.trustbridge.app.data.api.AgreementRequest
 import com.trustbridge.app.data.api.ApiResult
+import com.trustbridge.app.data.api.ChatMessageDto
+import com.trustbridge.app.data.api.ChatMessagesResponse
 import com.trustbridge.app.data.api.ApiService
 import com.trustbridge.app.data.api.CancelRequest
 import com.trustbridge.app.data.api.DealDto
@@ -72,6 +75,41 @@ class DealRepository(private val api: ApiService) {
     /** Refund after return: seller says the returned item is not right (admin decides again). */
     suspend fun reportReturnProblem(id: Long, description: String, photos: List<File>): ApiResult<DealDto> = safeApiCall {
         api.reportReturnProblem(id, description.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
+    }
+
+    // ---------- Other party's details ----------
+
+    suspend fun detailRequests(id: Long): ApiResult<List<com.trustbridge.app.data.api.DetailRequestDto>> = safeApiCall { api.detailRequests(id).data }
+
+    suspend fun requestDetails(id: Long, stage: Int, reason: String, policeNumber: String, policeReport: File?): ApiResult<Unit> = safeApiCall {
+        api.requestDetails(
+            id, stage.toString().asText(), reason.trim().asText(),
+            policeNumber.trim().takeIf { stage == 2 && it.isNotEmpty() }?.asText(),
+            policeReport?.takeIf { stage == 2 }?.asImagePart("police_report"),
+        )
+    }
+
+    // ---------- Chat ----------
+
+    suspend fun chatMessages(id: Long, after: Long = 0): ApiResult<ChatMessagesResponse> = safeApiCall { api.chatMessages(id, after) }
+
+    suspend fun sendChatMessage(id: Long, body: String, photo: File?): ApiResult<ChatMessageDto> = safeApiCall {
+        api.sendChatMessage(id, body.trim().takeIf { it.isNotEmpty() }?.asText(), photo?.asImagePart("photo")).data
+    }
+
+    suspend fun markChatRead(id: Long): ApiResult<Unit> = safeApiCall { api.markChatRead(id) }
+
+    suspend fun proposeAgreement(id: Long, outcome: String, note: String): ApiResult<DealDto> =
+        safeApiCall { api.proposeAgreement(id, AgreementRequest(outcome, note.trim().ifBlank { null })).data }
+
+    suspend fun answerAgreement(agreementId: Long, answer: String): ApiResult<DealDto> = safeApiCall { api.answerAgreement(agreementId, answer).data }
+
+    /** Police hold: upload my police report ([isResult] false) or the police result (true). */
+    suspend fun uploadPolice(disputeId: Long, isResult: Boolean, reportNumber: String, photo: File, note: String): ApiResult<DealDto> = safeApiCall {
+        api.uploadPolice(
+            disputeId, (if (isResult) "result" else "report").asText(), reportNumber.trim().asText(),
+            photo.asImagePart("file"), note.trim().takeIf { it.isNotEmpty() }?.asText(),
+        ).data
     }
 
     /** Answer the admin's "more evidence" question. */

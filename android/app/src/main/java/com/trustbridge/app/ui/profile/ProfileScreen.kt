@@ -121,7 +121,7 @@ class ProfileViewModel(
     }
 
     fun startEditing() {
-        editPhone = user?.phone.orEmpty(); editName = user?.name.orEmpty(); editErrors = emptyMap(); editing = true
+        editPhone = com.trustbridge.app.ui.components.PhoneFormat.localPart(user?.phone); editName = user?.name.orEmpty(); editErrors = emptyMap(); editing = true
     }
 
     fun saveDetails() = viewModelScope.launch {
@@ -297,7 +297,7 @@ fun ProfileScreen(
                     RowDivider()
                     ProfileRow(
                         Icons.Filled.Phone, if (user.nameLocked) "Phone" else "Name and phone",
-                        user.phone ?: "Not set", MaterialTheme.colorScheme.onSurfaceVariant, onClick = vm::startEditing,
+                        com.trustbridge.app.ui.components.PhoneFormat.pretty(user.phone) ?: "Not set", MaterialTheme.colorScheme.onSurfaceVariant, onClick = vm::startEditing,
                     )
                     RowDivider()
                     // "My location": town + state from GPS, shown to people I deal with (AreaLocator.kt). Tap to detect again.
@@ -410,7 +410,7 @@ fun ProfileScreen(
                     } else {
                         FormField(vm.editName, { vm.editName = it }, "Full name", vm.editErrors["name"])
                     }
-                    FormField(vm.editPhone, { vm.editPhone = it }, "Phone (e.g. 0123456789)", vm.editErrors["phone"], keyboardType = KeyboardType.Phone)
+                    FormField(vm.editPhone, { vm.editPhone = it }, "Phone (e.g. 12 345 6789)", vm.editErrors["phone"], keyboardType = KeyboardType.Phone, prefix = "+60 ")
                 }
             },
             confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.saveDetails() }) { Text("Save") } },

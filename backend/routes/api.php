@@ -49,6 +49,9 @@ Route::middleware('signed')->prefix('files')->name('files.')->group(function () 
     Route::get('/shipments/{shipment}', [DealFileController::class, 'shipmentProof'])->name('shipment-proof');
     Route::get('/dispute-evidence/{evidence}', [DealFileController::class, 'disputeEvidence'])->name('dispute-evidence');
     Route::get('/return-proofs/{dispute}', [DealFileController::class, 'returnProof'])->name('return-proof');
+    Route::get('/police-reports/{report}', [DealFileController::class, 'policeReport'])->name('police-report');
+    Route::get('/chat-photos/{message}', [DealFileController::class, 'chatPhoto'])->name('chat-photo');
+    Route::get('/detail-ic/{detailRequest}', [\App\Http\Controllers\Api\DetailRequestController::class, 'icPhoto'])->name('detail-ic');
     Route::get('/avatars/{user}', [ProfileController::class, 'avatar'])->name('avatar');
     Route::get('/receipts/{deal}', [ReceiptController::class, 'show'])->name('receipt');
     Route::get('/report-packs/{deal}/{user}', [ReportPackController::class, 'show'])->name('report-pack');
@@ -66,7 +69,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/me/avatar', [ProfileController::class, 'uploadAvatar']);
     Route::delete('/me/avatar', [ProfileController::class, 'deleteAvatar']);
     // Approximate area ("Shah Alam, Selangor") shown to the other party. Text only, never GPS coordinates.
-    Route::put('/me/location', [ProfileController::class, 'updateLocation'])->middleware('throttle:10,60'); // GPS: 10 per hour
+    // GPS: max 30 attempts per hour (stops trying out coordinates); the controller also allows only 10 SAVED updates per hour,
+    // so failed attempts (e.g. an emulator still at its default US location) do not use up the 10.
+    Route::put('/me/location', [ProfileController::class, 'updateLocation'])->middleware('throttle:30,60');
     Route::delete('/me/location', [ProfileController::class, 'deleteLocation']);
     Route::get('/users/{user}/profile', [ProfileController::class, 'show'])->whereNumber('user');
     Route::post('/users/{user}/report', [ReportController::class, 'store'])->whereNumber('user')->middleware('throttle:10,1');
@@ -95,6 +100,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deals/{deal}/ship', [DealController::class, 'ship'])->whereNumber('deal');
     Route::post('/deals/{deal}/dispute', [DealController::class, 'dispute'])->whereNumber('deal');
     Route::post('/disputes/{dispute}/respond', [DisputeController::class, 'respond'])->whereNumber('dispute');
+    // Chat between buyer and seller (+ agreements during a dispute). Allowed when suspended too: the deal must be able to finish.
+    Route::get('/deals/{deal}/messages', [\App\Http\Controllers\Api\DealChatController::class, 'index'])->whereNumber('deal');
+    Route::post('/deals/{deal}/messages', [\App\Http\Controllers\Api\DealChatController::class, 'store'])->whereNumber('deal');
+    Route::post('/deals/{deal}/messages/read', [\App\Http\Controllers\Api\DealChatController::class, 'read'])->whereNumber('deal');
+    Route::post('/deals/{deal}/agreements', [\App\Http\Controllers\Api\DealChatController::class, 'propose'])->whereNumber('deal');
+    Route::post('/agreements/{agreement}/{answer}', [\App\Http\Controllers\Api\DealChatController::class, 'answer'])
+        ->whereNumber('agreement')->whereIn('answer', ['accept', 'decline', 'withdraw']);
+    // Ask the admin for the other party's details (stage 1 name + phone, stage 2 IC)
+    Route::get('/deals/{deal}/detail-requests', [\App\Http\Controllers\Api\DetailRequestController::class, 'index'])->whereNumber('deal');
+    Route::post('/deals/{deal}/detail-requests', [\App\Http\Controllers\Api\DetailRequestController::class, 'store'])->whereNumber('deal');
+    Route::post('/disputes/{dispute}/police', [DisputeController::class, 'police'])->whereNumber('dispute'); // police hold uploads
     Route::post('/evidence-requests/{evidenceRequest}/answer', [DisputeController::class, 'answer'])->whereNumber('evidenceRequest'); // admin asked for more
     // Refund after return (admin decision): buyer sends the item back, seller checks it
     Route::post('/deals/{deal}/return', [DealController::class, 'shipReturn'])->whereNumber('deal');

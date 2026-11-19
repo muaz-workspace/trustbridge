@@ -122,6 +122,18 @@ class Deal extends Model
         return $this->hasOne(Shipment::class);
     }
 
+    /** Chat between buyer and seller (DealChatService). Callers sort it (latest('id') for the newest). */
+    public function messages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DealMessage::class);
+    }
+
+    /** Proposals to settle a dispute ("we both agree: refund"). */
+    public function agreements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DealAgreement::class);
+    }
+
     public function dispute(): HasOne
     {
         return $this->hasOne(Dispute::class);
@@ -273,6 +285,10 @@ class Deal extends Model
         $answer = $this->status === self::STATUS_DISPUTED
             && $this->dispute?->evidenceRequests->contains(fn ($r) => $r->party === $role && $r->isOpen())
             ? ['answer_request'] : [];
+        // Police hold: upload my police report, then later the police result.
+        $police = $this->status === self::STATUS_DISPUTED && $this->dispute?->isOnPoliceHold()
+            && ! $this->dispute->policeReports->contains(fn ($p) => $p->user_id === $user->id && $p->kind === 'result')
+            ? ['police_upload'] : [];
 
         return match ($this->status) {
             self::STATUS_PENDING_ACCEPTANCE => ['cancel'],
@@ -283,7 +299,7 @@ class Deal extends Model
             self::STATUS_SHIPPED => $role === 'buyer'
                 ? ($this->isWithinInspectionPeriod() ? ['confirm', 'dispute'] : ['confirm'])
                 : [],
-            self::STATUS_DISPUTED => [...($role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : []), ...$answer],
+            self::STATUS_DISPUTED => [...($role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : []), ...$answer, ...$police],
             // Refund after return: the buyer sends the item back, then the seller checks it.
             self::STATUS_RETURN_REQUESTED => $role === 'buyer' ? ['return'] : [],
             self::STATUS_RETURN_SHIPPED => $role === 'seller' ? ['confirm_return', 'return_problem'] : [],

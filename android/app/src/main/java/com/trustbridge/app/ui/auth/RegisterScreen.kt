@@ -25,7 +25,7 @@ fun RegisterScreen(vm: RegisterViewModel, onRegistered: () -> Unit, onBack: () -
         val errors = vm.form.fieldErrors
         FormField(vm.name, { vm.name = it }, "Full name (as on your IC)", errors["name"])
         FormField(vm.email, { vm.email = it }, "Email", errors["email"], keyboardType = KeyboardType.Email)
-        FormField(vm.phone, { vm.phone = it }, "Phone (e.g. 0123456789)", errors["phone"], keyboardType = KeyboardType.Phone)
+        FormField(vm.phone, { vm.phone = it }, "Phone (e.g. 12 345 6789)", errors["phone"], keyboardType = KeyboardType.Phone, prefix = "+60 ")
         FormField(vm.password, { vm.password = it }, "Password (min 8 characters)", errors["password"], isPassword = true)
         FormField(
             vm.confirm, { vm.confirm = it }, "Confirm password", errors["password_confirmation"],

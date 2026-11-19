@@ -66,6 +66,14 @@ class User extends Authenticatable implements FilamentUser
         'google_id',
     ];
 
+    /** Phone numbers are always saved as +60123456789, whatever format was typed (App\Support\Phone). */
+    protected function phone(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::make(
+            set: fn (?string $value) => $value === null ? null : (\App\Support\Phone::normalize($value) ?? $value),
+        );
+    }
+
     protected function casts(): array
     {
         return [

@@ -20,6 +20,7 @@ class IcAccessLog extends Model
         'opened_ic_back' => 'Opened IC back photo',
         'opened_face_video' => 'Played face video',
         'disclosed_to_authority' => 'Released to authorities (PDF)',
+        'disclosed_to_user' => 'Released IC to the other party (details request, stage 2)',
     ];
 
     protected $fillable = ['admin_id', 'subject_user_id', 'verification_id', 'action', 'ip_address'];

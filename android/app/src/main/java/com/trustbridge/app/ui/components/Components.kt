@@ -46,6 +46,7 @@ fun FormField(
     imeAction: ImeAction = ImeAction.Next,
     onDone: (() -> Unit)? = null, // pressing the keyboard's Done key submits the form
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    prefix: String? = null, // fixed text before the input, e.g. "+60 " for phone numbers
 ) {
     var visible by remember { mutableStateOf(false) }
 
@@ -53,6 +54,7 @@ fun FormField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
+        prefix = prefix?.let { { Text(it) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,

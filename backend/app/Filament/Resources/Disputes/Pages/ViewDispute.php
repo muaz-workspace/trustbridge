@@ -29,6 +29,29 @@ class ViewDispute extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            // Cannot tell who lied: keep the money held and ask both sides for a police report (decide later).
+            Action::make('police_hold')
+                ->label('Hold for police report')
+                ->color('gray')
+                ->icon('heroicon-o-shield-exclamation')
+                ->visible(fn (Dispute $record) => $record->status === Dispute::STATUS_OPEN && $record->police_hold_at === null && auth()->user()->can('move-money'))
+                ->modalHeading('Hold for police report')
+                ->modalDescription('The money stays held. Both parties are asked to make a police report and upload it, then the police result. They are reminded every 14 days. You can still decide at any time.')
+                ->schema([
+                    Textarea::make('note')
+                        ->label('Message to both parties (shown in the app)')
+                        ->placeholder('e.g. Both of you say the other is lying. Please make a police report and upload it here.')
+                        ->rows(3)->required()->maxLength(1000),
+                ])
+                ->action(function (Dispute $record, array $data, DisputeService $disputes) {
+                    try {
+                        $disputes->holdForPolice($record, auth()->user(), $data['note']);
+                        Notification::make()->title('Dispute on police hold. Both parties were told.')->success()->send();
+                    } catch (BusinessRuleException $e) {
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                    }
+                    $this->record->refresh();
+                }),
             // Before deciding: ask one or both sides a question (they answer in the app with text + photos).
             Action::make('ask_evidence')
                 ->label('Ask for more evidence')
@@ -98,6 +121,14 @@ class ViewDispute extends ViewRecord
                 // after one return round, only refund or release
                 && ! ($decision === Dispute::DECISION_REFUND_AFTER_RETURN && $record->return_shipped_at !== null))
             ->requiresConfirmation()
+            // Both parties agreed on this outcome in the chat: start the reason with that (the admin can still edit or decide otherwise).
+            ->fillForm(function (Dispute $record) use ($decision) {
+                $agreed = \App\Services\DealChatService::acceptedAgreement($record->deal);
+
+                return $agreed && $agreed->outcome === $decision
+                    ? ['reason' => 'Both parties agreed in the chat: '.\App\Models\DealAgreement::LABELS[$agreed->outcome].($agreed->note ? " ({$agreed->note})" : '').'.']
+                    : [];
+            })
             ->modalHeading($label)
             ->modalDescription($description)
             ->schema([
@@ -160,6 +191,9 @@ class ViewDispute extends ViewRecord
                 }, Hero::tone($dispute->decision)) : null,
                 $dispute->return_problem ? Hero::pill('Seller: problem with the return', 'red') : null,
                 $dispute->evidenceRequests->contains(fn ($q) => $q->isOpen()) ? Hero::pill('Waiting for an answer', 'white') : null,
+                ($agreed = \App\Services\DealChatService::acceptedAgreement($deal))
+                    ? Hero::pill('Both parties agreed: '.\App\Models\DealAgreement::LABELS[$agreed->outcome], 'white') : null,
+                $dispute->isOnPoliceHold() ? Hero::pill('On police hold, '.$dispute->police_hold_at->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE), 'white') : null,
                 $dispute->seller_response ? Hero::pill('Seller responded', 'white') : Hero::pill('No seller response yet', 'white'),
             ])),
             stats: [
