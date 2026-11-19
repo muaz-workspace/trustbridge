@@ -34,16 +34,22 @@ val DISPUTE_REASONS = listOf(
 )
 
 /**
- * One screen, two jobs:
- *   raise   (buyer)  dealId set       -> reason + description + photos
- *   respond (seller) disputeId set    -> response + photos
+ * One screen, four jobs:
+ *   raise          (buyer)  dealId set                -> reason + description + photos
+ *   respond        (seller) disputeId set             -> response + photos
+ *   return problem (seller) isReturnProblem = true    -> what is wrong with the returned item + photos
+ *   answer         (either) requestId set             -> answer to the admin's question + photos
  */
 class DisputeViewModel(
     private val deals: DealRepository,
     private val dealId: Long,
     val disputeId: Long?, // null = raising a new dispute
+    val isReturnProblem: Boolean = false,
+    val requestId: Long? = null,     // answering an admin question
+    val question: String? = null,    // shown above the answer field
 ) : ViewModel() {
-    val isResponse get() = disputeId != null
+    val isAnswer get() = requestId != null
+    val isResponse get() = disputeId != null && !isReturnProblem && !isAnswer
     val form = FormState()
     var reason by mutableStateOf<String?>(null)
     var text by mutableStateOf("")
@@ -51,15 +57,19 @@ class DisputeViewModel(
 
     fun submit(onDone: () -> Unit) {
         val errors = buildMap {
-            if (!isResponse && reason == null) put("reason", "Choose what went wrong.")
-            if (text.isBlank()) put(if (isResponse) "response" else "description", "Please explain what happened.")
+            if (!isResponse && !isReturnProblem && !isAnswer && reason == null) put("reason", "Choose what went wrong.")
+            if (text.isBlank()) put(if (isResponse) "response" else if (isAnswer) "answer" else "description", "Please explain what happened.")
         }
         if (errors.isNotEmpty()) { form.fieldErrors = errors; return }
 
         form.loading = true; form.error = null
         viewModelScope.launch {
-            val result = if (isResponse) deals.respondToDispute(disputeId!!, text, photos.toList())
-            else deals.raiseDispute(dealId, reason!!, text, photos.toList())
+            val result = when {
+                isAnswer -> deals.answerEvidenceRequest(requestId!!, text, photos.toList())
+                isReturnProblem -> deals.reportReturnProblem(dealId, text, photos.toList())
+                isResponse -> deals.respondToDispute(disputeId!!, text, photos.toList())
+                else -> deals.raiseDispute(dealId, reason!!, text, photos.toList())
+            }
             when (result) {
                 is ApiResult.Success -> { photos.forEach { it.delete() }; onDone() }
                 is ApiResult.Error -> form.showError(result)
@@ -74,36 +84,65 @@ class DisputeViewModel(
 @Composable
 fun DisputeScreen(vm: DisputeViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     FormScreen(
-        title = if (vm.isResponse) "Respond to dispute" else "Report a problem",
-        intro = if (vm.isResponse) "Tell the admin your side. Photos of the item before sending or of the packing help."
-        else "The money stays held while an admin looks at both sides, then decides a full refund or a full release.",
+        title = when {
+            vm.isAnswer -> "Answer the admin"
+            vm.isReturnProblem -> "Problem with the return"
+            vm.isResponse -> "Respond to dispute"
+            else -> "Report a problem"
+        },
+        intro = when {
+            vm.isAnswer -> "The admin asked: \"${vm.question.orEmpty()}\" Your answer and photos help them decide."
+            vm.isReturnProblem -> "The money stays held and an admin looks at it again, then decides a full refund or a full release."
+            vm.isResponse -> "Tell the admin your side. Photos of the item before sending or of the packing help."
+            else -> "The money stays held while an admin looks at both sides, then decides a full refund or a full release."
+        },
         onBack = onBack,
     ) {
         ErrorText(vm.form.error)
         val e = vm.form.fieldErrors
 
-        if (!vm.isResponse) {
+        if (!vm.isResponse && !vm.isReturnProblem && !vm.isAnswer) {
             FormCard("What went wrong?") {
                 DISPUTE_REASONS.forEach { (value, label) -> ChoiceRow(label, vm.reason == value) { vm.reason = value } }
                 e["reason"]?.let { ErrorText(it) }
             }
         }
 
-        val field = if (vm.isResponse) "response" else "description"
-        FormCard(if (vm.isResponse) "Your response" else "Describe the problem", "Be specific: what you expected and what you received.".takeIf { !vm.isResponse }) {
+        val field = if (vm.isResponse) "response" else if (vm.isAnswer) "answer" else "description"
+        val heading = when {
+            vm.isAnswer -> "Your answer"
+            vm.isReturnProblem -> "What is wrong with the returned item?"
+            vm.isResponse -> "Your response"
+            else -> "Describe the problem"
+        }
+        val hint = when {
+            vm.isAnswer -> null
+            vm.isReturnProblem -> "For example: a different item came back, the serial no. / IMEI does not match, it is damaged, or nothing arrived."
+            vm.isResponse -> null
+            else -> "Be specific: what you expected and what you received."
+        }
+        FormCard(heading, hint) {
             OutlinedTextField(
                 value = vm.text, onValueChange = { vm.text = it },
-                label = { Text(if (vm.isResponse) "Your response" else "Describe the problem") },
+                label = { Text(heading) },
                 isError = e[field] != null, supportingText = e[field]?.let { { Text(it) } },
                 minLines = 4, modifier = Modifier.fillMaxWidth(),
             )
         }
 
-        FormCard("Evidence photos", "Optional, up to 5. The admin sees photos from both sides.") {
+        FormCard("Evidence photos", "Optional, up to 5. The admin sees photos from both sides. If the item has a serial no. or IMEI, include a clear photo of it: the admin compares it with the number the seller recorded.") {
             PhotoAttachments(vm.photos, max = 5, onAdd = { vm.photos.addAll(it) }, onRemove = { vm.photos.remove(it); it.delete() }, prefix = "evidence")
             e.keys.firstOrNull { it.startsWith("evidence") }?.let { ErrorText(e[it]) }
         }
 
-        PrimaryButton(if (vm.isResponse) "Send response" else "Submit dispute", vm.form.loading, onClick = { vm.submit(onDone) })
+        PrimaryButton(
+            when {
+                vm.isAnswer -> "Send answer"
+                vm.isReturnProblem -> "Send to admin"
+                vm.isResponse -> "Send response"
+                else -> "Submit dispute"
+            },
+            vm.form.loading, onClick = { vm.submit(onDone) },
+        )
     }
 }

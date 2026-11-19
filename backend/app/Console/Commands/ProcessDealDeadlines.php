@@ -22,7 +22,7 @@ class ProcessDealDeadlines extends Command
         $result = $deadlines->run();
 
         $this->info(sprintf(
-            'Refunded (not shipped in time): %d · Released (inspection over): %d · Failed (will retry): %d · Reminders sent: %d',
+            'Refunded (deadline passed): %d · Released (deadline passed): %d · Failed (will retry): %d · Reminders sent: %d',
             $result['refunded'], $result['released'], $result['failed'], $result['reminded'],
         ));
 

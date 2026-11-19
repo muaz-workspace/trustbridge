@@ -96,6 +96,43 @@ class ShipAndDisputeTest extends TestCase
         ], ['Accept' => 'application/json'])->assertStatus(409)->assertJsonPath('error_code', 'NOT_FUNDS_HELD');
     }
 
+    public function test_seller_can_record_the_serial_number_when_shipping(): void
+    {
+        $deal = Deal::factory()->withBuyer(Deal::STATUS_FUNDS_HELD)->create();
+        Sanctum::actingAs($deal->seller);
+
+        $this->post("/api/deals/{$deal->id}/ship", [
+            'courier' => 'J&T',
+            'tracking_number' => 'JT123',
+            'proof_photo' => UploadedFile::fake()->image('receipt.jpg'),
+            'serial_number' => ' c02xk1abjg5h ',
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.shipment.serial_number', 'C02XK1ABJG5H'); // trimmed, upper case
+
+        $this->assertDatabaseHas('transaction_events', [
+            'deal_id' => $deal->id, 'note' => 'Shipped with J&T, tracking JT123, serial C02XK1ABJG5H',
+        ]);
+        // The buyer sees the same number on the deal
+        Sanctum::actingAs($deal->buyer);
+        $this->getJson("/api/deals/{$deal->id}")->assertJsonPath('data.shipment.serial_number', 'C02XK1ABJG5H');
+    }
+
+    public function test_serial_number_is_optional_and_checked(): void
+    {
+        $deal = Deal::factory()->withBuyer(Deal::STATUS_FUNDS_HELD)->create();
+        Sanctum::actingAs($deal->seller);
+
+        $this->post("/api/deals/{$deal->id}/ship", [
+            'courier' => 'J&T', 'tracking_number' => 'JT1', 'proof_photo' => UploadedFile::fake()->image('r.jpg'),
+            'serial_number' => '<script>',
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('serial_number');
+
+        $this->post("/api/deals/{$deal->id}/ship", [
+            'courier' => 'J&T', 'tracking_number' => 'JT1', 'proof_photo' => UploadedFile::fake()->image('r.jpg'),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.shipment.serial_number', null);
+    }
+
     public function test_ship_validation(): void
     {
         $deal = Deal::factory()->withBuyer(Deal::STATUS_FUNDS_HELD)->create();

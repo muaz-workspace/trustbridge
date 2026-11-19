@@ -101,6 +101,9 @@ object Routes {
     const val SHIP = "deals/{id}/ship"
     const val DISPUTE = "deals/{id}/dispute"
     const val RESPOND = "deals/{id}/respond/{disputeId}"
+    const val SEND_BACK = "deals/{id}/send-back"           // refund after return: buyer
+    const val RETURN_PROBLEM = "deals/{id}/return-problem" // refund after return: seller
+    const val ANSWER = "deals/{id}/answer/{requestId}?q={q}" // answer an admin question
     const val PROFILE = "profile"
     const val CHANGE_PASSWORD = "profile/password"
     const val PUBLIC_PROFILE = "users/{id}"
@@ -114,6 +117,9 @@ object Routes {
     fun ship(id: Long) = "deals/$id/ship"
     fun dispute(id: Long) = "deals/$id/dispute"
     fun respond(id: Long, disputeId: Long) = "deals/$id/respond/$disputeId"
+    fun sendBack(id: Long) = "deals/$id/send-back"
+    fun returnProblem(id: Long) = "deals/$id/return-problem"
+    fun answer(id: Long, requestId: Long, question: String) = "deals/$id/answer/$requestId?q=${android.net.Uri.encode(question)}"
     fun publicProfile(userId: Long) = "users/$userId"
     fun reportUser(userId: Long, name: String) = "users/$userId/report?name=${android.net.Uri.encode(name)}"
 }
@@ -278,6 +284,35 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onRespond = { disputeId -> nav.navigate(Routes.respond(id, disputeId)) },
                 onPartyClick = { userId -> nav.navigate(Routes.publicProfile(userId)) },
                 onBack = { if (!nav.popBackStack()) goTo(Routes.HOME) },
+                onSendBack = { nav.navigate(Routes.sendBack(id)) },
+                onReturnProblem = { nav.navigate(Routes.returnProblem(id)) },
+                onAnswer = { requestId, question -> nav.navigate(Routes.answer(id, requestId, question)) },
+            )
+        }
+        composable(Routes.ANSWER, arguments = listOf(navArgument("q") { type = NavType.StringType; defaultValue = "" })) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            val requestId = entry.arguments?.getString("requestId")!!.toLong()
+            val question = entry.arguments?.getString("q").orEmpty()
+            DisputeScreen(
+                vm = appViewModel { DisputeViewModel(container.dealRepository, id, disputeId = null, requestId = requestId, question = question) },
+                onDone = { nav.popBackStack() },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.SEND_BACK) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            ShipScreen(
+                vm = appViewModel { ShipViewModel(container.dealRepository, id, isReturn = true) },
+                onShipped = { nav.popBackStack() },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.RETURN_PROBLEM) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            DisputeScreen(
+                vm = appViewModel { DisputeViewModel(container.dealRepository, id, disputeId = null, isReturnProblem = true) },
+                onDone = { nav.popBackStack() },
+                onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.SHIP) { entry ->

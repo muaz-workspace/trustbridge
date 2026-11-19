@@ -88,6 +88,7 @@ class DealInfolist
                     ->schema([
                         TextEntry::make('shipment.courier')->label('Courier'),
                         TextEntry::make('shipment.tracking_number')->label('Tracking number')->copyable(),
+                        TextEntry::make('shipment.serial_number')->label('Serial no. / IMEI')->copyable()->placeholder('Not given'),
                         TextEntry::make('shipment.shipped_at')->label('Shipped at')->dateTime(),
                         ImageEntry::make('shipment_proof')
                             ->label('Proof photo')

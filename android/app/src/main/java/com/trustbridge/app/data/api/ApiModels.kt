@@ -162,6 +162,8 @@ data class DealDto(
     @SerialName("inspection_ends_at") val inspectionEndsAt: String? = null,
     @SerialName("ship_by") val shipBy: String? = null,                  // FUNDS_HELD: ship before this or the buyer is refunded
     @SerialName("auto_release_at") val autoReleaseAt: String? = null,   // SHIPPED: money released automatically at this time
+    @SerialName("return_due_at") val returnDueAt: String? = null,       // RETURN_REQUESTED: buyer must send the item back by then
+    @SerialName("return_check_ends_at") val returnCheckEndsAt: String? = null, // RETURN_SHIPPED: seller must check it by then
     @SerialName("accepted_at") val acceptedAt: String? = null,
     @SerialName("paid_at") val paidAt: String? = null,
     @SerialName("shipped_at") val shippedAt: String? = null,
@@ -187,6 +189,7 @@ data class ShipmentDto(
     val courier: String,
     @SerialName("tracking_number") val trackingNumber: String,
     @SerialName("tracking_url") val trackingUrl: String? = null,
+    @SerialName("serial_number") val serialNumber: String? = null, // serial no. / IMEI the seller recorded
     @SerialName("shipped_at") val shippedAt: String? = null,
     @SerialName("proof_photo_url") val proofPhotoUrl: String? = null,
 )
@@ -201,10 +204,33 @@ data class DisputeDto(
     val reason: String,
     val description: String,
     @SerialName("seller_response") val sellerResponse: String? = null,
-    val decision: String? = null,                                 // refund / release
+    val decision: String? = null,                                 // refund / release / refund_after_return
     @SerialName("decision_reason") val decisionReason: String? = null,
     @SerialName("decided_at") val decidedAt: String? = null,
     val evidence: List<EvidenceDto> = emptyList(),
+    @SerialName("return") val returnParcel: ReturnParcelDto? = null,  // refund after return: what the buyer sent back
+    @SerialName("return_problem") val returnProblem: String? = null,   // seller: the returned item is not right
+    val requests: List<EvidenceRequestDto> = emptyList(),            // admin questions to ME (not the other party's)
+)
+
+/** "Ask for more evidence": an admin question to me in a dispute, and my answer once given. */
+@Serializable
+data class EvidenceRequestDto(
+    val id: Long,
+    val question: String,
+    val answer: String? = null,
+    @SerialName("asked_at") val askedAt: String? = null,
+    @SerialName("answered_at") val answeredAt: String? = null,
+)
+
+/** The parcel the buyer sent back ("refund after return"). */
+@Serializable
+data class ReturnParcelDto(
+    val courier: String,
+    @SerialName("tracking_number") val trackingNumber: String,
+    @SerialName("tracking_url") val trackingUrl: String? = null,
+    @SerialName("shipped_at") val shippedAt: String? = null,
+    @SerialName("proof_photo_url") val proofPhotoUrl: String? = null,
 )
 
 @Serializable

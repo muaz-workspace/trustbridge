@@ -35,6 +35,8 @@ class UserDeletionService
         Deal::STATUS_FUNDS_HELD,
         Deal::STATUS_SHIPPED,
         Deal::STATUS_DISPUTED,
+        Deal::STATUS_RETURN_REQUESTED,
+        Deal::STATUS_RETURN_SHIPPED,
     ];
 
     /** Deal states with no money yet: cancelled automatically when the user is deleted. */

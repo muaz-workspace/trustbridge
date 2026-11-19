@@ -38,6 +38,7 @@ class ListDeals extends ListRecords
         'to_ship' => ['Waiting to ship', [Deal::STATUS_FUNDS_HELD], 'info'],
         'to_confirm' => ['Waiting for buyer', [Deal::STATUS_SHIPPED], 'info'],
         'disputed' => ['Disputed', [Deal::STATUS_DISPUTED], 'danger'],
+        'returning' => ['Item returning', [Deal::STATUS_RETURN_REQUESTED, Deal::STATUS_RETURN_SHIPPED], 'warning'],
     ];
 
     public function getTabs(): array

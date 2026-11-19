@@ -12,6 +12,7 @@ class Shipment extends Model
         'deal_id',
         'courier',
         'tracking_number',
+        'serial_number',
         'proof_photo_path',
         'shipped_at',
     ];

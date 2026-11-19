@@ -48,6 +48,7 @@ Route::middleware('signed')->prefix('files')->name('files.')->group(function () 
     Route::get('/deal-photos/{photo}', [DealFileController::class, 'dealPhoto'])->name('deal-photo');
     Route::get('/shipments/{shipment}', [DealFileController::class, 'shipmentProof'])->name('shipment-proof');
     Route::get('/dispute-evidence/{evidence}', [DealFileController::class, 'disputeEvidence'])->name('dispute-evidence');
+    Route::get('/return-proofs/{dispute}', [DealFileController::class, 'returnProof'])->name('return-proof');
     Route::get('/avatars/{user}', [ProfileController::class, 'avatar'])->name('avatar');
     Route::get('/receipts/{deal}', [ReceiptController::class, 'show'])->name('receipt');
     Route::get('/report-packs/{deal}/{user}', [ReportPackController::class, 'show'])->name('report-pack');
@@ -94,6 +95,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/deals/{deal}/ship', [DealController::class, 'ship'])->whereNumber('deal');
     Route::post('/deals/{deal}/dispute', [DealController::class, 'dispute'])->whereNumber('deal');
     Route::post('/disputes/{dispute}/respond', [DisputeController::class, 'respond'])->whereNumber('dispute');
+    Route::post('/evidence-requests/{evidenceRequest}/answer', [DisputeController::class, 'answer'])->whereNumber('evidenceRequest'); // admin asked for more
+    // Refund after return (admin decision): buyer sends the item back, seller checks it
+    Route::post('/deals/{deal}/return', [DealController::class, 'shipReturn'])->whereNumber('deal');
+    Route::post('/deals/{deal}/return/received', [DealController::class, 'confirmReturn'])->whereNumber('deal');
+    Route::post('/deals/{deal}/return/problem', [DealController::class, 'returnProblem'])->whereNumber('deal');
 
     // After the deal ended: rate the other party (once)
     Route::post('/deals/{deal}/review', [ReviewController::class, 'store'])->whereNumber('deal');

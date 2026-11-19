@@ -32,6 +32,7 @@ class PrivateFileController extends Controller
         'deal-photos' => [DealPhoto::class, 'path'],
         'shipments' => [Shipment::class, 'proof_photo_path'],
         'dispute-evidence' => [DisputeEvidence::class, 'path'],
+        'return-proofs' => [\App\Models\Dispute::class, 'return_proof_photo_path'], // parcel the buyer sent back
         'report-photos' => [UserReportPhoto::class, 'path'],
     ];
 

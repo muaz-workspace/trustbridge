@@ -22,7 +22,7 @@ class DealController extends Controller
     public const CONDITIONS = ['new', 'like_new', 'good', 'fair'];
 
     /** What we load whenever we return a full deal. */
-    public const DETAIL_RELATIONS = ['seller', 'buyer', 'photos', 'events.actor', 'shipment', 'dispute.evidence', 'reviews'];
+    public const DETAIL_RELATIONS = ['seller', 'buyer', 'photos', 'events.actor', 'shipment', 'dispute.evidence', 'dispute.evidenceRequests', 'reviews'];
 
     public function __construct(
         private DealService $deals,
@@ -170,7 +170,7 @@ class DealController extends Controller
 
     /**
      * POST /api/deals/{deal}/ship (multipart) - seller only, after payment.
-     * Fields: courier, tracking_number, proof_photo (image)
+     * Fields: courier, tracking_number, proof_photo (image), serial_number (optional: serial no. / IMEI of the item)
      */
     public function ship(Request $request, Deal $deal): DealResource
     {
@@ -178,9 +178,53 @@ class DealController extends Controller
             'courier' => ['required', 'string', 'max:50'],
             'tracking_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\-]+$/'],
             'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'serial_number' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-\/ ]+$/'],
+        ]);
+        $serial = isset($data['serial_number']) ? strtoupper(trim($data['serial_number'])) : null;
+
+        $deal = $this->deals->ship($deal, $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'), $serial ?: null);
+
+        return new DealResource($deal->load(self::DETAIL_RELATIONS));
+    }
+
+    /**
+     * POST /api/deals/{deal}/return (multipart) - buyer, RETURN_REQUESTED ("refund after return"):
+     * the item is sent back. Fields: courier, tracking_number, proof_photo (image)
+     */
+    public function shipReturn(Request $request, Deal $deal, DisputeService $disputes): DealResource
+    {
+        $data = $request->validate([
+            'courier' => ['required', 'string', 'max:50'],
+            'tracking_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\-]+$/'],
+            'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
-        $deal = $this->deals->ship($deal, $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'));
+        $deal = $disputes->shipReturn($deal->load('dispute'), $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'));
+
+        return new DealResource($deal->load(self::DETAIL_RELATIONS));
+    }
+
+    /** POST /api/deals/{deal}/return/received - seller: the item came back, so the buyer is refunded. */
+    public function confirmReturn(Request $request, Deal $deal, DisputeService $disputes): DealResource
+    {
+        $deal = $disputes->confirmReturn($deal->load('dispute'), $request->user());
+
+        return new DealResource($deal->load(self::DETAIL_RELATIONS));
+    }
+
+    /**
+     * POST /api/deals/{deal}/return/problem (multipart) - seller: the returned item is not right.
+     * Fields: description, evidence[] (0-5 images). The admin decides again.
+     */
+    public function returnProblem(Request $request, Deal $deal, DisputeService $disputes): DealResource
+    {
+        $data = $request->validate([
+            'description' => ['required', 'string', 'max:2000'],
+            'evidence' => ['nullable', 'array', 'max:5'],
+            'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $deal = $disputes->reportReturnProblem($deal->load('dispute'), $request->user(), $data['description'], $request->file('evidence', []));
 
         return new DealResource($deal->load(self::DETAIL_RELATIONS));
     }

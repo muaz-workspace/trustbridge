@@ -147,6 +147,7 @@ interface ApiService {
         @Part("courier") courier: RequestBody,
         @Part("tracking_number") trackingNumber: RequestBody,
         @Part proofPhoto: MultipartBody.Part,
+        @Part("serial_number") serialNumber: RequestBody? = null, // optional; left out when null
     ): DataWrapper<DealDto>
 
     /** Buyer: "item received and OK". Releases the money (seller payout becomes pending). */
@@ -163,6 +164,40 @@ interface ApiService {
         @Path("id") id: Long,
         @Part("reason") reason: RequestBody,
         @Part("description") description: RequestBody,
+        @Part evidence: List<MultipartBody.Part>,
+    ): DataWrapper<DealDto>
+
+    // ---------- Refund after return (admin decision) ----------
+
+    /** Buyer sends the item back: courier, tracking number, photo of the parcel. */
+    @Multipart
+    @POST("deals/{id}/return")
+    suspend fun shipReturn(
+        @Path("id") id: Long,
+        @Part("courier") courier: RequestBody,
+        @Part("tracking_number") trackingNumber: RequestBody,
+        @Part proofPhoto: MultipartBody.Part,
+    ): DataWrapper<DealDto>
+
+    /** Seller: the item came back as sent. The buyer is refunded. */
+    @POST("deals/{id}/return/received")
+    suspend fun confirmReturn(@Path("id") id: Long): DataWrapper<DealDto>
+
+    /** Seller: the returned item is not right. The admin decides again. */
+    @Multipart
+    @POST("deals/{id}/return/problem")
+    suspend fun reportReturnProblem(
+        @Path("id") id: Long,
+        @Part("description") description: RequestBody,
+        @Part evidence: List<MultipartBody.Part>,
+    ): DataWrapper<DealDto>
+
+    /** Answer an admin question in a dispute (text + up to 5 photos). */
+    @Multipart
+    @POST("evidence-requests/{id}/answer")
+    suspend fun answerEvidenceRequest(
+        @Path("id") requestId: Long,
+        @Part("answer") answer: RequestBody,
         @Part evidence: List<MultipartBody.Part>,
     ): DataWrapper<DealDto>
 

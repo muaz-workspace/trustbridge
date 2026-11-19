@@ -30,6 +30,23 @@ class DealProgressTest {
     @Test fun completedHasAllStepsDone() =
         assertEquals(List(5) { StepState.DONE }, progressSteps(deal("COMPLETED")).map { it.state })
 
+    // Refund after return: still at "Shipped", last step shows the item is going back
+    @Test fun returnReplacesLastStep() {
+        assertEquals("Returning" to StepState.PROBLEM, states(deal("RETURN_REQUESTED")).last())
+        assertEquals("Returning" to StepState.PROBLEM, states(deal("RETURN_SHIPPED")).last())
+    }
+
+    @Test fun returnRequestedCountsDownForTheBuyerToSendItBack() {
+        val d = deal("RETURN_REQUESTED").copy(returnDueAt = "2026-11-25T00:00:00Z")
+        assertEquals("Time left to send it back", currentDeadline(d)!!.title)
+        assertEquals("Buyer must send it back within", currentDeadline(d.copy(myRole = "seller"))!!.title)
+    }
+
+    @Test fun returnShippedCountsDownForTheSellerToCheckIt() {
+        val d = deal("RETURN_SHIPPED", role = "seller").copy(returnCheckEndsAt = "2026-11-25T00:00:00Z")
+        assertEquals("Time left to check the returned item", currentDeadline(d)!!.title)
+    }
+
     @Test fun disputeReplacesLastStep() =
         assertEquals("Disputed" to StepState.PROBLEM, states(deal("DISPUTED")).last())
 

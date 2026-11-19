@@ -104,7 +104,7 @@ fun PaymentScreen(vm: PaymentViewModel, onViewDeal: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
             val deal = vm.deal
             when (deal?.status) {
-                "FUNDS_HELD", "SHIPPED", "COMPLETED", "DISPUTED" ->
+                "FUNDS_HELD", "SHIPPED", "COMPLETED", "DISPUTED", "RETURN_REQUESTED", "RETURN_SHIPPED" ->
                     ResultCard(
                         Icons.Filled.Lock, successColor(), "Payment received",
                         "${formatPrice(deal.price)} is now held safely by TrustBridge. The seller has been told to ship, " +

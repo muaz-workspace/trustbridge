@@ -28,4 +28,21 @@ class DisputeController extends Controller
 
         return new DealResource($dispute->deal->load(DealController::DETAIL_RELATIONS));
     }
+
+    /**
+     * POST /api/evidence-requests/{evidenceRequest}/answer (multipart) - buyer or seller answers the admin's question.
+     * Fields: answer, evidence[] (0-5 images)
+     */
+    public function answer(Request $request, \App\Models\EvidenceRequest $evidenceRequest): DealResource
+    {
+        $data = $request->validate([
+            'answer' => ['required', 'string', 'max:2000'],
+            'evidence' => ['nullable', 'array', 'max:5'],
+            'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        $this->disputes->answerRequest($evidenceRequest, $request->user(), $data['answer'], $request->file('evidence', []));
+
+        return new DealResource($evidenceRequest->dispute->deal->load(DealController::DETAIL_RELATIONS));
+    }
 }

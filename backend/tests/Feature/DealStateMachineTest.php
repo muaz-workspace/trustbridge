@@ -22,9 +22,10 @@ class DealStateMachineTest extends TestCase
         Deal::STATUS_PENDING_ACCEPTANCE, Deal::STATUS_AWAITING_PAYMENT, Deal::STATUS_PAYMENT_PENDING,
         Deal::STATUS_FUNDS_HELD, Deal::STATUS_SHIPPED, Deal::STATUS_COMPLETED,
         Deal::STATUS_DISPUTED, Deal::STATUS_REFUNDED, Deal::STATUS_CANCELLED,
+        Deal::STATUS_RETURN_REQUESTED, Deal::STATUS_RETURN_SHIPPED,
     ];
 
-    /** The 12 allowed moves from CLAUDE.md, written out by hand (not copied from the class). */
+    /** The 17 allowed moves from CLAUDE.md, written out by hand (not copied from the class). */
     public static function allowedMoves(): array
     {
         return [
@@ -40,6 +41,12 @@ class DealStateMachineTest extends TestCase
             ['SHIPPED', 'DISPUTED'],
             ['DISPUTED', 'COMPLETED'],
             ['DISPUTED', 'REFUNDED'],
+            // Refund after return
+            ['DISPUTED', 'RETURN_REQUESTED'],
+            ['RETURN_REQUESTED', 'RETURN_SHIPPED'],
+            ['RETURN_REQUESTED', 'COMPLETED'],
+            ['RETURN_SHIPPED', 'REFUNDED'],
+            ['RETURN_SHIPPED', 'DISPUTED'],
         ];
     }
 
