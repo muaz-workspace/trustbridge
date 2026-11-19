@@ -105,6 +105,7 @@ object Routes {
     const val RETURN_PROBLEM = "deals/{id}/return-problem" // refund after return: seller
     const val ANSWER = "deals/{id}/answer/{requestId}?q={q}" // answer an admin question
     const val POLICE = "deals/{id}/police/{disputeId}?kind={kind}" // police hold: report or result
+    const val CHAT = "deals/{id}/chat"                              // chat with the other party
     const val PROFILE = "profile"
     const val CHANGE_PASSWORD = "profile/password"
     const val PUBLIC_PROFILE = "users/{id}"
@@ -120,6 +121,7 @@ object Routes {
     fun respond(id: Long, disputeId: Long) = "deals/$id/respond/$disputeId"
     fun sendBack(id: Long) = "deals/$id/send-back"
     fun returnProblem(id: Long) = "deals/$id/return-problem"
+    fun chat(id: Long) = "deals/$id/chat"
     fun police(id: Long, disputeId: Long, kind: String) = "deals/$id/police/$disputeId?kind=$kind"
     fun answer(id: Long, requestId: Long, question: String) = "deals/$id/answer/$requestId?q=${android.net.Uri.encode(question)}"
     fun publicProfile(userId: Long) = "users/$userId"
@@ -290,6 +292,19 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                 onReturnProblem = { nav.navigate(Routes.returnProblem(id)) },
                 onAnswer = { requestId, question -> nav.navigate(Routes.answer(id, requestId, question)) },
                 onPoliceUpload = { disputeId, kind -> nav.navigate(Routes.police(id, disputeId, kind)) },
+                onChat = { nav.navigate(Routes.chat(id)) },
+            )
+        }
+        composable(
+            Routes.CHAT,
+            // A chat push opens trustbridge://deals/{id}/chat
+            deepLinks = listOf(navDeepLink { uriPattern = "trustbridge://deals/{id}/chat" }),
+        ) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            com.trustbridge.app.ui.chat.ChatScreen(
+                vm = appViewModel { com.trustbridge.app.ui.chat.ChatViewModel(container.dealRepository, id) },
+                title = "Chat",
+                onBack = { if (!nav.popBackStack()) goTo(Routes.dealDetail(id)) },
             )
         }
         composable(Routes.POLICE, arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "report" })) { entry ->

@@ -29,7 +29,7 @@ The escrow state rules sit inside Laravel, so both the app and the admin panel g
 
 **Added after FYP1** (sections 11 to 18): mandatory GPS location, manual seller payout, automatic deadlines and reminders, staff roles and IC protection, reviews and user reports, push notifications with an in-app inbox, account security features.
 
-**Out of scope:** partial refunds, email notifications (except the forgot-password code), in-app chat, live-money processing, automatic IC checks against government records.
+**Out of scope:** partial refunds, email notifications (except the forgot-password code), live-money processing, automatic IC checks against government records.
 
 ## 2. Actors and use cases
 
@@ -158,6 +158,8 @@ A dispute freezes the money until an admin decides full refund or full release.
 1. The deal becomes RETURN\_REQUESTED. The buyer must send the item back within 5 days (`TRUSTBRIDGE_RETURN_DAYS`) with a courier, tracking number and parcel photo, or the payment is released to the seller automatically.
 2. The deal becomes RETURN\_SHIPPED. The seller has 3 days (`TRUSTBRIDGE_RETURN_CHECK_DAYS`) to tap **Item received back** (the buyer is refunded) or **Problem with the return** (a different item, a serial no. / IMEI that does not match the one recorded when shipping, damaged, nothing arrived). If the seller does neither, the buyer is refunded automatically.
 3. A problem report reopens the dispute; the admin sees the return parcel and the seller's report and decides **refund** or **release** (a second return is not offered).
+
+**Chat and agreements.** Once both parties have joined, they can chat in the deal (text and photos; the chat stays readable but closed after the deal ends). Many disputes are a misunderstanding, so during a dispute either side can **propose an agreement** (full refund, release, or refund after return) that the other accepts or declines. The admin reads the chat on the deal and dispute pages; an accepted agreement shows "Both parties agreed: …" and pre-fills the decision reason, but the admin still clicks the decision, so no money moves because of the chat. The app reminds users to keep payment inside TrustBridge and never share an OTP.
 
 **Police hold** (when the admin cannot tell who lied). The admin taps **Hold for police report** with a message to both parties. The deal stays DISPUTED, so the money stays held and nothing is decided automatically. Each party makes a police report (the existing police report pack helps) and uploads the report number and a photo; when the case is settled they upload the police result. Each side sees only its own files; the admin sees both on the dispute page. Parties without a result are reminded every 14 days, and the dashboard lists these disputes as "Waiting for police" with how long they have waited. The admin can still decide at any time.
 

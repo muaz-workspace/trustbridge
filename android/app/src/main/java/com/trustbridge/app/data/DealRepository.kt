@@ -1,6 +1,9 @@
 package com.trustbridge.app.data
 
+import com.trustbridge.app.data.api.AgreementRequest
 import com.trustbridge.app.data.api.ApiResult
+import com.trustbridge.app.data.api.ChatMessageDto
+import com.trustbridge.app.data.api.ChatMessagesResponse
 import com.trustbridge.app.data.api.ApiService
 import com.trustbridge.app.data.api.CancelRequest
 import com.trustbridge.app.data.api.DealDto
@@ -73,6 +76,21 @@ class DealRepository(private val api: ApiService) {
     suspend fun reportReturnProblem(id: Long, description: String, photos: List<File>): ApiResult<DealDto> = safeApiCall {
         api.reportReturnProblem(id, description.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
     }
+
+    // ---------- Chat ----------
+
+    suspend fun chatMessages(id: Long, after: Long = 0): ApiResult<ChatMessagesResponse> = safeApiCall { api.chatMessages(id, after) }
+
+    suspend fun sendChatMessage(id: Long, body: String, photo: File?): ApiResult<ChatMessageDto> = safeApiCall {
+        api.sendChatMessage(id, body.trim().takeIf { it.isNotEmpty() }?.asText(), photo?.asImagePart("photo")).data
+    }
+
+    suspend fun markChatRead(id: Long): ApiResult<Unit> = safeApiCall { api.markChatRead(id) }
+
+    suspend fun proposeAgreement(id: Long, outcome: String, note: String): ApiResult<DealDto> =
+        safeApiCall { api.proposeAgreement(id, AgreementRequest(outcome, note.trim().ifBlank { null })).data }
+
+    suspend fun answerAgreement(agreementId: Long, answer: String): ApiResult<DealDto> = safeApiCall { api.answerAgreement(agreementId, answer).data }
 
     /** Police hold: upload my police report ([isResult] false) or the police result (true). */
     suspend fun uploadPolice(disputeId: Long, isResult: Boolean, reportNumber: String, photo: File, note: String): ApiResult<DealDto> = safeApiCall {

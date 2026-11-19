@@ -102,6 +102,10 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
   (open/resolved), decision (refund/release/refund_after_return), decision_reason, decided_by, decided_at,
   return_courier, return_tracking_number, return_proof_photo_path, return_shipped_at, return_problem, return_problem_at,
   return_reminder_sent_at, return_check_reminder_sent_at
+- **deal_messages** (deal_id, user_id null = system line, body, photo_path), **deal_chat_reads** (deal_id, user_id, last_read_id),
+  **deal_agreements** (deal_id, proposed_by, outcome refund/release/refund_after_return, note, status pending/accepted/declined/withdrawn):
+  chat between buyer and seller (`DealChatService`; open once both joined, read-only after a final state, 30/min, push only, no inbox row);
+  an accepted agreement shows "Both parties agreed" to the admin and pre-fills the reason, the admin still decides
 - **police_reports**: id, dispute_id, user_id, kind (report/result), report_number, file_path, note; disputes also has police_hold_at,
   police_hold_note, police_reminder_sent_at ("Hold for police report": money stays held, deal stays DISPUTED, reminders every 14 days)
 - **evidence_requests**: id, dispute_id, party (buyer/seller), question, requested_by (admin), answer, answered_at
@@ -144,6 +148,8 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | POST | /deals/{id}/return (courier, tracking_number, proof_photo) | Buyer, RETURN_REQUESTED |
 | POST | /deals/{id}/return/received · /deals/{id}/return/problem (description, evidence[]) | Seller, RETURN_SHIPPED |
 | POST | /evidence-requests/{id}/answer (answer, evidence[]) | The party the admin asked, dispute open |
+| GET, POST | /deals/{id}/messages (?after=ID; body and/or photo) · POST /deals/{id}/messages/read | Buyer or seller, both joined |
+| POST | /deals/{id}/agreements (outcome, note) · /agreements/{id}/accept · decline · withdraw | Buyer or seller, dispute open |
 | POST | /disputes/{id}/police (kind report/result, report_number, file jpg/png/pdf, note) | Buyer or seller, dispute on police hold |
 | POST | /deals/{id}/review (rating 1-5, comment) | Party, after COMPLETED / REFUNDED, once |
 | POST, DELETE | /devices (Firebase token for push notifications) | User |
@@ -195,7 +201,7 @@ same IC is on another account. Reports (user reports: resolve with no action / f
 suspend, reporter is notified). Transactions has "Download receipt" for finished deals.
 
 ## Out of scope (do not build unless asked)
-Partial refunds, email notifications (except the forgot-password code), in-app chat, live money, automatic IC checks against government
+Partial refunds, email notifications (except the forgot-password code), live money, automatic IC checks against government
 records. (Auto-release, the seller dispatch deadline and push notifications were added after the build order.)
 
 ## Build order (backend first)

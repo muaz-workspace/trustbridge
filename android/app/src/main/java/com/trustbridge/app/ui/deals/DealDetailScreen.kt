@@ -115,6 +115,29 @@ class DealDetailViewModel(
         }
     }
 
+    /** Dispute: propose how to settle it, or answer the other party's proposal (accept / decline / withdraw). */
+    fun proposeAgreement(outcome: String, note: String) {
+        busy = true; error = null
+        viewModelScope.launch {
+            when (val r = deals.proposeAgreement(dealId, outcome, note)) {
+                is ApiResult.Success -> deal = r.data
+                is ApiResult.Error -> error = r.message
+            }
+            busy = false
+        }
+    }
+
+    fun answerAgreement(agreementId: Long, answer: String) {
+        busy = true; error = null
+        viewModelScope.launch {
+            when (val r = deals.answerAgreement(agreementId, answer)) {
+                is ApiResult.Success -> deal = r.data
+                is ApiResult.Error -> error = r.message
+            }
+            busy = false
+        }
+    }
+
     /** Refund after return: seller confirms the item came back. The buyer is refunded. */
     fun confirmReturn() {
         busy = true; error = null
@@ -174,6 +197,7 @@ fun DealDetailScreen(
     onSendBack: () -> Unit = {},      // refund after return: buyer sends the item back
     onAnswer: (requestId: Long, question: String) -> Unit = { _, _ -> }, // answer an admin question
     onPoliceUpload: (disputeId: Long, kind: String) -> Unit = { _, _ -> }, // police hold: report, then result
+    onChat: () -> Unit = {},                                                // chat with the other party
     onReturnProblem: () -> Unit = {}, // refund after return: seller reports the returned item is not right
 ) {
     // Reload every time the screen is shown again (e.g. after coming back from the Stripe page).
@@ -236,6 +260,14 @@ fun DealDetailScreen(
                 onPoliceUpload = { deal.dispute?.let { d -> onPoliceUpload(d.id, policeUploadKind(d)) } },
                 onReturnProblem = onReturnProblem,
             )
+
+            // ---- Chat with the other party (+ agreement during a dispute) ----
+            if (deal.chatOpen) {
+                OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onChat, modifier = Modifier.fillMaxWidth()) {
+                    Text(com.trustbridge.app.ui.chat.chatButtonLabel(if (deal.myRole == "seller") "buyer" else "seller", deal.chatUnread))
+                }
+            }
+            if (deal.status == "DISPUTED" && deal.dispute?.status == "open") AgreementCard(deal, vm)
 
             // ---- Invite (still waiting for the other person to join) ----
             if (deal.status == "PENDING_ACCEPTANCE" && deal.openRole != null) {
@@ -561,6 +593,58 @@ private fun ActionPanel(
                 }
             }
         }
+    }
+}
+
+/**
+ * Dispute: tell the admin what you both agreed. One side proposes an outcome, the other accepts or declines.
+ * The admin still makes the decision; an accepted agreement just shows "Both parties agreed" on their page.
+ */
+@Composable
+private fun AgreementCard(deal: DealDto, vm: DealDetailViewModel) {
+    var proposing by remember { mutableStateOf(false) }
+    val a = deal.agreement
+    val other = if (deal.myRole == "seller") "buyer" else "seller"
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Agree on a solution", style = MaterialTheme.typography.titleSmall)
+            when {
+                a == null -> {
+                    Text("Talked it over in the chat? Propose what you both accept. The admin sees it and makes the final decision.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { proposing = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Propose an agreement") }
+                }
+                a.status == "accepted" -> Text("You both agreed: ${com.trustbridge.app.ui.chat.outcomeLabel(a.outcome)}. The admin will make the final decision.", color = successColor())
+                a.proposedByMe -> {
+                    Text("You proposed: ${com.trustbridge.app.ui.chat.outcomeLabel(a.outcome)}. Waiting for the $other.")
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.answerAgreement(a.id, "withdraw") }, enabled = !vm.busy) { Text("Withdraw") }
+                }
+                else -> {
+                    Text("The $other proposes: ${com.trustbridge.app.ui.chat.outcomeLabel(a.outcome)}" + (a.note?.let { " ($it)" } ?: "") + ".", fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { vm.answerAgreement(a.id, "accept") }, enabled = !vm.busy, modifier = Modifier.weight(1f)) { Text("Accept") }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { vm.answerAgreement(a.id, "decline") }, enabled = !vm.busy, modifier = Modifier.weight(1f)) { Text("Decline", color = dangerColor()) }
+                    }
+                }
+            }
+        }
+    }
+    if (proposing) {
+        var outcome by remember { mutableStateOf("refund_after_return") }
+        var note by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { proposing = false },
+            title = { Text("Propose an agreement") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.trustbridge.app.ui.chat.OUTCOMES.forEach { o ->
+                        com.trustbridge.app.ui.components.ChoiceRow(com.trustbridge.app.ui.chat.outcomeLabel(o).replaceFirstChar { it.uppercase() }, outcome == o) { outcome = o }
+                    }
+                    androidx.compose.material3.OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { proposing = false; vm.proposeAgreement(outcome, note) }) { Text("Send proposal") } },
+            dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = { proposing = false }) { Text("Cancel") } },
+        )
     }
 }
 

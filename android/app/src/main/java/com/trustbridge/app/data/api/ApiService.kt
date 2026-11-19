@@ -194,6 +194,29 @@ interface ApiService {
         @Part evidence: List<MultipartBody.Part>,
     ): DataWrapper<DealDto>
 
+    // ---------- Deal chat + agreements ----------
+
+    @GET("deals/{id}/messages")
+    suspend fun chatMessages(@Path("id") id: Long, @Query("after") after: Long = 0): ChatMessagesResponse
+
+    @Multipart
+    @POST("deals/{id}/messages")
+    suspend fun sendChatMessage(
+        @Path("id") id: Long,
+        @Part("body") body: RequestBody?,
+        @Part photo: MultipartBody.Part?,
+    ): ChatMessageResponse
+
+    @POST("deals/{id}/messages/read")
+    suspend fun markChatRead(@Path("id") id: Long)
+
+    @POST("deals/{id}/agreements")
+    suspend fun proposeAgreement(@Path("id") id: Long, @Body body: AgreementRequest): DataWrapper<DealDto>
+
+    /** answer = accept / decline / withdraw */
+    @POST("agreements/{id}/{answer}")
+    suspend fun answerAgreement(@Path("id") id: Long, @Path("answer") answer: String): DataWrapper<DealDto>
+
     /** Police hold: my police report or, later, the police result (report number + a photo of it). */
     @Multipart
     @POST("disputes/{id}/police")
