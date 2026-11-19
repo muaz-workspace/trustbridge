@@ -93,6 +93,7 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
     // True once detection has failed: from then on the app stays covered until it succeeds,
     // also while "Try again" is running (so the screen does not flash away and back).
     var blocking by remember { mutableStateOf(false) }
+    var askLogout by remember { mutableStateOf(false) } // "Log out?" dialog
     fun fail(message: String?) { error = message; blocking = true }
 
     // Coming back from the background (or from Settings): is the location still fresh?
@@ -192,7 +193,13 @@ fun LocationGate(profile: ProfileRepository, onLogout: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Open Settings") }
-            TextButton(shape = MaterialTheme.shapes.small, onClick = onLogout) { Text("Log out") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { askLogout = true }) { Text("Log out") }
         }
+    }
+    if (askLogout) {
+        com.trustbridge.app.ui.components.ConfirmLogoutDialog(
+            onConfirm = { askLogout = false; onLogout() },
+            onDismiss = { askLogout = false },
+        )
     }
 }

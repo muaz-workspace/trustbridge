@@ -53,6 +53,8 @@ class AuthRepository(
     }
 
     suspend fun logout() {
+        // Debug builds only: write who asked for the logout (with the call stack) to logcat, tag "TrustBridge".
+        if (com.trustbridge.app.BuildConfig.DEBUG) android.util.Log.w("TrustBridge", "logout() called", Throwable("logout caller"))
         push.unregister()            // stop this user's notifications on this phone
         safeApiCall { api.logout() } // even if the server is unreachable, log out on the phone
         tokenStore.clear()
