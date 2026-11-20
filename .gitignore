@@ -18,3 +18,6 @@ build/
 
 # Postman's local workspace data
 docs/.postman/
+
+# FYP report files (student IDs, phone numbers, drafts): kept local, never in Git
+docs/report/

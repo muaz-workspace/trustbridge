@@ -326,18 +326,19 @@ Admin actions (approve, reject, refund, release, record payout, moderation, dele
 
 ## 10. Design decisions and changes from the proposal
 
-The design keeps the proposal's three modules and escrow lifecycle but changes the stack and trims the scope to what the demo needs. These changes should be agreed with the supervisor and reflected in the FYP1 report.
+The design keeps the three modules and escrow lifecycle of the proposal form signed on 6 Nov 2026, but changes the stack and the methodology. The "Proposal" column quotes that form. These changes should be agreed with the supervisor and reflected in the FYP1 report.
 
 | Area | Proposal | This design | Reason |
 | --- | --- | --- | --- |
-| Mobile app | React Native + TypeScript | Kotlin + Jetpack Compose | Team choice; native Android |
+| Mobile app | Java (Android Studio) | Kotlin + Jetpack Compose | Google's recommended language and UI toolkit for Android |
 | Backend | Python FastAPI | Laravel | Team already knows Laravel; one project gives API and admin web |
-| Admin dashboard | Separate React app | Filament inside Laravel | Fewer projects, faster to build |
+| Admin dashboard | HTML, CSS, JavaScript | Filament inside Laravel | Fewer projects, faster to build; same rules as the API |
 | Database | PostgreSQL | MySQL | Default with Laravel and common hosting |
-| Payment provider | Razorpay Curlec first, Stripe as alternative | Stripe test mode first, provider adapter kept | Test mode is usable immediately; Curlec can be added behind the same adapter |
+| Payment provider | "A suitable third-party payment or escrow provider" (sandbox) | Stripe test mode, provider adapter kept | Test mode is usable immediately; another provider can be added behind the same adapter |
 | Seller payout (changed later) | Not specified | FYP1: Stripe Connect transfer. Built: admin bank transfer, recorded in the system (section 12) | Stripe does not allow this setup for a Malaysian platform |
-| Lifecycle | 11 steps incl. reconciliation | 11 states: full refund, full release, or refund after return; no partial refunds | Smaller scope for a working demo |
-| Security | Full list in section 5.10 | Token auth, verified-only actions, server-side state rules, webhook signature, no card data stored; later also staff roles, encrypted IC and bank numbers, IC access log, fingerprint before money actions (sections 14, 17) | Start with a working flow, then protect personal data |
+| Methodology | Waterfall | Incremental model (8 increments) | Assessor feedback at the proposal defence (12 Nov 2026): the methodology must match the Gantt chart |
+| Lifecycle | Conditional release and refunds | 11 states: full refund, full release, or refund after return; no partial refunds | Smaller scope for a working demo |
+| Security | Authentication, access control, data protection, transaction validation | Token auth, verified-only actions, server-side state rules, webhook signature, no card data stored; later also staff roles, encrypted IC and bank numbers, IC access log, fingerprint before money actions (sections 14, 17) | Start with a working flow, then protect personal data |
 | Location (added later) | Not in the proposal | Mandatory GPS location, shown as "Town, State" only (section 11) | A typed location could say anything, so the other party could not trust it |
 | Notifications (added later) | Not specified | Push notifications + in-app inbox (section 16) | Users must know when it is their turn, or deadlines pass |
 
