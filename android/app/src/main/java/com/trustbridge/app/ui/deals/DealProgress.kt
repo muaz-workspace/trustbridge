@@ -88,7 +88,7 @@ fun progressSteps(deal: DealDto): List<ProgressStep> {
 }
 
 /** The deadline running right now: from [start] to [end]. */
-data class Deadline(val title: String, val explanation: String, val start: Instant?, val end: Instant)
+data class Deadline(val title: String, val explanation: String, val end: Instant)
 
 fun parseInstant(iso: String?): Instant? = iso?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
 
@@ -104,7 +104,7 @@ fun currentDeadline(deal: DealDto): Deadline? {
                 title = if (seller) "Time left to ship" else "Seller must ship within",
                 explanation = if (seller) "If you do not ship in time, the buyer is refunded automatically."
                 else "If the seller does not ship in time, you get a full refund automatically.",
-                start = parseInstant(deal.paidAt), end = end,
+                end = end,
             )
         }
         "SHIPPED" -> parseInstant(deal.autoReleaseAt)?.let { end ->
@@ -112,7 +112,7 @@ fun currentDeadline(deal: DealDto): Deadline? {
                 title = if (seller) "Payment released to you in" else "Time left to check the item",
                 explanation = if (seller) "Unless the buyer reports a problem first."
                 else "After this the money goes to the seller automatically and you can no longer report a problem.",
-                start = parseInstant(deal.shippedAt), end = end,
+                end = end,
             )
         }
         "RETURN_REQUESTED" -> parseInstant(deal.returnDueAt)?.let { end ->
@@ -120,7 +120,7 @@ fun currentDeadline(deal: DealDto): Deadline? {
                 title = if (seller) "Buyer must send it back within" else "Time left to send it back",
                 explanation = if (seller) "If the buyer does not send the item back in time, the payment is released to you."
                 else "Send the item back in time to get your refund. Otherwise the payment is released to the seller.",
-                start = parseInstant(deal.dispute?.decidedAt), end = end,
+                end = end,
             )
         }
         "RETURN_SHIPPED" -> parseInstant(deal.returnCheckEndsAt)?.let { end ->
@@ -128,7 +128,7 @@ fun currentDeadline(deal: DealDto): Deadline? {
                 title = if (seller) "Time left to check the returned item" else "Seller checks the item within",
                 explanation = if (seller) "Confirm it came back, or report a problem. If you do neither, the buyer is refunded automatically."
                 else "If the seller does not report a problem in time, you are refunded automatically.",
-                start = parseInstant(deal.dispute?.returnParcel?.shippedAt), end = end,
+                end = end,
             )
         }
         else -> null
@@ -147,14 +147,6 @@ fun formatRemaining(left: Duration): String {
         hours > 0 -> plural(hours, "hour") + " $minutes min"
         else -> "$minutes min"
     }
-}
-
-/** How much of the deadline has passed, 0.0 to 1.0. Kept for the unit tests and for a future progress bar; no screen draws it now. */
-fun elapsedFraction(deadline: Deadline, now: Instant): Float {
-    val start = deadline.start ?: return 0f
-    val total = Duration.between(start, deadline.end).toMillis().toFloat()
-    if (total <= 0f) return 1f
-    return (Duration.between(start, now).toMillis() / total).coerceIn(0f, 1f)
 }
 
 /** The current time, updated every 30 seconds so countdowns move while the screen is open. */

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Deal;
 use App\Models\Dispute;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;

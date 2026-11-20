@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Duration
-import java.time.Instant
 
 /** Step tracker + countdown on Deal Detail. Run: ./gradlew testDebugUnitTest */
 class DealProgressTest {
@@ -66,8 +65,6 @@ class DealProgressTest {
         assertEquals("Time left to ship", ship.title)
         val inspect = currentDeadline(deal("SHIPPED", shipped = "2026-11-01T00:00:00Z", autoRelease = "2026-11-04T00:00:00Z"))!!
         assertEquals("Time left to check the item", inspect.title)
-        // Half way through the 3-day inspection
-        assertEquals(0.5f, elapsedFraction(inspect, Instant.parse("2026-11-02T12:00:00Z")), 0.001f)
     }
 
     @Test fun remainingTimeText() {

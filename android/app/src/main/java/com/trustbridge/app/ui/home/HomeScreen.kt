@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,9 +82,7 @@ import com.trustbridge.app.ui.deals.DealCard
 import com.trustbridge.app.ui.deals.DealThumbnail
 import com.trustbridge.app.ui.deals.formatRemaining
 import com.trustbridge.app.ui.deals.rememberNow
-import com.trustbridge.app.ui.theme.Danger
 import com.trustbridge.app.ui.theme.Success
-import com.trustbridge.app.ui.theme.Warning
 import com.trustbridge.app.ui.theme.dangerColor
 import com.trustbridge.app.ui.theme.warningColor
 import androidx.compose.material.icons.outlined.Info

@@ -12,7 +12,6 @@ and Finance can do).
 """
 
 import os
-import shutil
 import subprocess
 from html import escape
 

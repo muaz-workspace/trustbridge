@@ -99,12 +99,6 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(Verification::class)->latestOfMany();
     }
 
-    /** Deals this user created (as buyer or seller). */
-    public function createdDeals(): HasMany
-    {
-        return $this->hasMany(Deal::class, 'creator_id');
-    }
-
     /** Deals where this user is the seller. */
     public function dealsAsSeller(): HasMany
     {
