@@ -51,6 +51,11 @@ class DealRepository(private val api: ApiService) {
         ).data
     }
 
+    /** Buyer: upload the unboxing video. Needed before confirm / dispute. */
+    suspend fun uploadUnboxingVideo(id: Long, video: File): ApiResult<DealDto> = safeApiCall {
+        api.uploadUnboxingVideo(id, MultipartBody.Part.createFormData("video", video.name, video.asRequestBody("video/mp4".toMediaType()))).data
+    }
+
     suspend fun confirm(id: Long): ApiResult<DealDto> = safeApiCall { api.confirmDeal(id).data }
 
     suspend fun review(id: Long, rating: Int, comment: String): ApiResult<DealDto> =

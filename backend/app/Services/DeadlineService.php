@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
+use App\Models\Dispute;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  *   4. Refund after return, seller did not check: RETURN_SHIPPED for `trustbridge.return_check_days`
  *      -> full Stripe refund to the buyer (RETURN_SHIPPED -> REFUNDED)
  *   5. Reminders, 24 hours before 1-4 happen (push, sent once per deal):
- *      seller "ship by ...", buyer "inspection ends ...", buyer "send it back by ...", seller "check it by ..." 
+ *      seller "ship by ...", buyer "inspection ends ...", buyer "send it back by ...", seller "check it by ..."
  *
  * Both go through PaymentService -> DealStateMachine (locked row, transaction, timeline event with
  * actor = System). If the buyer disputes or the seller ships at the same moment, the state machine
@@ -101,17 +102,18 @@ class DeadlineService
             $sent++;
         }
 
-        $inspecting = Deal::where('status', Deal::STATUS_SHIPPED)->whereNull('inspection_reminder_sent_at')->with('buyer')->get()
+        $inspecting = Deal::where('status', Deal::STATUS_SHIPPED)->whereNull('inspection_reminder_sent_at')->with(['buyer', 'shipment'])->get()
             ->filter(fn (Deal $d) => $d->inspectionEndsAt()?->between(now(), $soon));
         foreach ($inspecting as $deal) {
+            $first = $deal->hasUnboxingVideo() ? 'Confirm' : 'Record the unboxing video, then confirm';
             $this->notifier->notify($deal->buyer, 'Inspection ends in 24 hours',
-                "Confirm {$deal->title} or report a problem by {$this->time($deal->inspectionEndsAt())}. After that the payment is released to the seller.", ['deal_id' => $deal->id]);
+                "{$first} {$deal->title} or report a problem by {$this->time($deal->inspectionEndsAt())}. After that the payment is released to the seller.", ['deal_id' => $deal->id]);
             $deal->forceFill(['inspection_reminder_sent_at' => now()])->save();
             $sent++;
         }
 
         // Police hold: every 14 days, remind the parties who have not uploaded the police result yet.
-        $onHold = \App\Models\Dispute::where('status', \App\Models\Dispute::STATUS_OPEN)->whereNotNull('police_hold_at')
+        $onHold = Dispute::where('status', Dispute::STATUS_OPEN)->whereNotNull('police_hold_at')
             ->where('police_reminder_sent_at', '<=', now()->subDays(self::POLICE_REMINDER_DAYS))->with(['deal.buyer', 'deal.seller', 'policeReports'])->get();
         foreach ($onHold as $dispute) {
             foreach ([$dispute->deal->buyer, $dispute->deal->seller] as $party) {

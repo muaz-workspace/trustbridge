@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DealMessage;
 use App\Models\DealPhoto;
+use App\Models\Dispute;
 use App\Models\DisputeEvidence;
+use App\Models\PoliceReport;
 use App\Models\Shipment;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -27,25 +30,31 @@ class DealFileController extends Controller
         return $this->serve($photo->path);
     }
 
+    /** The buyer's unboxing video (signed link; DealResource decides who gets it). Range requests work, so the player can seek. */
+    public function unboxingVideo(Shipment $shipment): BinaryFileResponse
+    {
+        return $this->serve($shipment->unboxing_video_path);
+    }
+
     public function shipmentProof(Shipment $shipment): BinaryFileResponse
     {
         return $this->serve($shipment->proof_photo_path);
     }
 
     /** Photo of the parcel the buyer sent back ("refund after return"). */
-    public function returnProof(\App\Models\Dispute $dispute): BinaryFileResponse
+    public function returnProof(Dispute $dispute): BinaryFileResponse
     {
         return $this->serve($dispute->return_proof_photo_path);
     }
 
     /** A photo sent in a deal chat. */
-    public function chatPhoto(\App\Models\DealMessage $message): BinaryFileResponse
+    public function chatPhoto(DealMessage $message): BinaryFileResponse
     {
         return $this->serve($message->photo_path);
     }
 
     /** A police report / result uploaded during a police hold (photo or PDF). */
-    public function policeReport(\App\Models\PoliceReport $report): BinaryFileResponse
+    public function policeReport(PoliceReport $report): BinaryFileResponse
     {
         return $this->serve($report->file_path);
     }

@@ -26,7 +26,7 @@ class ShipAndDisputeTest extends TestCase
         $deal = Deal::factory()->withBuyer(Deal::STATUS_SHIPPED)->create(['shipped_at' => now()] + $attributes);
         $deal->shipment()->create(['courier' => 'J&T', 'tracking_number' => 'JT1', 'shipped_at' => $deal->shipped_at]);
 
-        return $deal;
+        return $this->giveUnboxingVideo($deal);
     }
 
     private function disputedDeal(): Deal
@@ -65,10 +65,10 @@ class ShipAndDisputeTest extends TestCase
             'deal_id' => $deal->id, 'to_status' => 'SHIPPED', 'note' => 'Shipped with Pos Laju, tracking EP123456789MY',
         ]);
 
-        // Buyer now sees confirm + dispute, and when the inspection period ends
+        // Buyer must first record the unboxing video (then confirm + dispute), and sees when the inspection period ends
         Sanctum::actingAs($deal->buyer);
         $this->getJson("/api/deals/{$deal->id}")
-            ->assertJsonPath('data.available_actions', ['confirm', 'dispute'])
+            ->assertJsonPath('data.available_actions', ['record_unboxing'])
             ->assertJsonPath('data.inspection_ends_at', $deal->shipped_at->copy()->addDays(3)->toJSON());
     }
 
@@ -262,6 +262,7 @@ class ShipAndDisputeTest extends TestCase
             'courier' => 'J&T', 'tracking_number' => 'JT9', 'proof_photo' => UploadedFile::fake()->image('p.jpg'),
         ], ['Accept' => 'application/json'])->json('data.shipment.proof_photo_url');
 
+        $this->giveUnboxingVideo($deal);
         Sanctum::actingAs($deal->buyer);
         $evidenceUrl = $this->post("/api/deals/{$deal->id}/dispute", [
             'reason' => 'fake', 'description' => 'Not genuine.', 'evidence' => [UploadedFile::fake()->image('e.jpg')],

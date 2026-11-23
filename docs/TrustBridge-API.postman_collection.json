@@ -1064,6 +1064,65 @@
           ]
         },
         {
+          "name": "Siti uploads the unboxing video (needed before confirm / dispute)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deals/{{deal_id}}/unboxing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deals",
+                "{{deal_id}}",
+                "unboxing"
+              ]
+            },
+            "description": "Pick any MP4 (max 60 MB). Without it, confirm and dispute answer 409 UNBOXING_VIDEO_REQUIRED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_siti}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "video",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick an MP4 video from your computer"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data || j.deal;",
+                  "if (d) { console.log('Deal status:', d.status, '| my_role:', d.my_role, '| actions:', d.available_actions); }",
+                  "else { console.log('Answer:', j.error_code || '', j.message); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Ali tries to confirm (release) -> 403",
           "request": {
             "method": "POST",

@@ -128,9 +128,9 @@ The happy path runs along the top row and down the right side; the left and bott
 | FUNDS\_HELD | SHIPPED | Seller marks shipped | Courier, tracking number and proof photo given; optional serial no. / IMEI |
 | FUNDS\_HELD | REFUNDED | Seller cancels before shipping | Stripe refund succeeds |
 | FUNDS\_HELD | REFUNDED | System (`deals:process-deadlines`) | Seller did not ship within 5 days of payment; Stripe refund succeeds |
-| SHIPPED | COMPLETED | Buyer confirms received | Seller payout becomes pending |
+| SHIPPED | COMPLETED | Buyer confirms received | Unboxing video uploaded first; seller payout becomes pending |
 | SHIPPED | COMPLETED | System (`deals:process-deadlines`) | Inspection period ended with no dispute; seller payout becomes pending |
-| SHIPPED | DISPUTED | Buyer raises dispute | Within the inspection period |
+| SHIPPED | DISPUTED | Buyer raises dispute | Within the inspection period; unboxing video uploaded first |
 | DISPUTED | COMPLETED | Admin (finance) decides release | Seller payout becomes pending |
 | DISPUTED | REFUNDED | Admin (finance) decides refund | Stripe refund succeeds |
 | DISPUTED | RETURN\_REQUESTED | Admin (finance) decides refund after return | Money stays held; only once per deal |
@@ -160,7 +160,7 @@ Solid arrows are requests and dashed arrows are replies; the steps below spell o
 
 **Release**
 
-1. Buyer taps **Item received and OK** and confirms with fingerprint (`POST /api/deals/{id}/confirm`), or the inspection period ends with no dispute, or an admin decides release.
+1. After recording the **unboxing video** in the app (compulsory, section 19), the buyer taps **Item received and OK** and confirms with fingerprint (`POST /api/deals/{id}/confirm`), or the inspection period ends with no dispute, or an admin decides release.
 2. The state becomes COMPLETED and the deal shows **Seller payout pending**.
 3. A finance admin transfers the amount to the seller's saved bank account and records the bank reference in the Transactions page ("Record seller payout"). `seller_paid_at`, `seller_payout_reference` and `seller_paid_by` are saved and the seller is notified.
 
@@ -214,7 +214,7 @@ The diagram shows the ten original tables. A user links to deals twice, once as 
 | verifications | id, user\_id, full\_name, ic\_number (encrypted), ic\_number\_hash (for search), ic\_photo\_number (encrypted), ic\_photo\_check (match / mismatch / unreadable), ic\_photo\_problem, ic\_front\_path, ic\_back\_path, face\_video\_path, liveness\_challenge, status, reject\_reason, reviewed\_by, reviewed\_at | Belongs to user; reviewed\_by → users (admin) |
 | deals | id, code (unique, 6 chars), creator\_id, seller\_id (nullable), buyer\_id (nullable), title, description, category, item\_condition, price, inspection\_days, status, stripe\_checkout\_session\_id, stripe\_payment\_intent\_id, stripe\_refund\_id, accepted\_at, paid\_at, shipped\_at, completed\_at, seller\_paid\_at, seller\_payout\_reference, seller\_paid\_by, ship\_reminder\_sent\_at, inspection\_reminder\_sent\_at | creator\_id, seller\_id and buyer\_id → users; the role the creator did not take stays empty until someone joins |
 | deal\_photos | id, deal\_id, path | Belongs to deal |
-| shipments | id, deal\_id (unique), courier, tracking\_number, serial\_number (optional serial no. / IMEI), proof\_photo\_path, shipped\_at | One per deal |
+| shipments | id, deal\_id (unique), courier, tracking\_number, serial\_number (optional serial no. / IMEI), proof\_photo\_path, unboxing\_video\_path, unboxing\_uploaded\_at (buyer's unboxing video), shipped\_at | One per deal |
 | disputes | id, deal\_id (unique), raised\_by, reason, description, seller\_response, status (open / resolved), decision (refund / release / refund\_after\_return), decision\_reason, decided\_by, decided\_at, return\_courier, return\_tracking\_number, return\_proof\_photo\_path, return\_shipped\_at, return\_problem, return\_problem\_at, return reminder times | One per deal; raised\_by, decided\_by → users |
 | dispute\_evidence | id, dispute\_id, user\_id, path | Belongs to dispute and uploader |
 | transaction\_events | id, deal\_id, actor\_id (null = system or Stripe), from\_status, to\_status, note, created\_at | Belongs to deal; audit history |
@@ -307,6 +307,7 @@ The Android app uses 48 JSON routes under `/api`; all except register, login, Go
 | POST | /deals/{id}/cancel | Cancel before payment, or seller cancels before shipping | Party |
 | POST | /deals/{id}/pay | Create Stripe Checkout session, return URL | Buyer |
 | POST | /deals/{id}/ship | Courier, tracking, proof photo | Seller |
+| POST | /deals/{id}/unboxing | Unboxing video recorded in the app (needed before confirm / dispute) | Buyer |
 | POST | /deals/{id}/confirm | Confirm received, release (payout pending) | Buyer |
 | POST | /deals/{id}/dispute | Raise dispute with evidence | Buyer |
 | POST | /disputes/{id}/respond | Seller response and evidence | Seller |
@@ -552,6 +553,7 @@ it is fake (they were first listed here as future work).
 | --- | --- | --- |
 | A refund was immediate, so a buyer who won a dispute (even wrongly) kept the item and the money | **Refund after return**: the buyer is refunded only when the item comes back (section 6) | `DisputeService::shipReturn / confirmReturn / reportReturnProblem`, states RETURN\_REQUESTED, RETURN\_SHIPPED |
 | "Fake" is hard to prove from photos, and a buyer could keep the real item and send back a copy | **Serial no. / IMEI** recorded by the seller when shipping, shown to both sides and the admin; dispute and return photos must show the same number | `shipments.serial_number` |
+| Photos taken after opening cannot show the item arrived broken or swapped; a buyer could also claim damage they caused | **Unboxing video, compulsory**: before confirming or disputing, the buyer records the sealed parcel and label, the opening and the item (serial no.) in the app, live (no gallery, up to 5 minutes). No video = no dispute; the auto-release still runs | `shipments.unboxing_video_path`, `DealService::uploadUnboxingVideo`, `UnboxingVideoScreen.kt` |
 | The admin could only judge what was uploaded, and each side had one round | **Ask for more evidence**: the admin asks either side a question, as often as needed | `evidence_requests`, `DisputeService::askForEvidence / answerRequest` |
 
 For the viva: the platform never decides a dispute by itself (an admin weighs both sides' evidence, and can flag or

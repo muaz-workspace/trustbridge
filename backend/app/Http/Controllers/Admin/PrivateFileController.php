@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DealMessage;
 use App\Models\DealPhoto;
+use App\Models\DetailRequest;
+use App\Models\Dispute;
 use App\Models\DisputeEvidence;
+use App\Models\PoliceReport;
 use App\Models\Shipment;
 use App\Models\UserReportPhoto;
 use App\Models\Verification;
@@ -28,14 +32,15 @@ class PrivateFileController extends Controller
     ];
 
     /** Deal-related files: URL type => [model, column holding the path]. */
-    private const DEAL_FILES = [
+    public const DEAL_FILES = [
         'deal-photos' => [DealPhoto::class, 'path'],
         'shipments' => [Shipment::class, 'proof_photo_path'],
+        'unboxing-videos' => [Shipment::class, 'unboxing_video_path'],              // buyer's unboxing video
         'dispute-evidence' => [DisputeEvidence::class, 'path'],
-        'return-proofs' => [\App\Models\Dispute::class, 'return_proof_photo_path'], // parcel the buyer sent back
-        'police-reports' => [\App\Models\PoliceReport::class, 'file_path'],          // police hold uploads
-        'chat-photos' => [\App\Models\DealMessage::class, 'photo_path'],              // photos in a deal chat
-        'detail-police' => [\App\Models\DetailRequest::class, 'police_report_path'],  // police report for a stage-2 details request
+        'return-proofs' => [Dispute::class, 'return_proof_photo_path'], // parcel the buyer sent back
+        'police-reports' => [PoliceReport::class, 'file_path'],          // police hold uploads
+        'chat-photos' => [DealMessage::class, 'photo_path'],              // photos in a deal chat
+        'detail-police' => [DetailRequest::class, 'police_report_path'],  // police report for a stage-2 details request
         'report-photos' => [UserReportPhoto::class, 'path'],
     ];
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * An escrow deal between one seller and one buyer.
@@ -20,16 +21,26 @@ class Deal extends Model
 
     // Deal states (see CLAUDE.md / DESIGN.md section 4)
     public const STATUS_PENDING_ACCEPTANCE = 'PENDING_ACCEPTANCE';
+
     public const STATUS_AWAITING_PAYMENT = 'AWAITING_PAYMENT';
+
     public const STATUS_PAYMENT_PENDING = 'PAYMENT_PENDING';
+
     public const STATUS_FUNDS_HELD = 'FUNDS_HELD';
+
     public const STATUS_SHIPPED = 'SHIPPED';
+
     public const STATUS_COMPLETED = 'COMPLETED';
+
     public const STATUS_DISPUTED = 'DISPUTED';
+
     public const STATUS_REFUNDED = 'REFUNDED';
+
     public const STATUS_CANCELLED = 'CANCELLED';
+
     // "Refund after return" (admin dispute decision): money still held while the item travels back.
     public const STATUS_RETURN_REQUESTED = 'RETURN_REQUESTED'; // buyer must send the item back
+
     public const STATUS_RETURN_SHIPPED = 'RETURN_SHIPPED';     // sent back, seller checks it
 
     /** All eleven states, in the order a deal normally moves through them. */
@@ -123,13 +134,13 @@ class Deal extends Model
     }
 
     /** Chat between buyer and seller (DealChatService). Callers sort it (latest('id') for the newest). */
-    public function messages(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function messages(): HasMany
     {
         return $this->hasMany(DealMessage::class);
     }
 
     /** Proposals to settle a dispute ("we both agree: refund"). */
-    public function agreements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function agreements(): HasMany
     {
         return $this->hasMany(DealAgreement::class);
     }
@@ -218,19 +229,19 @@ class Deal extends Model
     }
 
     /** End of the buyer's inspection period (null until shipped). After this the deal is auto-released. */
-    public function inspectionEndsAt(): ?\Illuminate\Support\Carbon
+    public function inspectionEndsAt(): ?Carbon
     {
         return $this->shipped_at?->copy()->addDays($this->inspection_days);
     }
 
     /** Seller must ship before this (null until paid). After this the buyer is auto-refunded. */
-    public function shipBy(): ?\Illuminate\Support\Carbon
+    public function shipBy(): ?Carbon
     {
         return $this->paid_at?->copy()->addDays(config('trustbridge.dispatch_days'));
     }
 
     /** RETURN_REQUESTED: the buyer must send the item back before this, else the money goes to the seller. */
-    public function returnDueAt(): ?\Illuminate\Support\Carbon
+    public function returnDueAt(): ?Carbon
     {
         return $this->status === self::STATUS_RETURN_REQUESTED
             ? $this->dispute?->decided_at?->copy()->addDays(config('trustbridge.return_days'))
@@ -238,7 +249,7 @@ class Deal extends Model
     }
 
     /** RETURN_SHIPPED: the seller must confirm or report a problem before this, else the buyer is refunded. */
-    public function returnCheckEndsAt(): ?\Illuminate\Support\Carbon
+    public function returnCheckEndsAt(): ?Carbon
     {
         return $this->status === self::STATUS_RETURN_SHIPPED
             ? $this->dispute?->return_shipped_at?->copy()->addDays(config('trustbridge.return_check_days'))
@@ -260,6 +271,12 @@ class Deal extends Model
     {
         return $this->shipped_at !== null
             && now()->lessThanOrEqualTo($this->shipped_at->copy()->addDays($this->inspection_days));
+    }
+
+    /** The buyer has uploaded the unboxing video (needed before confirm or dispute). */
+    public function hasUnboxingVideo(): bool
+    {
+        return $this->shipment?->unboxing_video_path !== null;
     }
 
     /**
@@ -296,9 +313,12 @@ class Deal extends Model
             // Buyer closed the Stripe page without paying: "pay" again re-opens the same page.
             self::STATUS_PAYMENT_PENDING => $role === 'buyer' ? ['pay'] : [],
             self::STATUS_FUNDS_HELD => $role === 'seller' ? ['ship', 'cancel'] : [],
-            self::STATUS_SHIPPED => $role === 'buyer'
-                ? ($this->isWithinInspectionPeriod() ? ['confirm', 'dispute'] : ['confirm'])
-                : [],
+            // The buyer must record the unboxing video first; only then confirm / dispute.
+            self::STATUS_SHIPPED => match (true) {
+                $role !== 'buyer' => [],
+                ! $this->hasUnboxingVideo() => $this->isWithinInspectionPeriod() ? ['record_unboxing'] : [],
+                default => $this->isWithinInspectionPeriod() ? ['confirm', 'dispute'] : ['confirm'],
+            },
             self::STATUS_DISPUTED => [...($role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : []), ...$answer, ...$police],
             // Refund after return: the buyer sends the item back, then the seller checks it.
             self::STATUS_RETURN_REQUESTED => $role === 'buyer' ? ['return'] : [],

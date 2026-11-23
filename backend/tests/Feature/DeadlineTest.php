@@ -76,7 +76,7 @@ class DeadlineTest extends TestCase
 
     public function test_disputed_deal_is_never_auto_released(): void
     {
-        $deal = $this->shippedDeal();
+        $deal = $this->giveUnboxingVideo($this->shippedDeal());
         Sanctum::actingAs($deal->buyer);
         $this->postJson("/api/deals/{$deal->id}/dispute", ['reason' => 'damaged', 'description' => 'Cracked'])->assertOk();
 

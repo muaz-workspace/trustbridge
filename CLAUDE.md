@@ -73,9 +73,9 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | FUNDS_HELD | SHIPPED | Seller marks shipped | Courier + tracking number + photo; optional serial no. / IMEI (`shipments.serial_number`) |
 | FUNDS_HELD | REFUNDED | Seller cancels before shipping | Stripe refund succeeds |
 | FUNDS_HELD | REFUNDED | System (`deals:process-deadlines`) | Not shipped within `dispatch_days` (5) of payment; Stripe refund succeeds |
-| SHIPPED | COMPLETED | Buyer confirms received | Seller payout becomes pending; admin records bank transfer |
+| SHIPPED | COMPLETED | Buyer confirms received | Unboxing video uploaded first; seller payout becomes pending; admin records bank transfer |
 | SHIPPED | COMPLETED | System (`deals:process-deadlines`) | inspection_days after shipped_at passed with no dispute |
-| SHIPPED | DISPUTED | Buyer raises dispute | Within inspection_days of shipped_at |
+| SHIPPED | DISPUTED | Buyer raises dispute | Within inspection_days of shipped_at; unboxing video uploaded first |
 | DISPUTED | COMPLETED | Admin decides release | Seller payout becomes pending; admin records bank transfer |
 | DISPUTED | REFUNDED | Admin decides refund | Stripe refund succeeds |
 | DISPUTED | RETURN_REQUESTED | Admin decides "refund after return" | Money stays held; not allowed a second time after a return |
@@ -97,7 +97,8 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
   stripe_payment_intent_id, stripe_refund_id, accepted_at, paid_at, shipped_at, completed_at,
   seller_paid_at, seller_payout_reference, seller_paid_by, timestamps
 - **deal_photos**: id, deal_id, path
-- **shipments**: id, deal_id (unique), courier, tracking_number, serial_number (nullable, serial no. / IMEI), proof_photo_path, shipped_at
+- **shipments**: id, deal_id (unique), courier, tracking_number, serial_number (nullable, serial no. / IMEI), proof_photo_path,
+  unboxing_video_path + unboxing_uploaded_at (buyer's compulsory unboxing video, see below), shipped_at
 - **disputes**: id, deal_id (unique), raised_by, reason, description, seller_response, status
   (open/resolved), decision (refund/release/refund_after_return), decision_reason, decided_by, decided_at,
   return_courier, return_tracking_number, return_proof_photo_path, return_shipped_at, return_problem, return_problem_at,
@@ -148,6 +149,7 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | GET | /deals/{id} | Party of the deal |
 | GET | /deals/code/{code} | Verified user |
 | POST | /deals/{id}/accept · /cancel · /pay · /ship · /confirm · /dispute | Per state table |
+| POST | /deals/{id}/unboxing (video, mp4/mov/3gp, max 60 MB) | Buyer, SHIPPED, within inspection_days, once |
 | POST | /disputes/{id}/respond | Seller |
 | POST | /deals/{id}/return (courier, tracking_number, proof_photo) | Buyer, RETURN_REQUESTED |
 | POST | /deals/{id}/return/received · /deals/{id}/return/problem (description, evidence[]) | Seller, RETURN_SHIPPED |
@@ -300,4 +302,11 @@ Then the Android app, screen by screen, against the working API.
   photo the app finds the MyKad number (fixes O/0, I/1, S/5 look-alikes, needs a real YYMMDD date) and compares it with the typed number.
   Mismatch blocks Submit; unreadable shows why (dark / glare / blurry from simple pixel checks, else not found) with Retake, but Submit is
   still allowed. The server re-compares and the Verifications page shows the result as a hint; the reviewer still decides.
+- **Unboxing video (compulsory)** (`DealService::uploadUnboxingVideo`, `ui/deals/UnboxingVideoScreen.kt`): once SHIPPED, the buyer must
+  record the parcel being opened IN THE APP (back camera, no gallery, no sound, up to 5 minutes, 480p at 1 Mbit/s ≈ 40 MB) before
+  Confirm or Report a problem; both endpoints (and `PaymentService::releaseToSeller` when the actor is the buyer) refuse with
+  `UNBOXING_VIDEO_REQUIRED`. `available_actions` = `record_unboxing` until then. Status stays SHIPPED; the upload is a SHIPPED -> SHIPPED
+  timeline line and the seller is notified. No video = no dispute: the auto-release at the end of the inspection period still runs, and
+  admin decisions never need it. The buyer always sees the video; the seller only once a dispute exists; admins on the Dispute and
+  Transaction pages (`admin/private/unboxing-videos/{shipment}`).
 - Use only Stripe test cards and dummy IC data.

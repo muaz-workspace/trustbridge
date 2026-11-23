@@ -21,6 +21,12 @@ class ActionItemsTest {
         assertEquals("Pay", items.single().button)
     }
 
+    @Test fun buyerMustRecordTheUnboxingVideoFirst() {
+        val item = actionItems(listOf(deal(1, "SHIPPED", listOf("record_unboxing"), autoRelease = "2026-11-25T00:00:00Z"))).single()
+        assertEquals("Record", item.button)
+        assertEquals(java.time.Instant.parse("2026-11-25T00:00:00Z"), item.deadline)
+    }
+
     @Test fun policeHoldShowsAnUploadItem() =
         assertEquals("Upload", actionItems(listOf(deal(1, "DISPUTED", listOf("police_upload")))).single().button)
 

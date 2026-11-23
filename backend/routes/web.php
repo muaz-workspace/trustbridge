@@ -16,7 +16,7 @@ Route::middleware('auth')->prefix('admin/private')->group(function () {
         ->name('admin.private.verification');
 
     Route::get('/{type}/{id}', [PrivateFileController::class, 'dealFile'])
-        ->whereIn('type', ['deal-photos', 'shipments', 'dispute-evidence', 'report-photos'])
+        ->whereIn('type', array_keys(PrivateFileController::DEAL_FILES)) // every type the controller knows
         ->whereNumber('id')
         ->name('admin.private.deal-file');
 });

@@ -140,6 +140,10 @@ class PaymentService
     {
         $this->ensureNotSeller($deal, $actor);
 
+        if ($deal->buyer_id === $actor->id) {
+            DealService::ensureUnboxingVideo($deal); // the buyer confirms only after the unboxing video
+        }
+
         return $this->stateMachine->transition($deal, Deal::STATUS_COMPLETED, $actor, $note);
     }
 

@@ -152,6 +152,11 @@ interface ApiService {
         @Part("serial_number") serialNumber: RequestBody? = null, // optional; left out when null
     ): DataWrapper<DealDto>
 
+    /** Buyer, SHIPPED: the unboxing video (recorded in the app). Required before confirm / dispute. */
+    @Multipart
+    @POST("deals/{id}/unboxing")
+    suspend fun uploadUnboxingVideo(@Path("id") id: Long, @Part video: MultipartBody.Part): DataWrapper<DealDto>
+
     /** Buyer: "item received and OK". Releases the money (seller payout becomes pending). */
     /** After COMPLETED / REFUNDED: rate the other party, once. */
     @POST("deals/{id}/review")

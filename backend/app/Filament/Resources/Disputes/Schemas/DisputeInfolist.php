@@ -3,9 +3,12 @@
 namespace App\Filament\Resources\Disputes\Schemas;
 
 use App\Filament\Resources\Deals\DealResource;
+use App\Filament\Support\ChatTranscript;
 use App\Models\Dispute;
 use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -53,7 +56,7 @@ class DisputeInfolist
                         TextEntry::make('decision_reason')->columnSpanFull(),
                     ]),
 
-                \App\Filament\Support\ChatTranscript::section(fn (Dispute $record) => $record->deal),
+                ChatTranscript::section(fn (Dispute $record) => $record->deal),
 
                 // Police hold: each side's police report and, later, the police result
                 Section::make('Police reports')
@@ -62,7 +65,7 @@ class DisputeInfolist
                     ->schema([
                         TextEntry::make('police_hold_at')->label('On hold since')->dateTime(),
                         TextEntry::make('police_hold_note')->label('Message to the parties'),
-                        \Filament\Infolists\Components\RepeatableEntry::make('policeReports')
+                        RepeatableEntry::make('policeReports')
                             ->label('Uploads')
                             ->placeholder('Nothing uploaded yet')
                             ->columns(4)
@@ -84,7 +87,7 @@ class DisputeInfolist
                     ->columnSpanFull()
                     ->visible(fn (Dispute $record) => $record->evidenceRequests->isNotEmpty())
                     ->schema([
-                        \Filament\Infolists\Components\RepeatableEntry::make('evidenceRequests')
+                        RepeatableEntry::make('evidenceRequests')
                             ->hiddenLabel()
                             ->columns(2)
                             ->schema([
@@ -142,6 +145,15 @@ class DisputeInfolist
                             ->state($evidenceFrom('buyer'))
                             ->imageHeight(140)
                             ->placeholder('No photos'),
+                        // Custom view: it prints its own label, the player and the upload time ("Not recorded" if missing).
+                        ViewEntry::make('unboxing_video')
+                            ->hiddenLabel()
+                            ->columnSpanFull()
+                            ->view('filament.unboxing-video')
+                            ->state(fn (Dispute $record) => $record->deal->shipment?->unboxing_video_path ? [
+                                'url' => DealResource::fileUrl('unboxing-videos', $record->deal->shipment->id),
+                                'uploaded_at' => $record->deal->shipment->unboxing_uploaded_at?->format('j M Y, g:i A'),
+                            ] : null),
                     ]),
 
                 Section::make('Seller')

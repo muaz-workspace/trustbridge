@@ -13,6 +13,7 @@ use App\Services\DisputeService;
 use App\Services\PaymentService;
 use App\Services\VerificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\SendsStripeWebhooks;
@@ -96,7 +97,7 @@ class PushNotificationTest extends TestCase
         $deal = $this->deal(Deal::STATUS_FUNDS_HELD, ['paid_at' => now()]);
         Sanctum::actingAs($deal->seller);
         $this->post("/api/deals/{$deal->id}/ship", [
-            'courier' => 'Pos Laju', 'tracking_number' => 'EP1', 'proof_photo' => \Illuminate\Http\UploadedFile::fake()->image('p.jpg'),
+            'courier' => 'Pos Laju', 'tracking_number' => 'EP1', 'proof_photo' => UploadedFile::fake()->image('p.jpg'),
         ], ['Accept' => 'application/json'])->assertOk();
 
         $this->assertSame(['Your item is on the way'], $this->push->titlesFor('buyer-phone'));
@@ -106,7 +107,7 @@ class PushNotificationTest extends TestCase
 
     public function test_dispute_and_response_notify_the_other_side(): void
     {
-        $deal = $this->deal(Deal::STATUS_SHIPPED, ['shipped_at' => now()]);
+        $deal = $this->giveUnboxingVideo($this->deal(Deal::STATUS_SHIPPED, ['shipped_at' => now()]));
         Sanctum::actingAs($deal->buyer);
         $disputeId = $this->postJson("/api/deals/{$deal->id}/dispute", ['reason' => 'damaged', 'description' => 'x'])->json('data.dispute.id');
         Sanctum::actingAs($deal->seller);
@@ -118,7 +119,7 @@ class PushNotificationTest extends TestCase
 
     public function test_buyer_confirmation_tells_the_seller(): void
     {
-        $deal = $this->deal(Deal::STATUS_SHIPPED, ['shipped_at' => now()]);
+        $deal = $this->giveUnboxingVideo($this->deal(Deal::STATUS_SHIPPED, ['shipped_at' => now()]));
         Sanctum::actingAs($deal->buyer);
         $this->postJson("/api/deals/{$deal->id}/confirm")->assertOk();
 
@@ -222,13 +223,14 @@ class PushNotificationTest extends TestCase
 
     public function test_a_failing_push_never_breaks_the_action(): void
     {
-        $this->app->instance(PushSender::class, new class implements PushSender {
+        $this->app->instance(PushSender::class, new class implements PushSender
+        {
             public function send(string $token, string $title, string $body, array $data = []): string
             {
                 throw new \RuntimeException('Firebase is down');
             }
         });
-        $deal = $this->deal(Deal::STATUS_SHIPPED, ['shipped_at' => now()]);
+        $deal = $this->giveUnboxingVideo($this->deal(Deal::STATUS_SHIPPED, ['shipped_at' => now()]));
         Sanctum::actingAs($deal->buyer);
 
         $this->postJson("/api/deals/{$deal->id}/confirm")->assertOk()->assertJsonPath('data.status', 'COMPLETED');

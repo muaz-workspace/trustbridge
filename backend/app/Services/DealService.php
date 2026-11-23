@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
+use App\Models\Shipment;
+use App\Models\TransactionEvent;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ class DealService
     public function __construct(
         private DealStateMachine $stateMachine,
         private PaymentService $payments,
+        private Notifier $notifier,
     ) {}
 
     /**
@@ -197,6 +200,72 @@ class DealService
         } catch (Throwable $e) {
             Storage::disk(self::DISK)->delete($path);
             throw $e;
+        }
+    }
+
+    /**
+     * Buyer uploads the unboxing video (recorded in the app while opening the parcel).
+     * Required before the buyer can confirm or raise a dispute. Status stays SHIPPED;
+     * a timeline line SHIPPED -> SHIPPED records when it was uploaded. Only once per deal.
+     */
+    public function uploadUnboxingVideo(Deal $deal, User $buyer, UploadedFile $video): Deal
+    {
+        if ($deal->buyer_id !== $buyer->id) {
+            throw new BusinessRuleException('Only the buyer can upload the unboxing video.', 'NOT_THE_BUYER', 403);
+        }
+
+        if ($deal->status !== Deal::STATUS_SHIPPED) {
+            throw new BusinessRuleException('The unboxing video can only be uploaded after the item is shipped.', 'NOT_SHIPPED');
+        }
+
+        if (! $deal->isWithinInspectionPeriod()) {
+            throw new BusinessRuleException("The {$deal->inspection_days}-day inspection period is over.", 'INSPECTION_PERIOD_OVER');
+        }
+
+        $path = $video->store("deals/{$deal->code}/unboxing", self::DISK);
+
+        try {
+            DB::transaction(function () use ($deal, $buyer, $path) {
+                // Lock the shipment row so two uploads at the same moment cannot both win.
+                $shipment = Shipment::where('deal_id', $deal->id)->lockForUpdate()->firstOrFail();
+
+                if ($shipment->unboxing_video_path !== null) {
+                    throw new BusinessRuleException('The unboxing video is already uploaded.', 'UNBOXING_ALREADY_UPLOADED');
+                }
+
+                $shipment->forceFill(['unboxing_video_path' => $path, 'unboxing_uploaded_at' => now()])->save();
+
+                TransactionEvent::create([
+                    'deal_id' => $deal->id,
+                    'actor_id' => $buyer->id,
+                    'from_status' => Deal::STATUS_SHIPPED,
+                    'to_status' => Deal::STATUS_SHIPPED,
+                    'note' => 'Buyer uploaded the unboxing video',
+                ]);
+            });
+        } catch (Throwable $e) {
+            Storage::disk(self::DISK)->delete($path);
+            throw $e;
+        }
+
+        $this->notifier->notify($deal->seller, 'Unboxing video recorded',
+            "The buyer recorded the unboxing video for {$deal->title}. They can now confirm or report a problem.",
+            ['deal_id' => $deal->id]);
+
+        return $deal->fresh();
+    }
+
+    /**
+     * The buyer may confirm or dispute only after uploading the unboxing video.
+     * (Admin decisions and the automatic release do not need it.)
+     */
+    public static function ensureUnboxingVideo(Deal $deal): void
+    {
+        if (! $deal->hasUnboxingVideo()) {
+            throw new BusinessRuleException(
+                'Please record the unboxing video first (open the parcel on camera in the app).',
+                'UNBOXING_VIDEO_REQUIRED',
+            );
         }
     }
 

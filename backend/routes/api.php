@@ -1,17 +1,19 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\PasswordResetController;
-use App\Http\Controllers\Api\ReportPackController;
+use App\Http\Controllers\Api\DealChatController;
 use App\Http\Controllers\Api\DealController;
 use App\Http\Controllers\Api\DealFileController;
+use App\Http\Controllers\Api\DetailRequestController;
 use App\Http\Controllers\Api\DeviceController;
-use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\DisputeController;
+use App\Http\Controllers\Api\InboxController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PayoutController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReceiptController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ReportPackController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\VerificationController;
@@ -47,11 +49,12 @@ Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.web
 Route::middleware('signed')->prefix('files')->name('files.')->group(function () {
     Route::get('/deal-photos/{photo}', [DealFileController::class, 'dealPhoto'])->name('deal-photo');
     Route::get('/shipments/{shipment}', [DealFileController::class, 'shipmentProof'])->name('shipment-proof');
+    Route::get('/unboxing-videos/{shipment}', [DealFileController::class, 'unboxingVideo'])->name('unboxing-video');
     Route::get('/dispute-evidence/{evidence}', [DealFileController::class, 'disputeEvidence'])->name('dispute-evidence');
     Route::get('/return-proofs/{dispute}', [DealFileController::class, 'returnProof'])->name('return-proof');
     Route::get('/police-reports/{report}', [DealFileController::class, 'policeReport'])->name('police-report');
     Route::get('/chat-photos/{message}', [DealFileController::class, 'chatPhoto'])->name('chat-photo');
-    Route::get('/detail-ic/{detailRequest}', [\App\Http\Controllers\Api\DetailRequestController::class, 'icPhoto'])->name('detail-ic');
+    Route::get('/detail-ic/{detailRequest}', [DetailRequestController::class, 'icPhoto'])->name('detail-ic');
     Route::get('/avatars/{user}', [ProfileController::class, 'avatar'])->name('avatar');
     Route::get('/receipts/{deal}', [ReceiptController::class, 'show'])->name('receipt');
     Route::get('/report-packs/{deal}/{user}', [ReportPackController::class, 'show'])->name('report-pack');
@@ -98,18 +101,19 @@ Route::middleware('auth:sanctum')->group(function () {
     // After payment: shipping and disputes (allowed even when suspended, so a deal that
     // already holds money can still finish; the admin can step in through the dispute).
     Route::post('/deals/{deal}/ship', [DealController::class, 'ship'])->whereNumber('deal');
+    Route::post('/deals/{deal}/unboxing', [DealController::class, 'unboxing'])->whereNumber('deal'); // buyer, before confirm / dispute
     Route::post('/deals/{deal}/dispute', [DealController::class, 'dispute'])->whereNumber('deal');
     Route::post('/disputes/{dispute}/respond', [DisputeController::class, 'respond'])->whereNumber('dispute');
     // Chat between buyer and seller (+ agreements during a dispute). Allowed when suspended too: the deal must be able to finish.
-    Route::get('/deals/{deal}/messages', [\App\Http\Controllers\Api\DealChatController::class, 'index'])->whereNumber('deal');
-    Route::post('/deals/{deal}/messages', [\App\Http\Controllers\Api\DealChatController::class, 'store'])->whereNumber('deal');
-    Route::post('/deals/{deal}/messages/read', [\App\Http\Controllers\Api\DealChatController::class, 'read'])->whereNumber('deal');
-    Route::post('/deals/{deal}/agreements', [\App\Http\Controllers\Api\DealChatController::class, 'propose'])->whereNumber('deal');
-    Route::post('/agreements/{agreement}/{answer}', [\App\Http\Controllers\Api\DealChatController::class, 'answer'])
+    Route::get('/deals/{deal}/messages', [DealChatController::class, 'index'])->whereNumber('deal');
+    Route::post('/deals/{deal}/messages', [DealChatController::class, 'store'])->whereNumber('deal');
+    Route::post('/deals/{deal}/messages/read', [DealChatController::class, 'read'])->whereNumber('deal');
+    Route::post('/deals/{deal}/agreements', [DealChatController::class, 'propose'])->whereNumber('deal');
+    Route::post('/agreements/{agreement}/{answer}', [DealChatController::class, 'answer'])
         ->whereNumber('agreement')->whereIn('answer', ['accept', 'decline', 'withdraw']);
     // Ask the admin for the other party's details (stage 1 name + phone, stage 2 IC)
-    Route::get('/deals/{deal}/detail-requests', [\App\Http\Controllers\Api\DetailRequestController::class, 'index'])->whereNumber('deal');
-    Route::post('/deals/{deal}/detail-requests', [\App\Http\Controllers\Api\DetailRequestController::class, 'store'])->whereNumber('deal');
+    Route::get('/deals/{deal}/detail-requests', [DetailRequestController::class, 'index'])->whereNumber('deal');
+    Route::post('/deals/{deal}/detail-requests', [DetailRequestController::class, 'store'])->whereNumber('deal');
     Route::post('/disputes/{dispute}/police', [DisputeController::class, 'police'])->whereNumber('dispute'); // police hold uploads
     Route::post('/evidence-requests/{evidenceRequest}/answer', [DisputeController::class, 'answer'])->whereNumber('evidenceRequest'); // admin asked for more
     // Refund after return (admin decision): buyer sends the item back, seller checks it

@@ -25,6 +25,7 @@ fun actionItems(deals: List<DealDto>): List<ActionItem> {
                 "Pay", null,
             )
             "ship" in actions -> ActionItem(deal, "Ship the item", "Ship", parseInstant(deal.shipBy))
+            "record_unboxing" in actions -> ActionItem(deal, "Record the unboxing video before opening the parcel", "Record", parseInstant(deal.autoReleaseAt))
             "confirm" in actions -> ActionItem(deal, "Check the item: confirm or report a problem", "Check", parseInstant(deal.autoReleaseAt))
             "respond" in actions -> ActionItem(deal, "The buyer reported a problem. Give your side", "Respond", null)
             "answer_request" in actions -> ActionItem(deal, "The admin needs more evidence from you", "Answer", null)

@@ -14,6 +14,8 @@ class Shipment extends Model
         'tracking_number',
         'serial_number',
         'proof_photo_path',
+        'unboxing_video_path',  // buyer's unboxing video (required before confirm / dispute)
+        'unboxing_uploaded_at',
         'shipped_at',
     ];
 
@@ -21,6 +23,7 @@ class Shipment extends Model
     {
         return [
             'shipped_at' => 'datetime',
+            'unboxing_uploaded_at' => 'datetime',
         ];
     }
 

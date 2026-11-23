@@ -4,11 +4,13 @@ namespace App\Filament\Resources\Deals\Schemas;
 
 use App\Filament\Resources\Deals\DealResource;
 use App\Filament\Resources\Disputes\DisputeResource;
+use App\Filament\Support\ChatTranscript;
 use App\Models\Deal;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -82,7 +84,7 @@ class DealInfolist
                         TextEntry::make('sellerPaidBy.name')->label('Recorded by')->placeholder('-'),
                     ]),
 
-                \App\Filament\Support\ChatTranscript::section(fn (Deal $record) => $record),
+                ChatTranscript::section(fn (Deal $record) => $record),
 
                 Section::make('Shipping')
                     ->columns(2)
@@ -99,6 +101,15 @@ class DealInfolist
                                 : null)
                             ->imageHeight(160)
                             ->placeholder('-'),
+                        // Custom view: it prints its own label, the player and the upload time ("Not recorded" if missing).
+                        ViewEntry::make('unboxing_video')
+                            ->hiddenLabel()
+                            ->columnSpanFull()
+                            ->view('filament.unboxing-video')
+                            ->state(fn (Deal $record) => $record->shipment?->unboxing_video_path ? [
+                                'url' => DealResource::fileUrl('unboxing-videos', $record->shipment->id),
+                                'uploaded_at' => $record->shipment->unboxing_uploaded_at?->format('j M Y, g:i A'),
+                            ] : null),
                     ]),
 
                 Section::make('Item photos')

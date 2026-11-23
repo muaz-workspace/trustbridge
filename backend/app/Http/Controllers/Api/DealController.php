@@ -163,7 +163,24 @@ class DealController extends Controller
             throw new BusinessRuleException('You can only confirm after the seller has shipped.', 'NOT_SHIPPED');
         }
 
+        DealService::ensureUnboxingVideo($deal); // unboxing video is compulsory before confirming
+
         $deal = $this->payments->releaseToSeller($deal, $user, 'Buyer confirmed item received and OK');
+
+        return new DealResource($deal->load(self::DETAIL_RELATIONS));
+    }
+
+    /**
+     * POST /api/deals/{deal}/unboxing (multipart) - buyer, SHIPPED, within the inspection period.
+     * Field: video (mp4 / mov / 3gp, max 60 MB; the app records up to 5 minutes). Needed before confirm / dispute.
+     */
+    public function unboxing(Request $request, Deal $deal): DealResource
+    {
+        $request->validate([
+            'video' => ['required', 'file', 'mimetypes:video/mp4,video/quicktime,video/3gpp', 'max:61440'], // max 60 MB
+        ]);
+
+        $deal = $this->deals->uploadUnboxingVideo($deal, $request->user(), $request->file('video'));
 
         return new DealResource($deal->load(self::DETAIL_RELATIONS));
     }

@@ -200,6 +200,7 @@ fun DealDetailScreen(
     onChat: () -> Unit = {},                                                // chat with the other party
     onRequestDetails: (otherRole: String) -> Unit = {},                     // ask the admin for the other party's details
     onReturnProblem: () -> Unit = {}, // refund after return: seller reports the returned item is not right
+    onRecordUnboxing: () -> Unit = {}, // buyer records the unboxing video (needed before confirm / dispute)
 ) {
     // Reload every time the screen is shown again (e.g. after coming back from the Stripe page).
     LifecycleResumeEffect(Unit) {
@@ -260,6 +261,7 @@ fun DealDetailScreen(
                 onConfirmReturn = { returnDialog = true },
                 onPoliceUpload = { deal.dispute?.let { d -> onPoliceUpload(d.id, policeUploadKind(d)) } },
                 onReturnProblem = onReturnProblem,
+                onRecordUnboxing = onRecordUnboxing,
             )
 
             // ---- Chat with the other party (+ agreement during a dispute) ----
@@ -324,6 +326,20 @@ fun DealDetailScreen(
                     Text("Shipped ${formatDateTime(s.shippedAt)}", style = MaterialTheme.typography.bodySmall)
                     deal.inspectionEndsAt?.let { Text("Buyer can report a problem until ${formatDateTime(it)}", style = MaterialTheme.typography.bodySmall) }
                     s.proofPhotoUrl?.let { AsyncImage(it, "Shipping proof", contentScale = ContentScale.Crop, modifier = Modifier.size(120.dp).clip(RoundedCornerShape(10.dp))) }
+                    // Buyer's unboxing video (the seller gets the link only once there is a dispute)
+                    Text(
+                        s.unboxingUploadedAt?.let { "Unboxing video recorded ${formatDateTime(it)}" } ?: "Unboxing video: not recorded yet",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    s.unboxingVideoUrl?.let { url ->
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        OutlinedButton(shape = MaterialTheme.shapes.small, onClick = {
+                            // Opens the phone's video player; the signed link works without the login token.
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse(url), "video/mp4"))
+                            }
+                        }) { Text("Watch unboxing video") }
+                    }
                 }
             }
 
@@ -534,6 +550,7 @@ private fun ActionPanel(
     onPoliceUpload: () -> Unit,
     onConfirmReturn: () -> Unit,
     onReturnProblem: () -> Unit,
+    onRecordUnboxing: () -> Unit,
 ) {
     val seller = deal.myRole == "seller"
     val message = when (deal.status) {
@@ -543,7 +560,8 @@ private fun ActionPanel(
         "FUNDS_HELD" -> if (seller) "The money is held safely. Ship the item by ${formatDateTime(deal.shipBy)}, otherwise the buyer is refunded automatically."
             else "Your money is held safely. If the seller does not ship by ${formatDateTime(deal.shipBy)}, you get a full refund automatically."
         "SHIPPED" -> if (seller) "Waiting for the buyer. If they do not report a problem, the money is released to you automatically on ${formatDateTime(deal.autoReleaseAt)}."
-            else "Check the item. Confirm if it is OK, or report a problem. If you do nothing, the money is released to the seller automatically on ${formatDateTime(deal.autoReleaseAt)}."
+            else if (deal.shipment?.unboxingUploadedAt == null) "Before you open the parcel, record the unboxing video in the app. You need it to confirm or to report a problem. If you do nothing, the money is released to the seller automatically on ${formatDateTime(deal.autoReleaseAt)}."
+            else "Unboxing video recorded. Check the item. Confirm if it is OK, or report a problem. If you do nothing, the money is released to the seller automatically on ${formatDateTime(deal.autoReleaseAt)}."
         "DISPUTED" -> "An admin is reviewing the dispute. The money stays held until they decide."
         "RETURN_REQUESTED" -> if (seller) "The admin decided a refund after return. The buyer must send the item back by ${formatDateTime(deal.returnDueAt)}; if they do not, the payment is released to you."
             else "The admin decided a refund after return. Send the item back by ${formatDateTime(deal.returnDueAt)}. You are refunded when the seller confirms it arrived."
@@ -567,6 +585,7 @@ private fun ActionPanel(
                 MainAction("pay" == primary, vm.busy, if (deal.status == "PAYMENT_PENDING") "Open payment page again" else "Pay ${formatPrice(deal.price)}", onPay)
             }
             if ("ship" in actions) MainAction("ship" == primary, vm.busy, "Mark as shipped", onShip)
+            if ("record_unboxing" in actions) MainAction("record_unboxing" == primary, vm.busy, "Record unboxing video", onRecordUnboxing)
             if ("confirm" in actions) MainAction("confirm" == primary, vm.busy, "Item received and OK", onConfirm)
             if ("dispute" in actions) {
                 OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onDispute, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) { Text("Report a problem", color = dangerColor()) }
@@ -658,7 +677,7 @@ private fun AgreementCard(deal: DealDto, vm: DealDetailViewModel) {
 
 /** The next thing to do: the first of these actions the deal offers (pay, ship, confirm, respond, review), or null. */
 fun primaryAction(actions: List<String>): String? =
-    listOf("pay", "ship", "confirm", "respond", "answer_request", "police_upload", "return", "confirm_return", "review").firstOrNull { it in actions }
+    listOf("pay", "ship", "record_unboxing", "confirm", "respond", "answer_request", "police_upload", "return", "confirm_return", "review").firstOrNull { it in actions }
 
 /** Police hold: upload my police report first, then (once I have one) the police result. */
 fun policeUploadKind(dispute: com.trustbridge.app.data.api.DisputeDto): String =

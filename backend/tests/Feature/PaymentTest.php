@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\PaymentGateway;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
 use App\Models\User;
 use App\Services\PaymentService;
@@ -113,7 +114,7 @@ class PaymentTest extends TestCase
 
     public function test_buyer_confirms_and_deal_completes_with_payout_pending(): void
     {
-        $deal = Deal::factory()->withBuyer(Deal::STATUS_SHIPPED)->create(['shipped_at' => now()]);
+        $deal = $this->giveUnboxingVideo(Deal::factory()->withBuyer(Deal::STATUS_SHIPPED)->create(['shipped_at' => now()]));
         Sanctum::actingAs($deal->buyer);
 
         $this->postJson("/api/deals/{$deal->id}/confirm")
@@ -241,7 +242,7 @@ class PaymentTest extends TestCase
         try {
             $service->recordSellerPayout($completed, $completed->seller, 'self-paid');
             $this->fail('Seller must not record their own payout.');
-        } catch (\App\Exceptions\BusinessRuleException $e) {
+        } catch (BusinessRuleException $e) {
             $this->assertSame('NOT_ALLOWED', $e->errorCode);
         }
 

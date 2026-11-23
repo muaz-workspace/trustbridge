@@ -80,6 +80,12 @@ class EndToEndTest extends TestCase
         $this->post("/api/deals/{$deal->id}/ship", [
             'courier' => 'Pos Laju', 'tracking_number' => 'EP123MY', 'proof_photo' => UploadedFile::fake()->image('p.jpg'),
         ], ['Accept' => 'application/json'])->assertOk();
+
+        // The buyer records the unboxing video before confirming or disputing.
+        Sanctum::actingAs($this->siti);
+        $this->post("/api/deals/{$deal->id}/unboxing", [
+            'video' => UploadedFile::fake()->create('unboxing.mp4', 2000, 'video/mp4'),
+        ], ['Accept' => 'application/json'])->assertOk();
     }
 
     /** [from, to, actor name] for every timeline row, oldest first. */
@@ -117,6 +123,7 @@ class EndToEndTest extends TestCase
             ['AWAITING_PAYMENT', 'PAYMENT_PENDING', 'Siti'],
             ['PAYMENT_PENDING', 'FUNDS_HELD', 'System'],
             ['FUNDS_HELD', 'SHIPPED', 'Ali'],
+            ['SHIPPED', 'SHIPPED', 'Siti'], // unboxing video uploaded
             ['SHIPPED', 'COMPLETED', 'Siti'],
         ], $this->timeline($deal));
         $this->assertCount(0, $this->gateway->refundCalls);
@@ -160,6 +167,7 @@ class EndToEndTest extends TestCase
             ['AWAITING_PAYMENT', 'PAYMENT_PENDING', 'Siti'],
             ['PAYMENT_PENDING', 'FUNDS_HELD', 'System'],
             ['FUNDS_HELD', 'SHIPPED', 'Ali'],
+            ['SHIPPED', 'SHIPPED', 'Siti'], // unboxing video uploaded
             ['SHIPPED', 'DISPUTED', 'Siti'],
             ['DISPUTED', 'REFUNDED', 'Admin'],
         ], $this->timeline($deal));

@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -141,7 +142,7 @@ class DisputeService
 
         $other = $user->id === $deal->buyer_id ? $deal->seller : $deal->buyer;
         $this->notifier->notify($other, $kind === 'result' ? 'Police result uploaded' : 'Police report uploaded',
-            "The other party uploaded their police ".($kind === 'result' ? 'result' : 'report')." for {$deal->title}.", ['deal_id' => $deal->id]);
+            'The other party uploaded their police '.($kind === 'result' ? 'result' : 'report')." for {$deal->title}.", ['deal_id' => $deal->id]);
 
         return $report;
     }
@@ -200,6 +201,8 @@ class DisputeService
                 'INSPECTION_PERIOD_OVER',
             );
         }
+
+        DealService::ensureUnboxingVideo($deal); // the unboxing video is the main evidence for the admin
 
         $paths = $this->storePhotos($deal, $photos);
 
@@ -280,7 +283,7 @@ class DisputeService
      *
      * @param  'refund'|'release'|'refund_after_return'  $decision
      * @param  ?array{target: 'buyer'|'seller', action: 'flag'|'suspend'}  $moderation
-     *         optional: also flag or suspend the party who tried to cheat (same reason is logged)
+     *                                                                                  optional: also flag or suspend the party who tried to cheat (same reason is logged)
      */
     public function resolve(Dispute $dispute, User $admin, string $decision, string $reason, ?array $moderation = null): Dispute
     {
@@ -392,7 +395,7 @@ class DisputeService
                 $deal,
                 Deal::STATUS_DISPUTED,
                 $seller,
-                'Problem with the returned item: '.\Illuminate\Support\Str::limit($problem, 120),
+                'Problem with the returned item: '.Str::limit($problem, 120),
                 function (Deal $locked) use ($seller, $problem, $paths) {
                     $dispute = $locked->dispute;
                     $dispute->forceFill([

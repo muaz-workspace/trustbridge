@@ -195,6 +195,8 @@ data class ShipmentDto(
     @SerialName("serial_number") val serialNumber: String? = null, // serial no. / IMEI the seller recorded
     @SerialName("shipped_at") val shippedAt: String? = null,
     @SerialName("proof_photo_url") val proofPhotoUrl: String? = null,
+    @SerialName("unboxing_uploaded_at") val unboxingUploadedAt: String? = null, // buyer's unboxing video, null = not yet
+    @SerialName("unboxing_video_url") val unboxingVideoUrl: String? = null,     // buyer always; seller only after a dispute
 )
 
 @Serializable

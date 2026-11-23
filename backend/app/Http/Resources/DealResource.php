@@ -2,6 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Controllers\Api\ReceiptController;
+use App\Http\Controllers\Api\ReportPackController;
+use App\Models\Deal;
+use App\Services\DealChatService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\URL;
@@ -21,7 +25,7 @@ class DealResource extends JsonResource
     /** The newest agreement of the open dispute (pending or accepted), as the current user sees it. */
     private function agreementFor($user): ?array
     {
-        if ($this->status !== \App\Models\Deal::STATUS_DISPUTED) {
+        if ($this->status !== Deal::STATUS_DISPUTED) {
             return null;
         }
         $a = $this->resource->agreements()->whereIn('status', ['pending', 'accepted'])->latest('id')->first();
@@ -83,14 +87,21 @@ class DealResource extends JsonResource
                 'proof_photo_url' => $this->shipment->proof_photo_path
                     ? self::signedUrl('files.shipment-proof', ['shipment' => $this->shipment->id])
                     : null,
+                // Unboxing video: the buyer always sees their own; the seller only once there is a dispute
+                // (it may show the buyer's home, and the seller only needs it to answer a dispute).
+                'unboxing_uploaded_at' => $this->shipment->unboxing_uploaded_at,
+                'unboxing_video_url' => $this->shipment->unboxing_video_path
+                    && ($this->buyer_id === $user->id || ($this->seller_id === $user->id && $this->resource->dispute !== null))
+                    ? self::signedUrl('files.unboxing-video', ['shipment' => $this->shipment->id])
+                    : null,
             ] : null),
 
             // Last moment the buyer may raise a dispute; after it the money is released automatically
             'inspection_ends_at' => $this->inspectionEndsAt(),
             'auto_release_at' => $this->status === 'SHIPPED' ? $this->inspectionEndsAt() : null,
             // Chat: messages from the other party I have not read; the agreement being discussed in a dispute
-            'chat_unread' => app(\App\Services\DealChatService::class)->unreadCount($this->resource, $user),
-            'chat_open' => app(\App\Services\DealChatService::class)->canRead($this->resource, $user),
+            'chat_unread' => app(DealChatService::class)->unreadCount($this->resource, $user),
+            'chat_open' => app(DealChatService::class)->canRead($this->resource, $user),
             'agreement' => $this->agreementFor($user),
             // Refund after return: buyer must send it back by return_due_at; seller must check it by return_check_ends_at
             'return_due_at' => $this->returnDueAt(),
@@ -173,13 +184,13 @@ class DealResource extends JsonResource
             'created_at' => $this->created_at,
 
             // PDF receipt (signed 60-minute link) once the deal is finished
-            'receipt_url' => in_array($this->status, \App\Http\Controllers\Api\ReceiptController::STATUSES, true)
-                ? \App\Http\Controllers\Api\ReceiptController::signedUrl($this->resource)
+            'receipt_url' => in_array($this->status, ReceiptController::STATUSES, true)
+                ? ReceiptController::signedUrl($this->resource)
                 : null,
 
             // "Police report pack" PDF (signed link for this user only) when the deal was disputed or refunded
-            'report_pack_url' => $this->isParty($user) && \App\Http\Controllers\Api\ReportPackController::isAvailable($this->resource)
-                ? \App\Http\Controllers\Api\ReportPackController::signedUrl($this->resource, $user)
+            'report_pack_url' => $this->isParty($user) && ReportPackController::isAvailable($this->resource)
+                ? ReportPackController::signedUrl($this->resource, $user)
                 : null,
         ];
     }

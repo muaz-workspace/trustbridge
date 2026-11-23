@@ -63,6 +63,8 @@ import com.trustbridge.app.ui.deals.DealDetailViewModel
 import com.trustbridge.app.ui.deals.DisputeScreen
 import com.trustbridge.app.ui.deals.DisputeViewModel
 import com.trustbridge.app.ui.deals.ShipScreen
+import com.trustbridge.app.ui.deals.UnboxingVideoScreen
+import com.trustbridge.app.ui.deals.UnboxingVideoViewModel
 import com.trustbridge.app.ui.deals.ShipViewModel
 import com.trustbridge.app.ui.profile.ProfileScreen
 import com.trustbridge.app.ui.profile.ProfileViewModel
@@ -99,6 +101,7 @@ object Routes {
     const val DEAL_DETAIL = "deals/{id}"
     const val PAYMENT = "deals/{id}/payment"
     const val SHIP = "deals/{id}/ship"
+    const val UNBOXING = "deals/{id}/unboxing"             // buyer records the parcel being opened
     const val DISPUTE = "deals/{id}/dispute"
     const val RESPOND = "deals/{id}/respond/{disputeId}"
     const val SEND_BACK = "deals/{id}/send-back"           // refund after return: buyer
@@ -118,6 +121,7 @@ object Routes {
     fun joinDeal(code: String? = null) = if (code == null) "deals/join" else "deals/join?code=$code"
     fun payment(id: Long) = "deals/$id/payment"
     fun ship(id: Long) = "deals/$id/ship"
+    fun unboxing(id: Long) = "deals/$id/unboxing"
     fun dispute(id: Long) = "deals/$id/dispute"
     fun respond(id: Long, disputeId: Long) = "deals/$id/respond/$disputeId"
     fun sendBack(id: Long) = "deals/$id/send-back"
@@ -286,6 +290,7 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
                     nav.navigate(Routes.payment(id))
                 },
                 onShip = { nav.navigate(Routes.ship(id)) },
+                onRecordUnboxing = { nav.navigate(Routes.unboxing(id)) },
                 onDispute = { nav.navigate(Routes.dispute(id)) },
                 onRespond = { disputeId -> nav.navigate(Routes.respond(id, disputeId)) },
                 onPartyClick = { userId -> nav.navigate(Routes.publicProfile(userId)) },
@@ -359,6 +364,14 @@ fun TrustBridgeNavHost(container: AppContainer, startLoggedIn: Boolean, nav: Nav
             ShipScreen(
                 vm = appViewModel { ShipViewModel(container.dealRepository, id) },
                 onShipped = { nav.popBackStack() }, // back to Deal Detail, which reloads
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.UNBOXING) { entry ->
+            val id = entry.arguments?.getString("id")!!.toLong()
+            UnboxingVideoScreen(
+                vm = appViewModel { UnboxingVideoViewModel(container.dealRepository, id) },
+                onDone = { nav.popBackStack() }, // back to Deal Detail, which reloads: Confirm / Report now show
                 onBack = { nav.popBackStack() },
             )
         }
