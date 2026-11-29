@@ -5,6 +5,7 @@ namespace App\Filament\Resources\AuthorityRequests;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\AuthorityRequests\Pages\ListAuthorityRequests;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\ReadOnlyResource;
 use App\Models\AuthorityRequest;
 use App\Services\AuthorityDisclosureService;
 use BackedEnum;
@@ -14,7 +15,6 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Admin: every official request from the police / a court, and how often its data was exported.
@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class AuthorityRequestResource extends Resource
 {
+    use ReadOnlyResource; // no create / edit / delete forms: changes go through the page actions
+
     protected static ?string $model = AuthorityRequest::class;
 
     protected static ?string $navigationLabel = 'Authority requests';
@@ -77,21 +79,6 @@ class AuthorityRequestResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('disclose-to-authorities') ?? false;
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function getPages(): array

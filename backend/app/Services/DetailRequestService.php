@@ -107,7 +107,7 @@ class DetailRequestService
         ];
         if ($request->stage === 2 && $verification) {
             $details['ic_number'] = $verification->ic_number;
-            $details['ic_photo_url'] = \Illuminate\Support\Facades\URL::temporarySignedRoute('files.detail-ic', now()->addMinutes(30), ['detailRequest' => $request->id]);
+            $details['ic_photo_url'] = \App\Support\SignedLink::make('files.detail-ic', ['detailRequest' => $request->id], minutes: 30);
         }
 
         return $details;

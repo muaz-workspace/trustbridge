@@ -6,13 +6,13 @@ use App\Filament\Resources\Verifications\Pages\ListVerifications;
 use App\Filament\Resources\Verifications\Pages\ViewVerification;
 use App\Filament\Resources\Verifications\Schemas\VerificationInfolist;
 use App\Filament\Resources\Verifications\Tables\VerificationsTable;
+use App\Filament\Support\ReadOnlyResource;
 use App\Models\Verification;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Admin page W3: Verifications queue.
@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class VerificationResource extends Resource
 {
+    use ReadOnlyResource; // no create / edit / delete forms: changes go through the page actions
+
     protected static ?string $model = Verification::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
@@ -54,21 +56,6 @@ class VerificationResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('review-verifications') ?? false;
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function getPages(): array

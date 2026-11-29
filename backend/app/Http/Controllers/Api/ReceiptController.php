@@ -29,6 +29,6 @@ class ReceiptController extends Controller
 
     public static function signedUrl(Deal $deal): string
     {
-        return \Illuminate\Support\Facades\URL::temporarySignedRoute('files.receipt', now()->addMinutes(60), ['deal' => $deal->id]);
+        return \App\Support\SignedLink::make('files.receipt', ['deal' => $deal->id]);
     }
 }

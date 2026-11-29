@@ -12,10 +12,9 @@ import com.trustbridge.app.data.api.ReviewRequest
 import com.trustbridge.app.data.api.PayoutDto
 import com.trustbridge.app.data.api.PayoutRequest
 import com.trustbridge.app.data.api.safeApiCall
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import com.trustbridge.app.data.api.asImagePart
+import com.trustbridge.app.data.api.asText
+import com.trustbridge.app.data.api.asVideoPart
 import java.io.File
 
 /** Form values for A6 Create Deal. */
@@ -53,7 +52,7 @@ class DealRepository(private val api: ApiService) {
 
     /** Buyer: upload the unboxing video. Needed before confirm / dispute. */
     suspend fun uploadUnboxingVideo(id: Long, video: File): ApiResult<DealDto> = safeApiCall {
-        api.uploadUnboxingVideo(id, MultipartBody.Part.createFormData("video", video.name, video.asRequestBody("video/mp4".toMediaType()))).data
+        api.uploadUnboxingVideo(id, video.asVideoPart("video")).data
     }
 
     suspend fun confirm(id: Long): ApiResult<DealDto> = safeApiCall { api.confirmDeal(id).data }
@@ -122,21 +121,16 @@ class DealRepository(private val api: ApiService) {
         api.answerEvidenceRequest(requestId, answer.trim().asText(), photos.map { it.asImagePart("evidence[]") }).data
     }
 
-    private fun String.asText() = toRequestBody("text/plain".toMediaType())
-    private fun File.asImagePart(field: String) =
-        MultipartBody.Part.createFormData(field, name, asRequestBody("image/jpeg".toMediaType()))
-
     suspend fun create(deal: NewDeal, photos: List<File>): ApiResult<DealDto> = safeApiCall {
-        val text = "text/plain".toMediaType()
         api.createDeal(
-            role = deal.role.toRequestBody(text),
-            title = deal.title.trim().toRequestBody(text),
-            description = deal.description.trim().toRequestBody(text),
-            category = deal.category.toRequestBody(text),
-            itemCondition = deal.itemCondition.toRequestBody(text),
-            price = deal.price.trim().toRequestBody(text),
-            inspectionDays = deal.inspectionDays.toString().toRequestBody(text),
-            photos = photos.map { MultipartBody.Part.createFormData("photos[]", it.name, it.asRequestBody("image/jpeg".toMediaType())) },
+            role = deal.role.asText(),
+            title = deal.title.trim().asText(),
+            description = deal.description.trim().asText(),
+            category = deal.category.asText(),
+            itemCondition = deal.itemCondition.asText(),
+            price = deal.price.trim().asText(),
+            inspectionDays = deal.inspectionDays.toString().asText(),
+            photos = photos.map { it.asImagePart("photos[]") },
         ).data
     }
 }

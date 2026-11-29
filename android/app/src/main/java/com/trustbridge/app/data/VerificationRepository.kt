@@ -4,10 +4,9 @@ import com.trustbridge.app.data.api.ApiResult
 import com.trustbridge.app.data.api.ApiService
 import com.trustbridge.app.data.api.VerificationStatusResponse
 import com.trustbridge.app.data.api.safeApiCall
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import com.trustbridge.app.data.api.asImagePart
+import com.trustbridge.app.data.api.asText
+import com.trustbridge.app.data.api.asVideoPart
 import java.io.File
 
 /** A4: read the current verification status and upload a new request. */
@@ -28,19 +27,15 @@ class VerificationRepository(private val api: ApiService) {
         icPhotoNumber: String? = null,
         icPhotoProblem: String? = null,
     ): ApiResult<VerificationStatusResponse> = safeApiCall {
-        val text = "text/plain".toMediaType()
         api.submitVerification(
-            fullName = fullName.trim().toRequestBody(text),
-            icNumber = icNumber.trim().toRequestBody(text),
-            livenessChallenge = challenge.joinToString(",").toRequestBody(text),
-            icFront = icFront.toPart("ic_front", "image/jpeg"),
-            icBack = icBack.toPart("ic_back", "image/jpeg"),
-            faceVideo = faceVideo.toPart("face_video", "video/mp4"),
-            icPhotoNumber = icPhotoNumber?.toRequestBody(text),
-            icPhotoProblem = icPhotoProblem?.toRequestBody(text),
+            fullName = fullName.trim().asText(),
+            icNumber = icNumber.trim().asText(),
+            livenessChallenge = challenge.joinToString(",").asText(),
+            icFront = icFront.asImagePart("ic_front"),
+            icBack = icBack.asImagePart("ic_back"),
+            faceVideo = faceVideo.asVideoPart("face_video"),
+            icPhotoNumber = icPhotoNumber?.asText(),
+            icPhotoProblem = icPhotoProblem?.asText(),
         )
     }
-
-    private fun File.toPart(field: String, mimeType: String) =
-        MultipartBody.Part.createFormData(field, name, asRequestBody(mimeType.toMediaType()))
 }

@@ -115,7 +115,7 @@ class User extends Authenticatable implements FilamentUser
     public function avatarUrl(): ?string
     {
         return $this->avatar_path
-            ? \Illuminate\Support\Facades\URL::temporarySignedRoute('files.avatar', now()->addMinutes(60), ['user' => $this->id, 'v' => md5($this->avatar_path)])
+            ? \App\Support\SignedLink::make('files.avatar', ['user' => $this->id, 'v' => md5($this->avatar_path)])
             : null;
     }
 

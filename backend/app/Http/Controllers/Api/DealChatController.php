@@ -8,9 +8,9 @@ use App\Models\Deal;
 use App\Models\DealAgreement;
 use App\Models\DealMessage;
 use App\Services\DealChatService;
+use App\Support\SignedLink;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 
 /** Chat between the buyer and seller of a deal, and agreements during a dispute (DealChatService). */
@@ -82,7 +82,7 @@ class DealChatController extends Controller
             'from' => $m->user_id === null ? 'system' : ($m->user_id === $me ? 'me' : 'other'),
             'sender_name' => $m->user?->name,
             'body' => $m->body,
-            'photo_url' => $m->photo_path ? URL::temporarySignedRoute('files.chat-photo', now()->addMinutes(30), ['message' => $m->id]) : null,
+            'photo_url' => $m->photo_path ? SignedLink::make('files.chat-photo', ['message' => $m->id], minutes: 30) : null,
             'created_at' => $m->created_at,
         ];
     }

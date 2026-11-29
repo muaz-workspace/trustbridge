@@ -9,10 +9,8 @@ import com.trustbridge.app.data.api.SummaryDto
 import com.trustbridge.app.data.api.UpdateMeRequest
 import com.trustbridge.app.data.api.UserDto
 import com.trustbridge.app.data.api.safeApiCall
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import com.trustbridge.app.data.api.asImagePart
+import com.trustbridge.app.data.api.asText
 import java.io.File
 
 /** A14: my summary, edit phone/name, password, profile photo, and other users' public profiles. */
@@ -30,7 +28,7 @@ class ProfileRepository(private val api: ApiService) {
         safeApiCall { api.changePassword(PasswordRequest(current, new, confirm)).message }
 
     suspend fun uploadAvatar(photo: File): ApiResult<UserDto> = safeApiCall {
-        api.uploadAvatar(MultipartBody.Part.createFormData("avatar", photo.name, photo.asRequestBody("image/jpeg".toMediaType()))).data
+        api.uploadAvatar(photo.asImagePart("avatar")).data
     }
 
     suspend fun deleteAvatar(): ApiResult<UserDto> = safeApiCall { api.deleteAvatar().data }
@@ -48,12 +46,11 @@ class ProfileRepository(private val api: ApiService) {
     suspend fun publicProfile(userId: Long): ApiResult<PublicProfileDto> = safeApiCall { api.publicProfile(userId).data }
 
     suspend fun reportUser(userId: Long, reason: String, description: String, photos: List<File>): ApiResult<String> = safeApiCall {
-        val text = "text/plain".toMediaType()
         api.reportUser(
             userId,
-            reason.toRequestBody(text),
-            description.trim().toRequestBody(text),
-            photos.map { MultipartBody.Part.createFormData("photos[]", it.name, it.asRequestBody("image/jpeg".toMediaType())) },
+            reason.asText(),
+            description.trim().asText(),
+            photos.map { it.asImagePart("photos[]") },
         ).message
     }
 }

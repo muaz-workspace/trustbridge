@@ -10,21 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,9 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.trustbridge.app.ui.components.BrandMark
+import com.trustbridge.app.ui.components.BrandHeader
 import com.trustbridge.app.ui.components.OutlinedCard
-import com.trustbridge.app.ui.theme.Navy
 
 /**
  * Shared flat look for Login, Register and Forgot password: brand mark and name at the top,
@@ -60,23 +54,7 @@ fun AuthLayout(
             .imePadding()
             .padding(horizontal = 16.dp),
     ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
-            }
-        } else {
-            Spacer(Modifier.height(24.dp))
-        }
-        // Brand mark + name; Navy on the light page, onSurface on the dark page
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(40)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                "TrustBridge",
-                style = MaterialTheme.typography.titleLarge,
-                color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy,
-            )
-        }
+        BrandHeader(onBack)
         Spacer(Modifier.height(if (title != null) 24.dp else 12.dp))
         if (title != null) {
             Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium)

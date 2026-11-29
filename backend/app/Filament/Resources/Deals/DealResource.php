@@ -6,13 +6,13 @@ use App\Filament\Resources\Deals\Pages\ListDeals;
 use App\Filament\Resources\Deals\Pages\ViewDeal;
 use App\Filament\Resources\Deals\Schemas\DealInfolist;
 use App\Filament\Resources\Deals\Tables\DealsTable;
+use App\Filament\Support\ReadOnlyResource;
 use App\Models\Deal;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Admin page W4: Transactions (all deals).
@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DealResource extends Resource
 {
+    use ReadOnlyResource; // no create / edit / delete forms: changes go through the page actions
+
     protected static ?string $model = Deal::class;
 
     protected static ?string $navigationLabel = 'Transactions';
@@ -135,21 +137,6 @@ class DealResource extends Resource
     public static function table(Table $table): Table
     {
         return DealsTable::configure($table);
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function getPages(): array

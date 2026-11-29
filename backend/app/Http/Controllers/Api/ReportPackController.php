@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Deal;
 use App\Models\User;
 use App\Models\UserReport;
+use App\Support\SignedLink;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -35,7 +35,7 @@ class ReportPackController extends Controller
     /** Signed 60-minute link for one party (the link only works for the user it was made for). */
     public static function signedUrl(Deal $deal, User $viewer): string
     {
-        return URL::temporarySignedRoute('files.report-pack', now()->addMinutes(60), ['deal' => $deal->id, 'user' => $viewer->id]);
+        return SignedLink::make('files.report-pack', ['deal' => $deal->id, 'user' => $viewer->id]);
     }
 
     public function show(Deal $deal, User $user): Response

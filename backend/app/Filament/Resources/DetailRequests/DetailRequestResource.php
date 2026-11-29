@@ -5,6 +5,7 @@ namespace App\Filament\Resources\DetailRequests;
 use App\Filament\Resources\DetailRequests\Pages\ListDetailRequests;
 use App\Filament\Resources\DetailRequests\Pages\ViewDetailRequest;
 use App\Filament\Resources\Deals\DealResource;
+use App\Filament\Support\ReadOnlyResource;
 use App\Models\DetailRequest;
 use App\Support\Phone;
 use BackedEnum;
@@ -16,7 +17,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Admin: users asking for the other party's details. Stage 1 (name + phone): super / reviewer.
@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DetailRequestResource extends Resource
 {
+    use ReadOnlyResource; // no create / edit / delete forms: changes go through the page actions
+
     protected static ?string $model = DetailRequest::class;
 
     protected static ?string $navigationLabel = 'Detail requests';
@@ -46,21 +48,6 @@ class DetailRequestResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('release-contact-details') ?? false;
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function table(Table $table): Table

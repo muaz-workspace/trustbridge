@@ -6,9 +6,9 @@ use App\Http\Controllers\Api\ReceiptController;
 use App\Http\Controllers\Api\ReportPackController;
 use App\Models\Deal;
 use App\Services\DealChatService;
+use App\Support\SignedLink;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\URL;
 
 /**
  * A deal as the app sees it, from the point of view of the logged-in user.
@@ -17,11 +17,6 @@ use Illuminate\Support\Facades\URL;
 class DealResource extends JsonResource
 {
     /** A link to a private file that works for 60 minutes. See DealFileController. */
-    private static function signedUrl(string $route, array $parameters): string
-    {
-        return URL::temporarySignedRoute($route, now()->addMinutes(60), $parameters);
-    }
-
     /** The newest agreement of the open dispute (pending or accepted), as the current user sees it. */
     private function agreementFor($user): ?array
     {
@@ -74,7 +69,7 @@ class DealResource extends JsonResource
             // (only users allowed to see this deal ever receive them). See DealFileController.
             'photos' => $this->whenLoaded('photos', fn () => $this->photos->map(fn ($photo) => [
                 'id' => $photo->id,
-                'url' => self::signedUrl('files.deal-photo', ['photo' => $photo->id]),
+                'url' => SignedLink::make('files.deal-photo', ['photo' => $photo->id]),
             ])),
 
             'shipment' => $this->whenLoaded('shipment', fn () => $this->shipment ? [
@@ -85,14 +80,14 @@ class DealResource extends JsonResource
                 // 17TRACK detects the courier from the number (J&T, Pos Laju, Ninja Van, ...)
                 'tracking_url' => 'https://t.17track.net/en#nums='.rawurlencode($this->shipment->tracking_number),
                 'proof_photo_url' => $this->shipment->proof_photo_path
-                    ? self::signedUrl('files.shipment-proof', ['shipment' => $this->shipment->id])
+                    ? SignedLink::make('files.shipment-proof', ['shipment' => $this->shipment->id])
                     : null,
                 // Unboxing video: the buyer always sees their own; the seller only once there is a dispute
                 // (it may show the buyer's home, and the seller only needs it to answer a dispute).
                 'unboxing_uploaded_at' => $this->shipment->unboxing_uploaded_at,
                 'unboxing_video_url' => $this->shipment->unboxing_video_path
                     && ($this->buyer_id === $user->id || ($this->seller_id === $user->id && $this->resource->dispute !== null))
-                    ? self::signedUrl('files.unboxing-video', ['shipment' => $this->shipment->id])
+                    ? SignedLink::make('files.unboxing-video', ['shipment' => $this->shipment->id])
                     : null,
             ] : null),
 
@@ -126,7 +121,7 @@ class DealResource extends JsonResource
                     'tracking_url' => 'https://t.17track.net/en#nums='.rawurlencode((string) $this->dispute->return_tracking_number),
                     'shipped_at' => $this->dispute->return_shipped_at,
                     'proof_photo_url' => $this->dispute->return_proof_photo_path
-                        ? self::signedUrl('files.return-proof', ['dispute' => $this->dispute->id])
+                        ? SignedLink::make('files.return-proof', ['dispute' => $this->dispute->id])
                         : null,
                 ] : null,
                 'return_problem' => $this->dispute->return_problem,
@@ -142,7 +137,7 @@ class DealResource extends JsonResource
                         'report_number' => $p->report_number,
                         'uploaded_at' => $p->created_at,
                         // only my own files: the other side's police documents are for the admin
-                        'url' => $p->user_id === $user->id ? self::signedUrl('files.police-report', ['report' => $p->id]) : null,
+                        'url' => $p->user_id === $user->id ? SignedLink::make('files.police-report', ['report' => $p->id]) : null,
                     ]),
                 ] : null,
                 // Admin questions: each party sees only the questions asked to them
@@ -159,7 +154,7 @@ class DealResource extends JsonResource
                 'evidence' => $this->dispute->evidence->map(fn ($item) => [
                     'id' => $item->id,
                     'from' => $item->user_id === $this->buyer_id ? 'buyer' : 'seller',
-                    'url' => self::signedUrl('files.dispute-evidence', ['evidence' => $item->id]),
+                    'url' => SignedLink::make('files.dispute-evidence', ['evidence' => $item->id]),
                 ]),
             ] : null),
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -91,6 +92,31 @@ fun BrandMark(size: Int = 32) {
 }
 
 /** Plain screen title on the page background: optional back arrow, title, optional muted subtitle. */
+/**
+ * Top of the full-page screens without a top bar (Login, Register, How TrustBridge works):
+ * a Back button (or the same space when there is nowhere to go back to), then the logo and name.
+ */
+@Composable
+fun BrandHeader(onBack: (() -> Unit)?) {
+    if (onBack != null) {
+        IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
+        }
+    } else {
+        Spacer(Modifier.height(24.dp))
+    }
+    // Navy on the light page, onSurface on the dark page
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BrandMark(40)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            "TrustBridge",
+            style = MaterialTheme.typography.titleLarge,
+            color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy,
+        )
+    }
+}
+
 @Composable
 fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, subtitle: String? = null) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

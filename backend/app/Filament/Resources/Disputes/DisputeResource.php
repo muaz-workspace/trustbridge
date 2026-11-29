@@ -6,13 +6,13 @@ use App\Filament\Resources\Disputes\Pages\ListDisputes;
 use App\Filament\Resources\Disputes\Pages\ViewDispute;
 use App\Filament\Resources\Disputes\Schemas\DisputeInfolist;
 use App\Filament\Resources\Disputes\Tables\DisputesTable;
+use App\Filament\Support\ReadOnlyResource;
 use App\Models\Dispute;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Admin page W5: Disputes. The admin reads both sides and decides
@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class DisputeResource extends Resource
 {
+    use ReadOnlyResource; // no create / edit / delete forms: changes go through the page actions
+
     protected static ?string $model = Dispute::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
@@ -46,21 +48,6 @@ class DisputeResource extends Resource
     public static function table(Table $table): Table
     {
         return DisputesTable::configure($table);
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function getPages(): array

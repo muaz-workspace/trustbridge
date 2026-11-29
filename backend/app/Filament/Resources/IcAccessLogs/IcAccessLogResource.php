@@ -4,6 +4,7 @@ namespace App\Filament\Resources\IcAccessLogs;
 
 use App\Filament\Resources\IcAccessLogs\Pages\ListIcAccessLogs;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Support\ReadOnlyResource;
 use App\Models\IcAccessLog;
 use App\Models\User;
 use BackedEnum;
@@ -12,7 +13,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Admin: who looked at whose IC data, and when (written by IcAccessLogger).
@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class IcAccessLogResource extends Resource
 {
+    use ReadOnlyResource; // no create / edit / delete forms: changes go through the page actions
+
     protected static ?string $model = IcAccessLog::class;
 
     protected static ?string $navigationLabel = 'IC access log';
@@ -60,21 +62,6 @@ class IcAccessLogResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('manage-admins') ?? false; // super admin only
-    }
-
-    public static function canCreate(): bool
-    {
-        return false;
-    }
-
-    public static function canEdit(Model $record): bool
-    {
-        return false;
-    }
-
-    public static function canDelete(Model $record): bool
-    {
-        return false;
     }
 
     public static function getPages(): array

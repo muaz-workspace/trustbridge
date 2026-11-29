@@ -1,23 +1,15 @@
 package com.trustbridge.app.ui.intro
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,13 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.trustbridge.app.ui.components.BrandMark
+import com.trustbridge.app.ui.components.BrandHeader
 import com.trustbridge.app.ui.components.MoneyPath
 import com.trustbridge.app.ui.components.MoneyStage
 import com.trustbridge.app.ui.components.OutlinedCard
 import com.trustbridge.app.ui.components.PrimaryButton
 import com.trustbridge.app.ui.components.StageKind
-import com.trustbridge.app.ui.theme.Navy
 
 /** The five steps of a deal, with no amounts. Step 1 is neutral, steps 2-4 are money held by Stripe, step 5 is done. */
 fun howItWorksSteps(): List<MoneyStage> = listOf(
@@ -63,22 +54,7 @@ fun HowItWorksScreen(onDone: () -> Unit, showBack: Boolean) {
             .statusBarsPadding()
             .padding(horizontal = 16.dp),
     ) {
-        if (showBack) {
-            IconButton(onClick = finish, modifier = Modifier.offset(x = (-12).dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
-            }
-        } else {
-            Spacer(Modifier.height(24.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandMark(40)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                "TrustBridge",
-                style = MaterialTheme.typography.titleLarge,
-                color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.onSurface else Navy,
-            )
-        }
+        BrandHeader(if (showBack) finish else null)
         Spacer(Modifier.height(24.dp))
         Text("How TrustBridge works", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
