@@ -5,4 +5,5 @@ Every Deal Status change goes through `DealStateMachine::transition()`, which ch
 ## Consequences
 
 - Side effects that must happen with the change (creating the Shipment, the Dispute, a Stripe refund) run inside the transition's callback, so a failure rolls the status back too.
+- Something important that happens without a status change (the buyer's unboxing video) is written as a from = to row by `DealStateMachine::record()`, under the same lock.
 - `DealStateMachineTest` checks every from→to pair of the 11 statuses: the allowed moves work and every other pair is refused.

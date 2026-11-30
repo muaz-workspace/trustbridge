@@ -10,6 +10,7 @@ use App\Models\Dispute;
 use App\Models\DisputeEvidence;
 use App\Models\PoliceReport;
 use App\Models\Shipment;
+use App\Models\User;
 use App\Models\UserReportPhoto;
 use App\Models\Verification;
 use App\Services\IcAccessLogger;
@@ -44,11 +45,34 @@ class PrivateFileController extends Controller
         'report-photos' => [UserReportPhoto::class, 'path'],
     ];
 
+    /**
+     * Files only some staff roles may open (the Gate each needs). Types not listed: any staff member.
+     * Police and chat material is for the people who decide disputes; a stage-2 details request police
+     * report goes with IC disclosure (super only); user-report photos belong to report handling.
+     */
+    public const DEAL_FILE_GATES = [
+        'return-proofs' => 'move-money',
+        'police-reports' => 'move-money',
+        'chat-photos' => 'move-money',
+        'detail-police' => 'disclose-to-authorities',
+        'report-photos' => 'resolve-reports',
+    ];
+
+    /** May this staff member open this kind of file? Also used to hide links they could not open. */
+    public static function canOpen(?User $user, string $type): bool
+    {
+        if (! $user?->isAdmin() || ! isset(self::DEAL_FILES[$type])) {
+            return false;
+        }
+
+        return ! isset(self::DEAL_FILE_GATES[$type]) || $user->can(self::DEAL_FILE_GATES[$type]);
+    }
+
     /** GET /admin/private/{type}/{id}, e.g. /admin/private/dispute-evidence/12 */
     public function dealFile(Request $request, string $type, int $id): BinaryFileResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
         abort_unless(isset(self::DEAL_FILES[$type]), 404);
+        abort_unless(self::canOpen($request->user(), $type), 403);
 
         [$model, $column] = self::DEAL_FILES[$type];
 

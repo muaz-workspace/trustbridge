@@ -316,7 +316,7 @@ class Deal extends Model
             // The buyer must record the unboxing video first; only then confirm / dispute.
             self::STATUS_SHIPPED => match (true) {
                 $role !== 'buyer' => [],
-                ! $this->hasUnboxingVideo() => $this->isWithinInspectionPeriod() ? ['record_unboxing'] : [],
+                ! $this->hasUnboxingVideo() => $this->isWithinInspectionPeriod() ? ['record_unboxing'] : ['confirm'], // late: same as auto-release
                 default => $this->isWithinInspectionPeriod() ? ['confirm', 'dispute'] : ['confirm'],
             },
             self::STATUS_DISPUTED => [...($role === 'seller' && $this->dispute?->seller_response === null ? ['respond'] : []), ...$answer, ...$police],

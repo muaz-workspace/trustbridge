@@ -74,6 +74,8 @@ class UnboxingVideoViewModel(private val deals: DealRepository, private val deal
         viewModelScope.launch {
             when (val r = deals.uploadUnboxingVideo(dealId, video)) {
                 is ApiResult.Success -> { video.delete(); onDone() }
+                // An earlier try timed out on the phone but the server saved it: the video is there, carry on.
+                is ApiResult.Error if r.errorCode == "UNBOXING_ALREADY_UPLOADED" -> { video.delete(); onDone() }
                 is ApiResult.Error -> error = r.message
             }
             uploading = false
@@ -143,6 +145,8 @@ private fun UnboxingRecorder(vm: UnboxingVideoViewModel, onDone: () -> Unit, onB
     }
 
     DisposableEffect(Unit) {
+        // Leftover videos from an earlier visit that was never uploaded (up to 55 MB each)
+        ImageFiles.folder(context).listFiles { f -> f.name.startsWith("unboxing_") && f != videoFile }?.forEach { it.delete() }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             try {
@@ -161,6 +165,9 @@ private fun UnboxingRecorder(vm: UnboxingVideoViewModel, onDone: () -> Unit, onB
             recording?.stop()
             view.keepScreenOn = false
             runCatching { future.get().unbindAll() }
+            // Leaving without uploading: do not keep a big video in the phone's storage.
+            // (After a successful upload the ViewModel has already deleted it.)
+            if (!vm.uploading) videoFile?.delete()
         }
     }
 

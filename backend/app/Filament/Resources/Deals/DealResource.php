@@ -7,6 +7,7 @@ use App\Filament\Resources\Deals\Pages\ViewDeal;
 use App\Filament\Resources\Deals\Schemas\DealInfolist;
 use App\Filament\Resources\Deals\Tables\DealsTable;
 use App\Filament\Support\ReadOnlyResource;
+use App\Http\Controllers\Admin\PrivateFileController;
 use App\Models\Deal;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -123,9 +124,16 @@ class DealResource extends Resource
         };
     }
 
-    /** Admin-only URL for a deal file (see Admin\PrivateFileController). */
-    public static function fileUrl(string $type, int $id): string
+    /**
+     * Admin-only URL for a deal file (see Admin\PrivateFileController), or null when the logged-in
+     * staff member's role may not open that kind of file, so the page shows no link instead of a broken one.
+     */
+    public static function fileUrl(string $type, int $id): ?string
     {
+        if (! PrivateFileController::canOpen(auth()->user(), $type)) {
+            return null;
+        }
+
         return route('admin.private.deal-file', ['type' => $type, 'id' => $id]);
     }
 

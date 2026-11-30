@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -91,7 +90,6 @@ fun BrandMark(size: Int = 32) {
     }
 }
 
-/** Plain screen title on the page background: optional back arrow, title, optional muted subtitle. */
 /**
  * Top of the full-page screens without a top bar (Login, Register, How TrustBridge works):
  * a Back button (or the same space when there is nowhere to go back to), then the logo and name.
@@ -117,6 +115,7 @@ fun BrandHeader(onBack: (() -> Unit)?) {
     }
 }
 
+/** Plain screen title on the page background: optional back arrow, title, optional muted subtitle. */
 @Composable
 fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, subtitle: String? = null) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

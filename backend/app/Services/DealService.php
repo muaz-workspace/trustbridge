@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
 use App\Models\Shipment;
-use App\Models\TransactionEvent;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -225,23 +224,21 @@ class DealService
         $path = $video->store("deals/{$deal->code}/unboxing", self::DISK);
 
         try {
-            DB::transaction(function () use ($deal, $buyer, $path) {
-                // Lock the shipment row so two uploads at the same moment cannot both win.
-                $shipment = Shipment::where('deal_id', $deal->id)->lockForUpdate()->firstOrFail();
+            // Through the state machine: the deal row is locked and checked AGAIN, so an upload that
+            // finishes just as the deal is auto-released (or disputed) is refused instead of saved.
+            $this->stateMachine->record($deal, $buyer, 'Buyer uploaded the unboxing video', function (Deal $locked) use ($path) {
+                if ($locked->status !== Deal::STATUS_SHIPPED) {
+                    throw new BusinessRuleException('This deal is no longer waiting for the unboxing video.', 'NOT_SHIPPED');
+                }
+                if (! $locked->isWithinInspectionPeriod()) {
+                    throw new BusinessRuleException("The {$locked->inspection_days}-day inspection period is over.", 'INSPECTION_PERIOD_OVER');
+                }
 
+                $shipment = Shipment::where('deal_id', $locked->id)->lockForUpdate()->firstOrFail();
                 if ($shipment->unboxing_video_path !== null) {
                     throw new BusinessRuleException('The unboxing video is already uploaded.', 'UNBOXING_ALREADY_UPLOADED');
                 }
-
                 $shipment->forceFill(['unboxing_video_path' => $path, 'unboxing_uploaded_at' => now()])->save();
-
-                TransactionEvent::create([
-                    'deal_id' => $deal->id,
-                    'actor_id' => $buyer->id,
-                    'from_status' => Deal::STATUS_SHIPPED,
-                    'to_status' => Deal::STATUS_SHIPPED,
-                    'note' => 'Buyer uploaded the unboxing video',
-                ]);
             });
         } catch (Throwable $e) {
             Storage::disk(self::DISK)->delete($path);

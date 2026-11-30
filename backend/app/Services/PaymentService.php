@@ -140,8 +140,10 @@ class PaymentService
     {
         $this->ensureNotSeller($deal, $actor);
 
-        if ($deal->buyer_id === $actor->id) {
-            DealService::ensureUnboxingVideo($deal); // the buyer confirms only after the unboxing video
+        // The buyer confirms only after the unboxing video, while it can still matter (a dispute is
+        // possible). Once the inspection period is over, confirming equals the automatic release.
+        if ($deal->buyer_id === $actor->id && $deal->isWithinInspectionPeriod()) {
+            DealService::ensureUnboxingVideo($deal);
         }
 
         return $this->stateMachine->transition($deal, Deal::STATUS_COMPLETED, $actor, $note);

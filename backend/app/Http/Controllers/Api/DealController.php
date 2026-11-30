@@ -37,7 +37,7 @@ class DealController extends Controller
         $user = $request->user();
 
         $deals = Deal::query()
-            ->with(['seller', 'buyer', 'photos'])
+            ->with(['seller', 'buyer', 'photos', 'shipment']) // shipment: available_actions checks the unboxing video
             ->when($request->input('role') === 'buyer', fn ($q) => $q->where('buyer_id', $user->id))
             ->when($request->input('role') === 'seller', fn ($q) => $q->where('seller_id', $user->id))
             ->when(! $request->filled('role'), fn ($q) => $q->where(
@@ -162,8 +162,6 @@ class DealController extends Controller
         if ($deal->status !== Deal::STATUS_SHIPPED) {
             throw new BusinessRuleException('You can only confirm after the seller has shipped.', 'NOT_SHIPPED');
         }
-
-        DealService::ensureUnboxingVideo($deal); // unboxing video is compulsory before confirming
 
         $deal = $this->payments->releaseToSeller($deal, $user, 'Buyer confirmed item received and OK');
 

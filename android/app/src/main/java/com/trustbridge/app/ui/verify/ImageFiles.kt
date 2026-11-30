@@ -13,7 +13,7 @@ import kotlin.math.max
 /** Files for the verification request live in the app's private cache: cache/verification/ */
 object ImageFiles {
 
-    private fun folder(context: Context) = File(context.cacheDir, "verification").apply { mkdirs() }
+    internal fun folder(context: Context) = File(context.cacheDir, "verification").apply { mkdirs() }
 
     fun newFile(context: Context, name: String): File = File(folder(context), name).apply { delete() }
 

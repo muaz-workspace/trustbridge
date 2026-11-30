@@ -27,7 +27,12 @@ class ChatTranscript
                     $rows = $d->messages()->with('user')->latest('id')->limit(300)->get()->reverse()->map(function ($m) use ($d) {
                         $who = $m->user_id === null ? 'TrustBridge' : (($m->user_id === $d->buyer_id ? 'Buyer' : 'Seller').': '.e($m->user?->name));
                         $time = $m->created_at->timezone('Asia/Kuala_Lumpur')->format('j M, g:i A');
-                        $photo = $m->photo_path ? ' <a href="'.e(DealResource::fileUrl('chat-photos', $m->id)).'" target="_blank">[photo]</a>' : '';
+                        $photoUrl = $m->photo_path ? DealResource::fileUrl('chat-photos', $m->id) : null;
+                        $photo = match (true) {
+                            $photoUrl !== null => ' <a href="'.e($photoUrl).'" target="_blank">[photo]</a>',
+                            $m->photo_path !== null => ' <span style="color:#6b7280">[photo]</span>', // role may not open it
+                            default => '',
+                        };
                         $style = $m->user_id === null ? 'color:#6b7280;font-style:italic' : '';
 
                         return "<div style=\"margin:4px 0;{$style}\"><strong>{$who}</strong> <span style=\"color:#6b7280\">{$time}</span><br>".nl2br(e((string) $m->body)).$photo.'</div>';

@@ -180,7 +180,9 @@ Staff = users with `role = admin`, plus `admin_role`: **super** (everything, cha
 **reviewer** (verifications incl. IC files, reports, flag/suspend; no money), **finance** (seller payouts,
 dispute refund/release; no IC files, no moderation). Permissions are Gates in `AppServiceProvider`
 (`review-verifications`, `resolve-reports`, `moderate-users`, `move-money`, `manage-admins`, `delete-users`, `release-contact-details`, `disclose-to-authorities`), checked by Filament
-AND again inside the services. New staff: `php artisan admin:create email "Name" --role=reviewer`.
+AND again inside the services. Private files in the admin panel follow the same roles (`PrivateFileController::DEAL_FILE_GATES`):
+return parcel, police-hold reports and chat photos need `move-money`, a stage-2 details request police report `disclose-to-authorities`,
+user-report photos `resolve-reports`, the rest any staff; `DealResource::fileUrl()` hides links a role may not open. New staff: `php artisan admin:create email "Name" --role=reviewer`.
 
 ## Admin (Filament) pages
 Dashboard (built around "what is waiting for me"): `NeedsAction` work queue "Waiting on you" (verifications, disputes, payouts, reports,
@@ -304,9 +306,10 @@ Then the Android app, screen by screen, against the working API.
   still allowed. The server re-compares and the Verifications page shows the result as a hint; the reviewer still decides.
 - **Unboxing video (compulsory)** (`DealService::uploadUnboxingVideo`, `ui/deals/UnboxingVideoScreen.kt`): once SHIPPED, the buyer must
   record the parcel being opened IN THE APP (back camera, no gallery, no sound, up to 5 minutes, 480p at 1 Mbit/s ≈ 40 MB) before
-  Confirm or Report a problem; both endpoints (and `PaymentService::releaseToSeller` when the actor is the buyer) refuse with
-  `UNBOXING_VIDEO_REQUIRED`. `available_actions` = `record_unboxing` until then. Status stays SHIPPED; the upload is a SHIPPED -> SHIPPED
-  timeline line and the seller is notified. No video = no dispute: the auto-release at the end of the inspection period still runs, and
-  admin decisions never need it. The buyer always sees the video; the seller only once a dispute exists; admins on the Dispute and
+  Confirm or Report a problem; `DisputeService::raise` and `PaymentService::releaseToSeller` (buyer, during the inspection period) refuse
+  with `UNBOXING_VIDEO_REQUIRED`. `available_actions` = `record_unboxing` until then. Status stays SHIPPED; the upload is a SHIPPED -> SHIPPED
+  timeline line written by `DealStateMachine::record()` (locks and re-checks the deal, so an upload racing the auto-release is refused) and
+  the seller is notified. No video = no dispute: after the inspection period the buyer may Confirm without it (same as the auto-release,
+  which still runs), and admin decisions never need it. The buyer always sees the video; the seller only once a dispute exists; admins on the Dispute and
   Transaction pages (`admin/private/unboxing-videos/{shipment}`).
 - Use only Stripe test cards and dummy IC data.

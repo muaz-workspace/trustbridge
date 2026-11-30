@@ -106,7 +106,28 @@ class UnboxingVideoTest extends TestCase
         $this->travel(4)->days();
 
         $this->upload($deal)->assertStatus(409)->assertJsonPath('error_code', 'INSPECTION_PERIOD_OVER');
-        $this->getJson("/api/deals/{$deal->id}")->assertJsonPath('data.available_actions', []);
+        // No dispute is possible any more, so confirming (= the automatic release, sooner) needs no video
+        $this->getJson("/api/deals/{$deal->id}")->assertJsonPath('data.available_actions', ['confirm']);
+        $this->postJson("/api/deals/{$deal->id}/confirm")->assertOk()->assertJsonPath('data.status', 'COMPLETED');
+    }
+
+    public function test_upload_racing_the_auto_release_is_refused(): void
+    {
+        // The request read the deal while it was SHIPPED; the scheduler completed it before the save.
+        $deal = $this->shippedDeal();
+        $stale = Deal::find($deal->id);
+        Deal::whereKey($deal->id)->update(['status' => Deal::STATUS_COMPLETED]);
+
+        try {
+            app(\App\Services\DealService::class)->uploadUnboxingVideo($stale, $deal->buyer, UploadedFile::fake()->create('u.mp4', 500, 'video/mp4'));
+            $this->fail('The upload should have been refused.');
+        } catch (\App\Exceptions\BusinessRuleException $e) {
+            $this->assertSame('NOT_SHIPPED', $e->errorCode);
+        }
+
+        $this->assertNull($deal->shipment->fresh()->unboxing_video_path);
+        $this->assertSame([], Storage::disk('local')->allFiles("deals/{$deal->code}/unboxing")); // stored file removed again
+        $this->assertDatabaseMissing('transaction_events', ['deal_id' => $deal->id, 'note' => 'Buyer uploaded the unboxing video']);
     }
 
     public function test_only_video_files_are_accepted(): void
@@ -164,6 +185,27 @@ class UnboxingVideoTest extends TestCase
         app(DisputeService::class)->resolve(Dispute::find($disputeId), $admin, 'release', 'Item was fine in the photos.');
 
         $this->assertSame('COMPLETED', $deal->fresh()->status);
+    }
+
+    public function test_deal_list_loads_shipments_in_one_query(): void
+    {
+        $buyer = User::factory()->create();
+        $count = function () use ($buyer) {
+            \Illuminate\Support\Facades\DB::flushQueryLog();
+            \Illuminate\Support\Facades\DB::enableQueryLog();
+            Sanctum::actingAs($buyer);
+            $this->getJson('/api/deals')->assertOk();
+
+            return collect(\Illuminate\Support\Facades\DB::getQueryLog())->filter(fn ($q) => str_contains($q['query'], 'from `shipments`'))->count();
+        };
+
+        $this->shippedDeal(['buyer_id' => $buyer->id]);
+        $one = $count();
+        foreach (range(1, 3) as $i) {
+            $this->shippedDeal(['buyer_id' => $buyer->id]);
+        }
+
+        $this->assertSame($one, $count(), 'one query for all shipments, not one per deal');
     }
 
     // ---------- Who sees the video ----------

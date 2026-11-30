@@ -124,7 +124,11 @@ internal fun ShippingSection(s: ShipmentDto, inspectionEndsAt: String?) {
             val context = LocalContext.current
             OutlinedButton(shape = MaterialTheme.shapes.small, onClick = {
                 // Opens the phone's video player; the signed link works without the login token.
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/mp4")) }
+                // Some phones have no app for a video link: fall back to the browser, then say so.
+                val uri = Uri.parse(url)
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4")) }
+                    .recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    .onFailure { Toast.makeText(context, "No app on this phone can play the video.", Toast.LENGTH_LONG).show() }
             }) { Text("Watch unboxing video") }
         }
     }

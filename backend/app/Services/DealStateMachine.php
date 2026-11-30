@@ -100,6 +100,25 @@ class DealStateMachine
         });
     }
 
+    /**
+     * Record something important that happened WITHOUT a status change (e.g. the buyer uploaded the
+     * unboxing video), as a timeline row from = to = the current status. Same lock as transition(), so
+     * $check sees the deal as it really is now and can refuse (throw) if the deal moved on meanwhile.
+     * No DealStatusChanged event: the status did not change.
+     *
+     * @param  Closure(Deal): void  $check  runs on the LOCKED deal before the row is written; may throw
+     */
+    public function record(Deal $deal, ?User $actor, string $note, Closure $check): Deal
+    {
+        return DB::transaction(function () use ($deal, $actor, $note, $check) {
+            $locked = Deal::whereKey($deal->id)->lockForUpdate()->firstOrFail();
+            $check($locked);
+            $this->recordEvent($locked, $locked->status, $locked->status, $actor, $note);
+
+            return $locked;
+        });
+    }
+
     /** Fill the matching *_at column for important moments. */
     private function stampTime(Deal $deal, string $from, string $to): void
     {
