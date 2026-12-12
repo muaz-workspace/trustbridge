@@ -1,0 +1,25 @@
+@startuml M8-money
+' Snippet M8: Money and disputes in the admin web (UC31-UC35).
+!include _style.iuml
+actor "Finance" as Finance
+actor "Admin" as Admin
+actor "Reviewer" as Reviewer
+actor "Stripe" as Stripe <<external>>
+Finance <|-- Admin
+rectangle "TrustBridge admin web – Money and disputes" {
+  usecase "UC31 Monitor transactions and\nwhere the money is (dashboard)" as UC31
+  usecase "UC32 Decide dispute: refund, release\nor refund after return" as UC32
+  usecase "UC33 Ask for more evidence" as UC33
+  usecase "UC34 Hold for police report" as UC34
+  usecase "UC35 Record seller payout\n(bank transfer)" as UC35
+  usecase "UC29 Flag / suspend user" as UC29
+}
+Finance -- UC31
+Finance -- UC32
+Finance -- UC33
+Finance -- UC34
+Finance -- UC35
+Reviewer -- UC31
+UC32 -- Stripe : refund
+UC32 ..> UC29 : <<extend>>
+@enduml

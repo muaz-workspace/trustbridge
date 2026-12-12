@@ -1,0 +1,19 @@
+@startuml M3-payment
+' Snippet M3: Payment, shipping and release (UC10-UC13).
+' Buyer on the left, Seller and Stripe on the right.
+!include _style.iuml
+actor "Buyer" as Buyer
+actor "Seller" as Seller
+actor "Stripe" as Stripe <<external>>
+rectangle "TrustBridge Android app – Payment, shipping and release" {
+  usecase "UC10 Pay into escrow\n(Stripe Checkout)" as UC10
+  usecase "UC11 Confirm item received" as UC11
+  usecase "UC12 Save payout bank account" as UC12
+  usecase "UC13 Mark as shipped\n(tracking, serial no. / IMEI)" as UC13
+}
+Buyer -- UC10
+Buyer -- UC11
+UC10 -- Stripe
+UC12 -- Seller
+UC13 -- Seller
+@enduml

@@ -139,6 +139,27 @@ class PaymentTest extends TestCase
         app(PaymentService::class)->releaseToSeller($deal, $deal->seller, 'sneaky');
     }
 
+    /**
+     * Race: the buyer's Confirm read the deal as SHIPPED, but their own dispute committed first.
+     * DISPUTED -> COMPLETED is legal for an admin, so the buyer check must run on the LOCKED row.
+     */
+    public function test_buyer_confirm_racing_their_own_dispute_does_not_release(): void
+    {
+        $deal = $this->giveUnboxingVideo(Deal::factory()->withBuyer(Deal::STATUS_SHIPPED)->create(['shipped_at' => now()]));
+        $stale = Deal::find($deal->id); // what the confirm request loaded
+        Deal::whereKey($deal->id)->update(['status' => Deal::STATUS_DISPUTED]); // the dispute won the race
+
+        try {
+            app(PaymentService::class)->releaseToSeller($stale, $deal->buyer, 'Buyer confirmed item received and OK');
+            $this->fail('A buyer must not release a disputed deal.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('NOT_SHIPPED', $e->errorCode);
+        }
+
+        $this->assertSame('DISPUTED', $deal->fresh()->status);
+        $this->assertDatabaseMissing('transaction_events', ['deal_id' => $deal->id, 'to_status' => 'COMPLETED']);
+    }
+
     public function test_cannot_confirm_before_shipping(): void
     {
         $deal = Deal::factory()->withBuyer(Deal::STATUS_FUNDS_HELD)->create();

@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  */
 class CreateAdmin extends Command
 {
-    protected $signature = 'admin:create {email} {name} {--role=reviewer : super, reviewer or finance}';
+    protected $signature = 'admin:create {email} {name} {--role=reviewer : super (= Admin, can do everything), reviewer or finance}';
 
     protected $description = 'Create an admin panel account with a role and a random password';
 

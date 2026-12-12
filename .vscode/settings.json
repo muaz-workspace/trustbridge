@@ -16,5 +16,6 @@
         "android/build": true,
         "android/app/build": true,
         "backend/vendor": true
-    }
+    },
+    "python.terminal.useEnvFile": true
 }

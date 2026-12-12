@@ -1,0 +1,19 @@
+' Shared look for the use-case snippets (same colours as use-case-android.puml / use-case-admin.puml).
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 13
+skinparam packageStyle rectangle
+skinparam nodesep 18
+skinparam ranksep 70
+skinparam usecase {
+  BackgroundColor White
+  BorderColor #0B1F4B
+  FontColor #0B1F4B
+}
+skinparam rectangle {
+  BorderColor #0B1F4B
+  FontColor #0B1F4B
+}
+skinparam actorBorderColor #0B1F4B
+skinparam ArrowColor #64748B

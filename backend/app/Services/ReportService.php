@@ -59,7 +59,7 @@ class ReportService
     public function resolve(UserReport $report, User $admin, string $outcome, string $note): UserReport
     {
         if (! $admin->can('resolve-reports')) {
-            throw new BusinessRuleException('Only a reviewer or super admin can resolve reports.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException('Only an admin or reviewer can resolve reports.', 'NOT_ALLOWED', 403);
         }
 
         $report = DB::transaction(function () use ($report, $admin, $outcome, $note) {

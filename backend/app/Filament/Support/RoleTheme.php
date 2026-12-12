@@ -7,7 +7,7 @@ use Filament\Support\Colors\Color;
 
 /**
  * Each staff role gets its own colour, so the admin can see at a glance which account is logged in:
- *   Super admin = navy/blue (the app's own colours), Reviewer = violet (trust & safety), Finance = green (money).
+ *   Admin = navy/blue (the app's own colours), Reviewer = violet (trust & safety), Finance = green (money).
  * Used by filament/theme.blade.php (accent for buttons, links, the active menu item), the logo tag and the dashboard subheading.
  * The colour is an accent only: no full-screen gradients.
  * Only looks change here; what each role may do is still decided by the Gates in AppServiceProvider.
@@ -16,7 +16,7 @@ class RoleTheme
 {
     public const THEMES = [
         User::ADMIN_SUPER => [
-            'tag' => 'Super admin',
+            'tag' => 'Admin',
             'job' => 'You can see and do everything.',
             'accent' => '#1D4ED8',
             'soft' => '#DCE6FF',
@@ -41,7 +41,7 @@ class RoleTheme
         ],
     ];
 
-    /** Theme for the logged-in staff member (login page / unknown role = Super admin colours). */
+    /** Theme for the logged-in staff member (login page / unknown role = Admin colours). */
     public static function current(): array
     {
         $role = auth()->user()?->admin_role;

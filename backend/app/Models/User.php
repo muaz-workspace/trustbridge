@@ -31,7 +31,7 @@ class User extends Authenticatable implements FilamentUser
     public const ADMIN_FINANCE = 'finance';
 
     public const ADMIN_ROLES = [
-        self::ADMIN_SUPER => 'Super admin',
+        self::ADMIN_SUPER => 'Admin',
         self::ADMIN_REVIEWER => 'Reviewer (trust & safety)',
         self::ADMIN_FINANCE => 'Finance',
     ];

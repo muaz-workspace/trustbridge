@@ -41,7 +41,7 @@ class ModerationService
     public function apply(User $user, User $admin, string $action, string $reason, ?Dispute $dispute = null): ModerationAction
     {
         if (! $admin->can('moderate-users')) {
-            throw new BusinessRuleException('Only a reviewer or super admin can flag or suspend users.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException('Only an admin or reviewer can flag or suspend users.', 'NOT_ALLOWED', 403);
         }
 
         if ($user->isAdmin()) {

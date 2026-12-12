@@ -54,7 +54,7 @@ class AdminDesignTest extends TestCase
     public function test_each_staff_role_has_its_own_colour_and_dashboard_numbers(): void
     {
         $cases = [
-            User::ADMIN_SUPER => ['#1D4ED8', 'Super admin', 'Held by Stripe'],
+            User::ADMIN_SUPER => ['#1D4ED8', 'Admin', 'Held by Stripe'],
             User::ADMIN_REVIEWER => ['#6D28D9', 'Reviewer', 'Waiting for IC check'],
             User::ADMIN_FINANCE => ['#047857', 'Finance', 'this month'],
         ];

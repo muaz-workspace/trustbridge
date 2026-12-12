@@ -6,6 +6,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Disputes\DisputeResource;
 use App\Models\Dispute;
 use App\Services\DisputeService;
+use App\Services\PoliceHoldService;
 use App\Support\ReasonTemplates;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -43,9 +44,9 @@ class ViewDispute extends ViewRecord
                         ->placeholder('e.g. Both of you say the other is lying. Please make a police report and upload it here.')
                         ->rows(3)->required()->maxLength(1000),
                 ])
-                ->action(function (Dispute $record, array $data, DisputeService $disputes) {
+                ->action(function (Dispute $record, array $data, PoliceHoldService $policeHold) {
                     try {
-                        $disputes->holdForPolice($record, auth()->user(), $data['note']);
+                        $policeHold->holdForPolice($record, auth()->user(), $data['note']);
                         Notification::make()->title('Dispute on police hold. Both parties were told.')->success()->send();
                     } catch (BusinessRuleException $e) {
                         Notification::make()->title($e->getMessage())->danger()->send();

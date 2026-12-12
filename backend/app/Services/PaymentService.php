@@ -140,13 +140,20 @@ class PaymentService
     {
         $this->ensureNotSeller($deal, $actor);
 
-        // The buyer confirms only after the unboxing video, while it can still matter (a dispute is
-        // possible). Once the inspection period is over, confirming equals the automatic release.
-        if ($deal->buyer_id === $actor->id && $deal->isWithinInspectionPeriod()) {
-            DealService::ensureUnboxingVideo($deal);
-        }
+        // The buyer may only release a SHIPPED deal. Checked on the LOCKED row: DISPUTED -> COMPLETED is a
+        // legal move (admin decision), so a Confirm that arrives just after the buyer's own dispute must not
+        // slip through. The buyer confirms only after the unboxing video, while it can still matter (a dispute
+        // is possible); once the inspection period is over, confirming equals the automatic release.
+        $buyerChecks = $deal->buyer_id === $actor->id ? function (Deal $locked) {
+            if ($locked->status !== Deal::STATUS_SHIPPED) {
+                throw new BusinessRuleException('You can only confirm after the seller has shipped.', 'NOT_SHIPPED');
+            }
+            if ($locked->isWithinInspectionPeriod()) {
+                DealService::ensureUnboxingVideo($locked);
+            }
+        } : null;
 
-        return $this->stateMachine->transition($deal, Deal::STATUS_COMPLETED, $actor, $note);
+        return $this->stateMachine->transition($deal, Deal::STATUS_COMPLETED, $actor, $note, $buyerChecks);
     }
 
     /**
@@ -154,8 +161,9 @@ class PaymentService
      * before the inspection period ended. Run by `php artisan deals:process-deadlines`.
      *
      * This is not the seller releasing (core rule 6): the seller cannot call it, and it only
-     * works after the deadline. The check is repeated on the LOCKED row, so a dispute raised
-     * at the same moment wins.
+     * works after the deadline. Both checks are repeated on the LOCKED row, so a dispute raised
+     * at the same moment wins: the deal must still be SHIPPED (DISPUTED -> COMPLETED is a legal move
+     * for an admin decision, so the state machine alone would allow it).
      */
     public function autoRelease(Deal $deal): Deal
     {
@@ -165,6 +173,9 @@ class PaymentService
             null, // system
             "Released automatically: the {$deal->inspection_days}-day inspection period ended without a dispute",
             function (Deal $locked) {
+                if ($locked->status !== Deal::STATUS_SHIPPED) {
+                    throw new BusinessRuleException("This deal is {$locked->status}, not SHIPPED.", 'INVALID_TRANSITION');
+                }
                 if ($locked->isWithinInspectionPeriod()) {
                     throw new BusinessRuleException('The inspection period has not ended yet.', 'INSPECTION_NOT_OVER');
                 }
@@ -235,7 +246,7 @@ class PaymentService
     public function recordSellerPayout(Deal $deal, User $admin, string $reference): Deal
     {
         if (! $admin->can('move-money')) {
-            throw new BusinessRuleException('Only a finance or super admin can record seller payouts.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException('Only an admin or finance staff can record seller payouts.', 'NOT_ALLOWED', 403);
         }
 
         $updated = Deal::whereKey($deal->id)

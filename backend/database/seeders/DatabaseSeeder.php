@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1 super admin - logs in to the Filament panel at /admin (can do everything)
+        // 1 admin - logs in to the Filament panel at /admin (can do everything)
         User::factory()->admin()->create([
             'name' => 'TrustBridge Admin',
             'email' => 'admin@trustbridge.test',

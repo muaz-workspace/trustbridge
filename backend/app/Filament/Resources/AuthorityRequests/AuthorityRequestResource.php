@@ -18,7 +18,7 @@ use Filament\Tables\Table;
 
 /**
  * Admin: every official request from the police / a court, and how often its data was exported.
- * New requests are recorded from the user's page (button "Authority request"). Super admin only, read-only.
+ * New requests are recorded from the user's page (button "Authority request"). Admin only, read-only.
  */
 class AuthorityRequestResource extends Resource
 {

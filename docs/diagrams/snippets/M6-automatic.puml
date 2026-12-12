@@ -1,0 +1,13 @@
+@startuml M6-automatic
+' Snippet M6: Automatic backend processes (UC41-UC42).
+!include _style.iuml
+actor "Stripe" as Stripe <<external>>
+actor "Scheduler" as Scheduler <<system>>
+rectangle "TrustBridge backend – Automatic" {
+  usecase "UC41 Confirm payment and refunds\n(signed webhook)" as UC41
+  usecase "UC42 Auto-refund, auto-release\nand reminders" as UC42
+}
+Stripe -- UC41 : webhook
+Scheduler -- UC42
+UC42 -- Stripe : refund
+@enduml

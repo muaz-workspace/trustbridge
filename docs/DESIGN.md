@@ -14,7 +14,7 @@ The escrow state rules sit inside Laravel, so both the app and the admin panel g
 | --- | --- | --- |
 | Mobile app | Kotlin + Jetpack Compose, Retrofit (HTTP), Coil (images), CameraX + ML Kit Face Detection (face video), androidx.biometric (fingerprint), Firebase Cloud Messaging (push) | Buyer, Seller |
 | Backend API | Laravel 13 + Sanctum (token auth) | Android app |
-| Admin dashboard | Laravel + Filament admin panel | Staff (super admin, reviewer, finance) |
+| Admin dashboard | Laravel + Filament admin panel | Staff (admin, reviewer, finance) |
 | Database | MySQL | Backend |
 | File storage | Laravel private storage (IC images, face videos, item, shipping, evidence and report photos, profile photos) | Backend |
 | Payment | Stripe Checkout + webhooks + refunds, test mode; seller payout by admin bank transfer | Backend |
@@ -33,7 +33,7 @@ The escrow state rules sit inside Laravel, so both the app and the admin panel g
 
 ## 2. Actors and use cases
 
-Buyer and Seller are roles a user takes per deal, not separate account types: both are a **User** (generalisation), and one account can be the buyer in one deal and the seller in another. Either party can create a deal and choose their role; the other party joins with the code or QR. Staff are split into **Reviewer**, **Finance** and **Super admin** (section 14); the super admin can do everything the other two can. External actors: **Google** (sign-in), **Stripe** (payments and refunds) and the **Scheduler** (`deals:process-deadlines`).
+Buyer and Seller are roles a user takes per deal, not separate account types: both are a **User** (generalisation), and one account can be the buyer in one deal and the seller in another. Either party can create a deal and choose their role; the other party joins with the code or QR. Staff are split into **Reviewer**, **Finance** and **Admin** (section 14); the admin can do everything the other two can. External actors: **Google** (sign-in), **Stripe** (payments and refunds) and the **Scheduler** (`deals:process-deadlines`).
 
 ![Use case diagram](diagrams/use-case-diagram.png)
 
@@ -87,11 +87,11 @@ The same use cases are also drawn as two PlantUML diagrams, one per platform (`b
 | UC33 | Ask for more evidence | Finance | Web |
 | UC34 | Hold for police report | Finance | Web |
 | UC35 | Record seller payout (bank transfer) | Finance | Web |
-| UC36 | Release IC details (stage 2, with police report) | Super admin | Web |
-| UC37 | Record authority request and export disclosure | Super admin | Web |
-| UC38 | Delete / anonymise user | Super admin | Web |
-| UC39 | Manage staff roles | Super admin | Web |
-| UC40 | View IC access log | Super admin | Web |
+| UC36 | Release IC details (stage 2, with police report) | Admin | Web |
+| UC37 | Record authority request and export disclosure | Admin | Web |
+| UC38 | Delete / anonymise user | Admin | Web |
+| UC39 | Manage staff roles | Admin | Web |
+| UC40 | View IC access log | Admin | Web |
 | UC41 | Confirm payment and refunds (signed webhook) | Stripe | Backend |
 | UC42 | Auto-refund, auto-release and reminders | Scheduler | Backend |
 
@@ -103,7 +103,7 @@ A user must be **Verified** before they can create, join or pay for a deal; the 
 2. User photographs IC front and IC back, then records a 15-second face video with the front camera (no gallery upload). The app shows three random challenges, one every 5 seconds, for example turn head, blink, smile; ML Kit face detection checks on the phone that one real face performed it, so a printed photo or another person's picture fails.
 3. Status becomes **Pending**; the request appears in the admin verification queue.
 3a. **IC photo check (on the phone).** Right after the IC front photo, ML Kit text recognition (inside the app, offline, nothing sent elsewhere) reads the card and the app looks for the MyKad number (YYMMDD-PB-####, with common look-alikes such as O/0 and S/5 fixed). If it matches the typed number the user sees a green tick; if the photo shows another number, Submit is blocked until the number is fixed or the photo retaken; if nothing can be read the app says why (too dark, glare, blurry, or the number was not found) and offers Retake, but still allows Submit. The server compares the numbers again and stores the result.
-4. A reviewer (or super admin) opens the request, views the IC images and plays the face video beside the typed details, checking the face matches the IC photo. The page warns if the same IC number is already on another account, and shows the IC photo check (matches / does not match / could not be read and why) as a hint.
+4. A reviewer (or admin) opens the request, views the IC images and plays the face video beside the typed details, checking the face matches the IC photo. The page warns if the same IC number is already on another account, and shows the IC photo check (matches / does not match / could not be read and why) as a hint.
 5. The reviewer either **Approves** (status Verified, badge shown on profile and in deals) or **Rejects** with a reason (status Rejected). "Quick reasons" fill in common reject texts, which stay editable.
 6. A rejected user sees the reason and can resubmit, which creates a new Pending request.
 
@@ -175,7 +175,7 @@ A dispute freezes the money until an admin decides full refund or full release.
 1. While the deal is SHIPPED and within the inspection period, the buyer taps **Report a problem**.
 2. Buyer picks a reason (not received, not as described, damaged, fake, other), writes a description and uploads up to 5 photos. State becomes DISPUTED; the automatic release no longer applies.
 3. Seller sees the dispute and can add a response and up to 5 photos.
-4. A finance admin (or super admin) opens the dispute on the web dashboard and sees the deal terms, item photos, shipping proof and both sides' evidence.
+4. A finance staff member (or an admin) opens the dispute on the web dashboard and sees the deal terms, item photos, shipping proof and both sides' evidence.
 5. Before deciding, the admin can **Ask for more evidence**: a question to the buyer, the seller or both (e.g. "send a photo of the serial number"). They are notified, answer in the app with text and up to 5 photos, and the answer appears on the dispute page. This can be repeated, so neither side is limited to one round.
 6. The admin chooses **Refund buyer**, **Release to seller** or **Refund after return** and must write a reason ("Quick reasons" help). In the same step the admin can flag or suspend the party who tried to cheat.
 7. Refund: Laravel refunds through Stripe (REFUNDED). Release: the seller payout becomes pending (COMPLETED). Both users are notified with the decision and reason.
@@ -192,7 +192,7 @@ A dispute freezes the money until an admin decides full refund or full release.
 
 Each party is reminded 24 hours before their return deadline. The seller still cannot release money: the release after a missed return is done by the system.
 
-**User moderation.** A reviewer (or super admin) can flag or suspend a user from the Users page, while resolving a user report, or while resolving a dispute, and must give a reason; every action is logged in `moderation_actions`.
+**User moderation.** A reviewer (or admin) can flag or suspend a user from the Users page, while resolving a user report, or while resolving a dispute, and must give a reason; every action is logged in `moderation_actions`.
 
 - **Flagged:** the user can still trade, but anyone joining their deal sees a red *Flagged by admin* warning before accepting. Used for suspicious behaviour, such as losing a dispute over a fake or missing item.
 - **Suspended:** the user can log in only to see existing deals; creating, joining and paying are blocked by the backend. Deals already holding money stay open for the admin to refund or release.
@@ -210,7 +210,7 @@ The diagram shows the ten original tables. A user links to deals twice, once as 
 
 | Table | Key columns | Relationships |
 | --- | --- | --- |
-| users | id, name, email (unique), phone, password, google\_id (Sign in with Google), role (user / admin), admin\_role (super / reviewer / finance), verification\_status (unverified / pending / verified / rejected), account\_status (active / flagged / suspended), payout\_bank\_name, payout\_account\_holder, payout\_account\_number (encrypted), avatar\_path, location\_area, location\_updated\_at, account\_deleted\_at | Has many verifications; seller or buyer of many deals |
+| users | id, name, email (unique), phone, password, google\_id (Sign in with Google), role (user / admin), admin\_role (super = Admin / reviewer / finance), verification\_status (unverified / pending / verified / rejected), account\_status (active / flagged / suspended), payout\_bank\_name, payout\_account\_holder, payout\_account\_number (encrypted), avatar\_path, location\_area, location\_updated\_at, account\_deleted\_at | Has many verifications; seller or buyer of many deals |
 | verifications | id, user\_id, full\_name, ic\_number (encrypted), ic\_number\_hash (for search), ic\_photo\_number (encrypted), ic\_photo\_check (match / mismatch / unreadable), ic\_photo\_problem, ic\_front\_path, ic\_back\_path, face\_video\_path, liveness\_challenge, status, reject\_reason, reviewed\_by, reviewed\_at | Belongs to user; reviewed\_by → users (admin) |
 | deals | id, code (unique, 6 chars), creator\_id, seller\_id (nullable), buyer\_id (nullable), title, description, category, item\_condition, price, inspection\_days, status, stripe\_checkout\_session\_id, stripe\_payment\_intent\_id, stripe\_refund\_id, accepted\_at, paid\_at, shipped\_at, completed\_at, seller\_paid\_at, seller\_payout\_reference, seller\_paid\_by, ship\_reminder\_sent\_at, inspection\_reminder\_sent\_at | creator\_id, seller\_id and buyer\_id → users; the role the creator did not take stays empty until someone joins |
 | deal\_photos | id, deal\_id, path | Belongs to deal |
@@ -275,13 +275,13 @@ Confirm received is a dialog on Deal Detail, not a separate screen.
 | --- | --- | --- | --- |
 | W1 | Login | Staff email and password | Staff |
 | W2 | Dashboard | "Waiting on you" work queue, "Where the money is" path (reviewer: "Where users are"), deals per week and outcome charts | Staff |
-| W3 | Verifications | Queue; detail shows the IC images and plays the face video, Approve and Reject with reason | Super, reviewer |
-| W4 | Transactions | Tabs by where the money is, "Waiting for" and "Deadline" columns; detail shows parties, Stripe ids and status history; Record seller payout (super, finance only); Download receipt | Staff |
-| W5 | Disputes | Both sides' evidence and answers, serial no. / IMEI, return parcel; Ask for more evidence; Refund, Release or Refund after return with reason, optional flag / suspend | Super, finance |
-| W6 | Users | Tabs: overview, Identity, bank, deals, reports, reviews, moderation, logins and devices; flag / suspend; Delete user, Authority request and Change staff role (super only) | Staff (tabs and actions by role) |
-| W7 | Reports | User reports; resolve with no action, flag or suspend | Super, reviewer |
-| W8 | Authority requests | Recorded police / court requests, Download again | Super |
-| W9 | IC access log | Read-only list of who opened which IC data | Super |
+| W3 | Verifications | Queue; detail shows the IC images and plays the face video, Approve and Reject with reason | Admin, reviewer |
+| W4 | Transactions | Tabs by where the money is, "Waiting for" and "Deadline" columns; detail shows parties, Stripe ids and status history; Record seller payout (admin, finance only); Download receipt | Staff |
+| W5 | Disputes | Both sides' evidence and answers, serial no. / IMEI, return parcel; Ask for more evidence; Refund, Release or Refund after return with reason, optional flag / suspend | Admin, finance |
+| W6 | Users | Tabs: overview, Identity, bank, deals, reports, reviews, moderation, logins and devices; flag / suspend; Delete user, Authority request and Change staff role (admin only) | Staff (tabs and actions by role) |
+| W7 | Reports | User reports; resolve with no action, flag or suspend | Admin, reviewer |
+| W8 | Authority requests | Recorded police / court requests, Download again | Admin |
+| W9 | IC access log | Read-only list of who opened which IC data | Admin |
 
 ## 9. API endpoints
 
@@ -450,7 +450,7 @@ countdown, and the admin Transactions page shows the deadline column.
 Laravel Gates in `AppServiceProvider`, checked by the Filament pages and again inside the services, so a
 hidden button is not the only protection.
 
-| Gate | Super | Reviewer | Finance |
+| Gate | Admin | Reviewer | Finance |
 | --- | :---: | :---: | :---: |
 | review-verifications (incl. IC files) | Yes | Yes | |
 | resolve-reports | Yes | Yes | |
@@ -461,7 +461,7 @@ hidden button is not the only protection.
 | disclose-to-authorities | Yes | | |
 
 New staff are created with `php artisan admin:create email "Name" --role=reviewer`. Each role has its own
-accent colour in the admin panel (super blue, reviewer violet, finance green); this is only a visual cue.
+accent colour in the admin panel (admin blue, reviewer violet, finance green); this is only a visual cue.
 
 **IC numbers.**
 
@@ -470,9 +470,9 @@ accent colour in the admin panel (super blue, reviewer violet, finance green); t
 - A second column, `ic_number_hash` (HMAC-SHA256 of the 12 digits), allows search by the full IC without
   decrypting every row. Lists show the IC masked (`******-**-5678`).
 - Every time staff view an IC number, photo or face video, `IcAccessLogger` writes `ic_access_logs`
-  (same admin + same item within 5 minutes counts once). Only the super admin can read the log.
+  (same admin + same item within 5 minutes counts once). Only the admin can read the log.
 
-**Authority requests.** When police or a court officially asks for a user's data, a super admin records the
+**Authority requests.** When police or a court officially asks for a user's data, an admin records the
 request (agency, report number, officer) and downloads a disclosure PDF (IC, bank, deals, reports,
 moderation) from `AuthorityDisclosureService`. Every export adds an `ic_access_logs` row
 `disclosed_to_authority`.
@@ -481,12 +481,12 @@ moderation) from `AuthorityDisclosureService`. Every export adds an `ic_access_l
 
 | Stage | Released | Needs | Who approves |
 | --- | --- | --- | --- |
-| 1 | Full name (as on the verified IC) and phone | A reason | Super admin or reviewer (`release-contact-details`) |
-| 2 | IC number and IC front photo | Stage 1 released, plus a police report number and file | Super admin only (`disclose-to-authorities`) |
+| 1 | Full name (as on the verified IC) and phone | A reason | Admin or reviewer (`release-contact-details`) |
+| 2 | IC number and IC front photo | Stage 1 released, plus a police report number and file | Admin only (`disclose-to-authorities`) |
 
 PDPA: only for a stated purpose, the minimum data per stage, shown to the requester for 30 days only, the other party is always told what was shared and why, stage 2 is written to `ic_access_logs` (`disclosed_to_user`), and bank details are never given to users (police get them only through an official authority request).
 
-**Deleting a user** (super admin only, `UserDeletionService`):
+**Deleting a user** (admin only, `UserDeletionService`):
 
 - No deals → the account is removed.
 - Has deals → personal data (name, email, phone, IC files, bank, photo, location, inbox) is wiped and the
@@ -551,7 +551,7 @@ it is fake (they were first listed here as future work).
 
 | Problem | Built | Where |
 | --- | --- | --- |
-| A refund was immediate, so a buyer who won a dispute (even wrongly) kept the item and the money | **Refund after return**: the buyer is refunded only when the item comes back (section 6) | `DisputeService::shipReturn / confirmReturn / reportReturnProblem`, states RETURN\_REQUESTED, RETURN\_SHIPPED |
+| A refund was immediate, so a buyer who won a dispute (even wrongly) kept the item and the money | **Refund after return**: the buyer is refunded only when the item comes back (section 6) | `ReturnService::shipReturn / confirmReturn / reportReturnProblem`, states RETURN\_REQUESTED, RETURN\_SHIPPED |
 | "Fake" is hard to prove from photos, and a buyer could keep the real item and send back a copy | **Serial no. / IMEI** recorded by the seller when shipping, shown to both sides and the admin; dispute and return photos must show the same number | `shipments.serial_number` |
 | Photos taken after opening cannot show the item arrived broken or swapped; a buyer could also claim damage they caused | **Unboxing video, compulsory**: before confirming or disputing, the buyer records the sealed parcel and label, the opening and the item (serial no.) in the app, live (no gallery, up to 5 minutes). No video = no dispute; the auto-release still runs | `shipments.unboxing_video_path`, `DealService::uploadUnboxingVideo`, `UnboxingVideoScreen.kt` |
 | The admin could only judge what was uploaded, and each side had one round | **Ask for more evidence**: the admin asks either side a question, as often as needed | `evidence_requests`, `DisputeService::askForEvidence / answerRequest` |

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Admin "Delete user" (super admin only, gate 'delete-users').
+ * Admin "Delete user" (admin only, gate 'delete-users').
  *
  * Deals are financial records, so we never delete them. That gives three cases:
  *
@@ -96,7 +96,7 @@ class UserDeletionService
     public function delete(User $user, User $admin, string $reason): string
     {
         if (! $admin->can('delete-users')) {
-            throw new BusinessRuleException('Only a super admin can delete users.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException('Only an admin can delete users.', 'NOT_ALLOWED', 403);
         }
         if (trim($reason) === '') {
             throw new BusinessRuleException('A reason is required.', 'REASON_REQUIRED', 422);

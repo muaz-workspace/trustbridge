@@ -36,7 +36,7 @@ class ReturnFlowTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        $this->admin = User::factory()->admin()->create(); // super admin: may move money
+        $this->admin = User::factory()->admin()->create(); // admin: may move money
         $this->gateway = new FakePaymentGateway;
         $this->app->instance(PaymentGateway::class, $this->gateway);
     }

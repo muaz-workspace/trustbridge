@@ -32,7 +32,7 @@ class UserFactory extends Factory
         ];
     }
 
-    /** Staff account. Default: super admin (can do everything). */
+    /** Staff account. Default: admin (can do everything). */
     public function admin(string $adminRole = User::ADMIN_SUPER): static
     {
         return $this->state(fn () => [

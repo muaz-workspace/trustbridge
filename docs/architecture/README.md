@@ -50,7 +50,7 @@ concepts are `Deal` (297 links), `User` (250), `BusinessRuleException` (97) and 
 | --- | --- | --- |
 | Deal core and money | `Services/DealStateMachine.php`, `DealService.php`, `PaymentService.php`, `Models/Deal.php` | Deal, Deal Status, Timeline, Release, Refund |
 | Payments (Stripe) | `Services/Payments/StripePaymentGateway.php`, `Contracts/PaymentGateway.php`, `Api/StripeWebhookController.php` | Escrow, Funds Held |
-| Disputes and returns | `Services/DisputeService.php`, `DealChatService.php`, `Models/Dispute.php` | Dispute, Evidence Request, Agreement, Decision, Refund After Return, Police Hold |
+| Disputes and returns | `Services/DisputeService.php`, `ReturnService.php`, `PoliceHoldService.php`, `DealChatService.php`, `Models/Dispute.php` | Dispute, Evidence Request, Agreement, Decision, Refund After Return, Police Hold |
 | Deadlines | `Services/DeadlineService.php` (`deals:process-deadlines`) | Inspection Period, Dispatch Deadline |
 | Identity | `Services/VerificationService.php`, `Models/Verification.php`, `IcAccessLogger.php` | Verified User, Verification, Face Video |
 | Users and moderation | `Models/User.php`, `ModerationService.php`, `ReportService.php`, `UserDeletionService.php` | Flagged, Suspended, User Report |

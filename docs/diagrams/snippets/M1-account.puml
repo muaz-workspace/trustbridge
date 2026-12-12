@@ -1,0 +1,20 @@
+@startuml M1-account
+' Snippet M1: Account and identity (UC01-UC05). Render: plantuml -tpng *.puml
+!include _style.iuml
+actor "User\n(buyer or seller)" as User
+actor "Google" as Google <<external>>
+rectangle "TrustBridge Android app – Account and identity" {
+  usecase "UC01 Register / log in\n(email or Google)" as UC01
+  usecase "UC02 Reset forgotten password" as UC02
+  usecase "UC03 Manage profile\n(+60 phone, photo, password)" as UC03
+  usecase "UC04 Detect GPS location\n(town and state only)" as UC04
+  usecase "UC05 Verify identity\n(IC photos, face video)" as UC05
+}
+User -- UC01
+User -- UC02
+User -- UC03
+User -- UC04
+User -- UC05
+UC01 -- Google
+UC02 .> UC01 : <<extend>>\nforgot password\non Login
+@enduml

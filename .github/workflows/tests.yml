@@ -9,7 +9,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (Laravel, 367 tests)
+    name: Backend (Laravel)
     runs-on: ubuntu-latest
 
     services:

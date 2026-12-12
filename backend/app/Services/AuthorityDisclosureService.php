@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Releasing a user's identity to the authorities (PDPA: only for preventing / detecting crime or by court order).
  *
- *   1. record()  a super admin types in the official request (report number, letter reference, officer).
+ *   1. record()  an admin types in the official request (report number, letter reference, officer).
  *   2. export()  builds the disclosure PDF: IC details and photos, bank account, deals, reports, moderation.
  *
- * Rules: super admin only (gate 'disclose-to-authorities'); no export without a recorded request; every export
+ * Rules: admin only (gate 'disclose-to-authorities'); no export without a recorded request; every export
  * (also a repeat download) is counted and written to ic_access_logs as 'disclosed_to_authority'.
  */
 class AuthorityDisclosureService
@@ -102,7 +102,7 @@ class AuthorityDisclosureService
     private function authorise(User $admin): void
     {
         if (! $admin->can('disclose-to-authorities')) {
-            throw new BusinessRuleException('Only a super admin can release data to the authorities.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException('Only an admin can release data to the authorities.', 'NOT_ALLOWED', 403);
         }
     }
 }

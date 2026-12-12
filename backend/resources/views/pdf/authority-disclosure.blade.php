@@ -1,5 +1,5 @@
 {{--
-    CONFIDENTIAL disclosure to the authorities (AuthorityDisclosureService::export). Super admin only, one per recorded request.
+    CONFIDENTIAL disclosure to the authorities (AuthorityDisclosureService::export). Admin only, one per recorded request.
     Contains IC data and bank details: never give this file to a buyer, seller or anyone without an official request.
 --}}
 @php

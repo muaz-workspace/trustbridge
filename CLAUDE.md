@@ -105,8 +105,8 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
   return_reminder_sent_at, return_check_reminder_sent_at
 - **detail_requests** (deal_id, requester_id, subject_id, stage 1|2, reason, police_report_number/path, status, admin_note, decided_by, decided_at,
   expires_at): a party of a PAID deal asks the admin for the other party's details (`DetailRequestService`). Stage 1 = full name as on the
-  verified IC + phone (gate `release-contact-details`: super, reviewer); stage 2 = IC number + IC front photo, only after stage 1 and with a police
-  report (gate `disclose-to-authorities`: super), logged as `disclosed_to_user`. Shown 30 days; the other party is told; bank never released
+  verified IC + phone (gate `release-contact-details`: admin, reviewer); stage 2 = IC number + IC front photo, only after stage 1 and with a police
+  report (gate `disclose-to-authorities`: admin), logged as `disclosed_to_user`. Shown 30 days; the other party is told; bank never released
 - **deal_messages** (deal_id, user_id null = system line, body, photo_path), **deal_chat_reads** (deal_id, user_id, last_read_id),
   **deal_agreements** (deal_id, proposed_by, outcome refund/release/refund_after_return, note, status pending/accepted/declined/withdrawn):
   chat between buyer and seller (`DealChatService`; open once both joined, read-only after a final state, 30/min, push only, no inbox row);
@@ -176,7 +176,7 @@ Admin actions (approve/reject verification, refund/release dispute, record selle
 user) live in Filament, not in the public API.
 
 ## Admin roles (least privilege)
-Staff = users with `role = admin`, plus `admin_role`: **super** (everything, changes other admins' roles),
+Staff = users with `role = admin`, plus `admin_role`: **Admin** (stored as `super`; everything, changes other staff roles),
 **reviewer** (verifications incl. IC files, reports, flag/suspend; no money), **finance** (seller payouts,
 dispute refund/release; no IC files, no moderation). Permissions are Gates in `AppServiceProvider`
 (`review-verifications`, `resolve-reports`, `moderate-users`, `move-money`, `manage-admins`, `delete-users`, `release-contact-details`, `disclose-to-authorities`), checked by Filament
@@ -192,19 +192,19 @@ plus refunded; real counts + RM, each stage opens its Transactions tab; the revi
 Not paid yet · Finished, each with a count; columns "Waiting for" + "Deadline" from `DealResource::moneyStep()` (auto-refund /
 auto-release countdown, or how long a dispute / payout has waited); dashboard "Pay" opens `?tab=payout`; filter by show parties, Stripe ids, status history, "record seller payout" with bank reference) · Disputes (both sides' evidence, serial no. / IMEI, refund, release or "refund after return"
 with reason, optional flag/suspend; "Ask for more evidence" sends a question to the buyer and/or seller, answers shown on the page;
-"Item sent back" section with the return parcel and any seller problem; Transactions has an "Item returning" tab) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; super/reviewer
-only), bank details (full number for super/finance, masked for reviewer), deals, reports, reviews, moderation history,
-logins & devices; search by IC number for super/reviewer; **Delete user** (super only, `UserDeletionService`: no deals ->
+"Item sent back" section with the return parcel and any seller problem; Transactions has an "Item returning" tab) · Users (tabs: overview + money totals, Identity (IC number, IC photos, face video, all submissions; admin/reviewer
+only), bank details (full number for admin/finance, masked for reviewer), deals, reports, reviews, moderation history,
+logins & devices; search by IC number for admin/reviewer; **Delete user** (admin only, `UserDeletionService`: no deals ->
 removed; has deals -> personal data wiped, deals kept as "Deleted user #id" (inbox texts rewritten too), open no-money deals cancelled; blocked while a
 deal holds money or seller payout is pending); flag/suspend/unflag/unsuspend with reason). The dashboard also has two charts:
 deals per week (created vs completed) and deal outcomes. Reject IC and dispute refund/release have "Quick reasons" (`app/Support/ReasonTemplates.php`): pick one or more, the reason
 text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; flat: no gradients or glow, white cards with a thin border,
 3 corner sizes, shadow only on modals/dropdowns; Navy #0B1F4B logo; teal = "money is safe" only on the held part of the money path;
-font IBM Plex Sans (`->font()` in AdminPanelProvider), amounts as small "RM" + tabular figures (`filament/partials/money.blade.php`); dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Super admin = blue, Reviewer = violet, Finance = green (one accent: buttons, links, current menu item, logo tag "Reviewer" / "Finance"); the dashboard path follows the role's job (reviewer: users, no money; super / finance: money). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
+font IBM Plex Sans (`->font()` in AdminPanelProvider), amounts as small "RM" + tabular figures (`filament/partials/money.blade.php`); dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Admin = blue, Reviewer = violet, Finance = green (one accent: buttons, links, current menu item, logo tag "Reviewer" / "Finance"); the dashboard path follows the role's job (reviewer: users, no money; admin / finance: money). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
 the ☰ button opens the full menu and the choice is remembered in the browser. Every list/detail page has a header line with pills and a numbers strip
-(`getSubheading()` in each page, built with `App\Filament\Support\Hero`). Authority requests (super only: from a user's page "Authority request" records the official police / court request, then
+(`getSubheading()` in each page, built with `App\Filament\Support\Hero`). Authority requests (admin only: from a user's page "Authority request" records the official police / court request, then
 downloads the disclosure PDF with IC, bank, deals, reports, moderation; `AuthorityDisclosureService`; list page has "Download again").
-IC access log (super only, read-only: who opened whose IC number / photos / video). IC numbers are masked
+IC access log (admin only, read-only: who opened whose IC number / photos / video). IC numbers are masked
 (`******-**-5678`) in the Users and Verifications lists; search needs the full IC (matched by hash); the review page warns when the
 same IC is on another account. Reports (user reports: resolve with no action / flag /
 suspend, reporter is notified). Transactions has "Download receipt" for finished deals.
@@ -306,10 +306,10 @@ Then the Android app, screen by screen, against the working API.
   still allowed. The server re-compares and the Verifications page shows the result as a hint; the reviewer still decides.
 - **Unboxing video (compulsory)** (`DealService::uploadUnboxingVideo`, `ui/deals/UnboxingVideoScreen.kt`): once SHIPPED, the buyer must
   record the parcel being opened IN THE APP (back camera, no gallery, no sound, up to 5 minutes, 480p at 1 Mbit/s ≈ 40 MB) before
-  Confirm or Report a problem; `DisputeService::raise` and `PaymentService::releaseToSeller` (buyer, during the inspection period) refuse
+  Confirm or Report a problem (the screen keeps its orientation, a recording cut short by leaving the app is kept, Back asks before discarding); `DisputeService::raise` and `PaymentService::releaseToSeller` (buyer, during the inspection period) refuse
   with `UNBOXING_VIDEO_REQUIRED`. `available_actions` = `record_unboxing` until then. Status stays SHIPPED; the upload is a SHIPPED -> SHIPPED
   timeline line written by `DealStateMachine::record()` (locks and re-checks the deal, so an upload racing the auto-release is refused) and
-  the seller is notified. No video = no dispute: after the inspection period the buyer may Confirm without it (same as the auto-release,
+  the seller is notified. The buyer's Confirm and the auto-release both require the LOCKED deal to still be SHIPPED (DISPUTED -> COMPLETED is legal only for admin decisions). No video = no dispute: after the inspection period the buyer may Confirm without it (same as the auto-release,
   which still runs), and admin decisions never need it. The buyer always sees the video; the seller only once a dispute exists; admins on the Dispute and
   Transaction pages (`admin/private/unboxing-videos/{shipment}`).
 - Use only Stripe test cards and dummy IC data.

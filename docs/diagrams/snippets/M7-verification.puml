@@ -1,0 +1,18 @@
+@startuml M7-verification
+' Snippet M7: Verification and moderation (UC27-UC30).
+!include _style.iuml
+actor "Reviewer" as Reviewer
+actor "Admin" as Admin
+Reviewer <|-- Admin
+rectangle "TrustBridge admin web – Verification and moderation" {
+  usecase "UC27 Review identity verification\n(approve / reject)" as UC27
+  usecase "UC28 Resolve user reports" as UC28
+  usecase "UC29 Flag / suspend user" as UC29
+  usecase "UC30 Release contact details\n(stage 1: name + phone)" as UC30
+}
+Reviewer -- UC27
+Reviewer -- UC28
+Reviewer -- UC29
+Reviewer -- UC30
+UC28 ..> UC29 : <<extend>>
+@enduml

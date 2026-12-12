@@ -1,6 +1,6 @@
 # TrustBridge – Testing
 
-**492 backend tests and 103 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 19 Nov 2026).
+**515 backend tests and 104 Android unit tests, all passing** (PHPUnit 12 / Laravel 13 and JUnit 4, run on 1 Dec 2026).
 Both run automatically on every push to GitHub (GitHub Actions, see `.github/workflows/tests.yml`).
 
 ## How to run
@@ -30,11 +30,11 @@ cd android
 | `DealStateMachineTest` | 124 | Every allowed move (17, incl. the 5 refund-after-return moves) works and is logged; every other from→to pair of the 11 states (104) is refused and changes nothing; final states; rollback |
 | `DealApiTest` | 28 | Create, preview by code, accept, cancel, list, show, signed photo links, friendly message for a deal that no longer exists |
 | `ModerationTest` | 24 | Flag / unflag / suspend / unsuspend rules, effect in the app, Users page, moderation from a dispute, dashboard counts and "Waiting on you" queue (per role, longest wait first) |
-| `PaymentTest` | 17 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout |
-| `UnboxingVideoTest` | 14 | Compulsory unboxing video: buyer only, after shipping, once, inside the inspection period, video files up to 60 MB; confirm and dispute refused without it; auto-release and admin release still work; buyer sees it, seller only after a dispute; admin plays it on the Dispute and Transaction pages; reminder text |
+| `PaymentTest` | 18 | Pay (Checkout), confirm (release), seller cancel = refund, bank details (encrypted), recording seller payout; a buyer Confirm racing their own dispute does not release |
+| `UnboxingVideoTest` | 16 | Compulsory unboxing video: buyer only, after shipping, once, inside the inspection period, video files up to 60 MB; confirm and dispute refused without it; auto-release and admin release still work; confirm without it after the inspection period; an upload racing the auto-release is refused; buyer sees it, seller only after a dispute; admin plays it on the Dispute and Transaction pages; reminder text; deal list loads shipments in one query |
 | `ShipAndDisputeTest` | 15 | Ship (with optional serial no. / IMEI, checked and upper-cased), raise dispute (inspection period), seller response, signed evidence links |
 | `ReturnFlowTest` | 13 | Refund after return: admin decision keeps the money held, buyer sends it back in time (only the buyer), seller confirms (refund with idempotency key) or reports a problem (admin decides again, no second return), not sent back = released, not checked = refunded, reminders once, seller can never release, admin page button and tab |
-| `DetailRequestTest` | 7 | Details requests: stage 1 name from the IC + phone and the other party told, stage 2 only after stage 1 and with a police report, only super releases IC (IC photo link, IC access log), only parties of a paid deal, one pending, hidden after 30 days, rejection note, admin page approves, finance cannot open it |
+| `DetailRequestTest` | 7 | Details requests: stage 1 name from the IC + phone and the other party told, stage 2 only after stage 1 and with a police report, only an admin releases IC (IC photo link, IC access log), only parties of a paid deal, one pending, hidden after 30 days, rejection note, admin page approves, finance cannot open it |
 | `DealChatTest` | 5 | Chat: both sides send text / photo (signed link), unread count and mark read, push without an inbox row, only parties and only after both joined, read-only after the deal ends, empty messages and more than 30/minute refused, admin reads it on the deal page |
 | `DealAgreementTest` | 4 | Agreements: propose and accept (not your own), nothing moves by itself, system lines, one pending at a time, decline and withdraw (only the proposer), only during a dispute, admin sees "Both parties agreed" and the reason is pre-filled |
 | `PoliceHoldTest` | 7 | Police hold: money stays held, both parties asked, report before result, each sees only own files, only parties and only on hold, reminder every 14 days to whoever has no result, deciding ends the hold, reviewer cannot hold or hold twice, admin page |
@@ -49,23 +49,24 @@ cd android
 | `EndToEndTest` | 6 | Whole deals from start to finish (see below) |
 | `InboxTest` | 10 | Every notification is saved in the inbox (even with no device or a failing push, null deal / screen), inbox list (own messages, newest first, capped at 50), mark all read + unread count in `/me/summary`, wiped on account anonymisation, the deleted user's name replaced in other users' messages, guests refused |
 | `PushNotificationTest` | 15 | Who is notified for each event, device registration, nothing sent on rollback, uninstalled phones, push failure never breaks an action |
-| `AdminRolesTest` | 10 | Super / reviewer / finance: pages, buttons, services refuse when bypassed, IC files, role changes, `admin:create` |
+| `AdminRolesTest` | 10 | Admin / reviewer / finance: pages, buttons, services refuse when bypassed, IC files, role changes, `admin:create` |
+| `AdminFileAccessTest` | 5 | Private deal files per staff role (`DEAL_FILE_GATES`): every type × role allowed or refused, finance cannot open a stage-2 police report, normal users refused, links hidden for roles that may not open them |
 | `RemindersReportsReceiptsTest` | 10 | 24-hour deadline reminders (once only), report a user + admin resolve, PDF receipt, tracking link |
 | `ProfileTest` | 11 | Summary money, edit phone, name locked after verification, change password (other devices logged out), photo, public trust profile and who may see it |
 | `ReviewTest` | 8 | Ratings after completed/refunded deals, once per party, average shown when joining, admin view |
 | `DashboardChartsTest` | 3 | Deals-per-week and deal-outcome charts: numbers and rendering |
 | `FcmPushSenderTest` | 4 | Firebase HTTP v1 message format (faked), invalid / temporary errors, log-only fallback |
-| `DeadlineTest` | 13 | Auto-release after the inspection period, auto-refund when not shipped in time, retries, schedule |
+| `DeadlineTest` | 14 | Auto-release after the inspection period, auto-refund when not shipped in time, retries, schedule; an auto-release racing a dispute does not release |
 | `LocationAreaTest` | 11 | GPS -> "Town, State" on the server (Kajang, Putrajaya, deep Sarawak, Singapore refused), only the text is stored, typed areas refused, no fresh location = cannot create / join a deal, shown on deal + profile, removed on account deletion, failed tries outside Malaysia do not use up the 10 saves per hour, 11th save in an hour refused |
-| `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (super admin only, required details, every export logged) |
+| `ReportPackAndAuthorityTest` | 8 | Police report pack (only for deals that went wrong, no personal data of the other party, signed per user), authority requests (admin only, required details, every export logged) |
 | `GoogleIdTokenVerifierTest` | 7 | The real Google token check, with tokens signed by a test key served as Google's keys: good token, another app's token, wrong issuer, expired, wrong key, garbage, unverified email |
 | `GoogleLoginTest` | 8 | Sign in with Google (Google faked): new account without phone, link by email to the same account, found by Google id after an email change, bad token / unverified email refused, server not set up, adding the phone, anonymised account not found again |
 | `PhoneTest` | 5 | Phone numbers: every common way of typing gives +60123456789, landlines / foreign / short numbers refused, pretty +60 12-345 6789, register saves +60, the User model always stores +60 |
 | `PasswordResetTest` | 8 | 6-digit code: full flow, same answer for unknown emails, 5 wrong codes, 15-minute expiry, one code per minute, rate limit, email content |
 | `IcProtectionTest` | 7 | IC number encrypted at rest, hash search, masked in lists, IC access log (once per 5 minutes, survives deletion), same-IC warning |
-| `UserDeletionTest` | 6 | Removed vs anonymised, blocked while money is held or a payout is pending, super admin only |
+| `UserDeletionTest` | 6 | Removed vs anonymised, blocked while money is held or a payout is pending, admin only |
 | `ShareLinkTest` | 5 | `share_url`, `/join/{code}` page shows no deal details, bad codes, `assetlinks.json` |
-| `AdminUserDetailsTest` | 5 | What super / reviewer / finance see on a user's page (IC vs bank details), IC search |
+| `AdminUserDetailsTest` | 5 | What admin / reviewer / finance see on a user's page (IC vs bank details), IC search |
 | `AdminMoneyTabsTest` | 3 | Transactions tabs by where the money is, "Waiting for" and "Deadline" columns |
 | `AdminDesignTest` | 2 | Header line with numbers on every admin page, colour and dashboard per staff role |
 
@@ -85,8 +86,8 @@ not only through the state machine.
 | FUNDS_HELD → SHIPPED | Seller ships | `ShipAndDisputeTest::test_seller_ships_after_payment`, `test_buyer_cannot_ship`, `test_cannot_ship_before_payment` |
 | FUNDS_HELD → REFUNDED | Seller cancels | `PaymentTest::test_seller_cancels_after_payment_and_buyer_is_refunded`, `test_buyer_cannot_cancel_after_payment`, `test_failed_refund_keeps_funds_held` |
 | FUNDS_HELD → REFUNDED | System: not shipped in time | `DeadlineTest::test_refunded_automatically_when_seller_does_not_ship_in_time`, `test_not_refunded_before_the_dispatch_deadline`, `test_stripe_failure_is_retried_next_run_and_does_not_block_other_deals` |
-| SHIPPED → COMPLETED | System: inspection over | `DeadlineTest::test_released_automatically_after_the_inspection_period`, `test_not_released_while_the_buyer_can_still_inspect`, `test_disputed_deal_is_never_auto_released` |
-| SHIPPED → COMPLETED | Buyer confirms | `PaymentTest::test_buyer_confirms_and_deal_completes_with_payout_pending`, `test_cannot_confirm_before_shipping`, `UnboxingVideoTest::test_buyer_cannot_confirm_without_the_video` |
+| SHIPPED → COMPLETED | System: inspection over | `DeadlineTest::test_released_automatically_after_the_inspection_period`, `test_not_released_while_the_buyer_can_still_inspect`, `test_disputed_deal_is_never_auto_released`, `test_auto_release_racing_a_dispute_does_not_release` |
+| SHIPPED → COMPLETED | Buyer confirms | `PaymentTest::test_buyer_confirms_and_deal_completes_with_payout_pending`, `test_cannot_confirm_before_shipping`, `test_buyer_confirm_racing_their_own_dispute_does_not_release`, `UnboxingVideoTest::test_buyer_cannot_confirm_without_the_video` |
 | SHIPPED → DISPUTED | Buyer disputes | `ShipAndDisputeTest::test_buyer_raises_dispute_with_evidence`, `test_cannot_dispute_after_inspection_period`, `test_seller_cannot_raise_dispute` |
 | DISPUTED → COMPLETED | Admin releases | `AdminDisputeAndTransactionTest::test_admin_releases_to_seller`, `EndToEndTest::test_dispute_path_ends_in_release` |
 | DISPUTED → REFUNDED | Admin refunds | `AdminDisputeAndTransactionTest::test_admin_refunds_buyer`, `test_failed_stripe_refund_keeps_dispute_open`, `EndToEndTest::test_dispute_path_ends_in_refund_and_seller_suspended` |
@@ -150,7 +151,10 @@ Automated tests use a fake gateway, so these were also run by hand against the T
 
 - **Concurrency** is protected with row locks (`lockForUpdate`) and UNIQUE indexes, but PHPUnit runs one
   request at a time, so true simultaneous requests (e.g. two people joining the same deal in the same
-  millisecond) are not load-tested.
+  millisecond) are not load-tested. The two money races found in the audit (`docs/AUDIT.md` H-01, M-01) are tested
+  by giving the service a stale copy of the deal while the database row has already moved on (DISPUTED):
+  `DeadlineTest::test_auto_release_racing_a_dispute_does_not_release` and
+  `PaymentTest::test_buyer_confirm_racing_their_own_dispute_does_not_release`. Both fail without the fix.
 - **Line coverage** is not measured: no coverage driver (pcov/Xdebug) is installed. Coverage is shown by
   the rule and transition tables above instead. To measure it: `pecl install pcov`, then
   `php artisan test --coverage`.
@@ -159,6 +163,24 @@ Automated tests use a fake gateway, so these were also run by hand against the T
   refused and upgraded to "Precise", GPS fix -> server saved "Kajang, Selangor").
 - **GPS can be faked** by a rooted phone or by calling the API with made-up coordinates. The app refuses
   mock-location apps and the server keeps the detection time, but no app can fully prove a position.
+
+## Unboxing video test cases (to add to the Software Test Plan)
+
+The STP v1.0 (20 Nov 2026) was written before the unboxing video existed. These cases continue its numbering;
+link them to the "confirm receipt" and "raise dispute" use cases.
+
+| ID | Technique | Steps | Expected result | Automated / manual |
+| --- | --- | --- | --- | --- |
+| TC43 | Decision table | Buyer opens a SHIPPED deal with no video, inside the inspection period | Only "Record unboxing video" is shown; Confirm and Report a problem are refused with `UNBOXING_VIDEO_REQUIRED` | `UnboxingVideoTest` |
+| TC44 | Decision table | Same, after the inspection period ended | Only Confirm is shown and works without a video; upload and dispute are refused | `UnboxingVideoTest::test_video_not_accepted_after_the_inspection_period` |
+| TC45 | Equivalence partitioning | Upload a valid MP4 / a non-video file / a video over 60 MB | 200 / 422 / 422 | `UnboxingVideoTest` |
+| TC46 | State transition | Upload the video, then upload again | First accepted (timeline SHIPPED → SHIPPED), second refused `UNBOXING_ALREADY_UPLOADED` | `UnboxingVideoTest` |
+| TC47 | Negative / access | Seller tries to upload; seller opens the deal before and after a dispute | 403; video link hidden before a dispute, shown after | `UnboxingVideoTest` |
+| TC48 | Concurrency | Upload finishes as the auto-release completes the deal | Upload refused, file deleted, no timeline row | `UnboxingVideoTest::test_upload_racing_the_auto_release_is_refused` |
+| TC49 | Manual (Android) | Start recording, then turn the phone | Screen stays in its orientation; recording continues | Manual, emulator |
+| TC50 | Manual (Android) | Start recording, then press Home (or `adb emu gsm call 0123456789`), come back | "Recording stopped when the app left the screen"; the recorded part can be uploaded | Manual, emulator |
+| TC51 | Manual (Android) | Record, then press Back before uploading | "Discard the video?" asks first; Stay keeps the video | Manual, emulator |
+| TC52 | Manual (admin) | Open a disputed deal as admin, reviewer and finance | The video plays on the Dispute and Transaction pages for all staff | Manual, browser |
 
 ## Android unit tests
 

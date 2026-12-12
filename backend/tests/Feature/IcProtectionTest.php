@@ -20,7 +20,7 @@ use Tests\TestCase;
  *   - stored encrypted, readable only through the app (APP_KEY)
  *   - searchable by full IC number through a hash
  *   - masked in admin lists, full only on detail pages
- *   - every admin view of IC data is logged; only super admins can read the log
+ *   - every admin view of IC data is logged; only admins can read the log
  */
 class IcProtectionTest extends TestCase
 {

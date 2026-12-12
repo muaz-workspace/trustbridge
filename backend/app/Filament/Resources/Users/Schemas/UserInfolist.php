@@ -204,7 +204,7 @@ class UserInfolist
                                 Section::make('Seller payout account')
                                     ->description(fn () => $canSeeBank()
                                         ? 'Full account number shown because your role pays sellers. It is stored encrypted.'
-                                        : 'Account number is masked: only Finance and Super admins see the full number.')
+                                        : 'Account number is masked: only Admins and Finance see the full number.')
                                     ->columns(3)
                                     ->schema([
                                         TextEntry::make('payout_bank_name')->label('Bank')->placeholder('Not added'),

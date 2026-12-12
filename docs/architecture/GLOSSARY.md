@@ -34,7 +34,7 @@ A User who works for the platform. Every Staff member has exactly one Staff Role
 _Avoid_: Admin user, moderator, operator
 
 **Staff Role**:
-What a Staff member may do: Super (everything), Reviewer (identities and reports, never money) or Finance (money, never identity documents).
+What a Staff member may do: Admin (stored as `super`; everything), Reviewer (identities and reports, never money) or Finance (money, never identity documents).
 _Avoid_: Permission level, admin type
 
 ## Trust and identity

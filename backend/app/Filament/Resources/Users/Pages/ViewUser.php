@@ -25,7 +25,7 @@ class ViewUser extends ViewRecord
     protected static string $resource = UserResource::class;
 
     /**
-     * The Identity tab (IC number, photos, video) is part of this page for super admins and reviewers,
+     * The Identity tab (IC number, photos, video) is part of this page for admins and reviewers,
      * so opening the page counts as looking at the IC: write it to the IC access log.
      */
     public function mount(int|string $record): void
@@ -41,7 +41,7 @@ class ViewUser extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            // Super admins change OTHER staff members' roles (never their own, so one super admin always remains).
+            // Admins change OTHER staff members' roles (never their own, so one admin always remains).
             Action::make('changeAdminRole')
                 ->label('Change admin role')
                 ->icon('heroicon-o-key')
@@ -73,7 +73,7 @@ class ViewUser extends ViewRecord
     }
 
     /**
-     * Super admin only: the police / a court asked for this user's identity in writing.
+     * Admin only: the police / a court asked for this user's identity in writing.
      * The request details are saved first, then the disclosure PDF (IC, bank, deals) downloads.
      * Rules and logging: AuthorityDisclosureService.
      */
@@ -122,7 +122,7 @@ class ViewUser extends ViewRecord
     }
 
     /**
-     * Super admin only. The dialog explains what will happen (removed completely, or personal data wiped
+     * Admin only. The dialog explains what will happen (removed completely, or personal data wiped
      * and deals kept) and lists anything that blocks it. The rules are in UserDeletionService.
      */
     private function deleteAction(): Action

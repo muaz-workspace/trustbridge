@@ -1,0 +1,19 @@
+@startuml M5-trust
+' Snippet M5: Trust and communication (UC21-UC26).
+!include _style.iuml
+actor "User\n(buyer or seller)" as User
+rectangle "TrustBridge Android app – Trust and communication" {
+  usecase "UC21 Chat with the other party" as UC21
+  usecase "UC22 Rate the other party" as UC22
+  usecase "UC23 Report a user" as UC23
+  usecase "UC24 View trust profile" as UC24
+  usecase "UC25 Request the other\nparty's details" as UC25
+  usecase "UC26 Download receipt /\npolice report pack" as UC26
+}
+User -- UC21
+User -- UC22
+User -- UC23
+User -- UC24
+User -- UC25
+User -- UC26
+@enduml

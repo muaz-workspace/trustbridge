@@ -9,6 +9,7 @@ use App\Models\Deal;
 use App\Models\Dispute;
 use App\Services\DealService;
 use App\Services\DisputeService;
+use App\Services\ReturnService;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -206,7 +207,7 @@ class DealController extends Controller
      * POST /api/deals/{deal}/return (multipart) - buyer, RETURN_REQUESTED ("refund after return"):
      * the item is sent back. Fields: courier, tracking_number, proof_photo (image)
      */
-    public function shipReturn(Request $request, Deal $deal, DisputeService $disputes): DealResource
+    public function shipReturn(Request $request, Deal $deal, ReturnService $returns): DealResource
     {
         $data = $request->validate([
             'courier' => ['required', 'string', 'max:50'],
@@ -214,15 +215,15 @@ class DealController extends Controller
             'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
-        $deal = $disputes->shipReturn($deal->load('dispute'), $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'));
+        $deal = $returns->shipReturn($deal->load('dispute'), $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'));
 
         return new DealResource($deal->load(self::DETAIL_RELATIONS));
     }
 
     /** POST /api/deals/{deal}/return/received - seller: the item came back, so the buyer is refunded. */
-    public function confirmReturn(Request $request, Deal $deal, DisputeService $disputes): DealResource
+    public function confirmReturn(Request $request, Deal $deal, ReturnService $returns): DealResource
     {
-        $deal = $disputes->confirmReturn($deal->load('dispute'), $request->user());
+        $deal = $returns->confirmReturn($deal->load('dispute'), $request->user());
 
         return new DealResource($deal->load(self::DETAIL_RELATIONS));
     }
@@ -231,7 +232,7 @@ class DealController extends Controller
      * POST /api/deals/{deal}/return/problem (multipart) - seller: the returned item is not right.
      * Fields: description, evidence[] (0-5 images). The admin decides again.
      */
-    public function returnProblem(Request $request, Deal $deal, DisputeService $disputes): DealResource
+    public function returnProblem(Request $request, Deal $deal, ReturnService $returns): DealResource
     {
         $data = $request->validate([
             'description' => ['required', 'string', 'max:2000'],
@@ -239,7 +240,7 @@ class DealController extends Controller
             'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);
 
-        $deal = $disputes->reportReturnProblem($deal->load('dispute'), $request->user(), $data['description'], $request->file('evidence', []));
+        $deal = $returns->reportReturnProblem($deal->load('dispute'), $request->user(), $data['description'], $request->file('evidence', []));
 
         return new DealResource($deal->load(self::DETAIL_RELATIONS));
     }

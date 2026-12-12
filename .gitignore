@@ -21,6 +21,7 @@ docs/.postman/
 
 # FYP report files (student IDs, phone numbers, drafts): kept local, never in Git
 docs/report/
+docs/software testing/
 
 # graphify knowledge graph output (rebuild with /graphify backend android)
 graphify-out/

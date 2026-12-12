@@ -1,0 +1,16 @@
+@startuml M2-deal-setup
+' Snippet M2: Deal setup and tracking (UC06-UC09).
+!include _style.iuml
+actor "User\n(buyer or seller)" as User
+rectangle "TrustBridge Android app – Deal setup" {
+  usecase "UC06 Create deal\n(as buyer or seller)" as UC06
+  usecase "UC07 Join deal (code or QR)" as UC07
+  usecase "UC08 Cancel deal (before payment)" as UC08
+  usecase "UC09 Track deal and notifications" as UC09
+}
+User -- UC06
+User -- UC07
+User -- UC08
+User -- UC09
+UC07 .> UC06 : <<precondition>>\ndeal code exists
+@enduml

@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Contracts\PaymentGateway;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Deal;
+use App\Models\Dispute;
+use App\Services\PaymentService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -84,6 +87,31 @@ class DeadlineTest extends TestCase
         $this->artisan('deals:process-deadlines')->assertExitCode(0);
 
         $this->assertSame('DISPUTED', $deal->fresh()->status);
+    }
+
+    /**
+     * Race: the deadline run loaded this deal while it was SHIPPED, then the buyer's dispute (checked just
+     * before the deadline) committed before autoRelease locked the row. The dispute must win.
+     */
+    public function test_auto_release_racing_a_dispute_does_not_release(): void
+    {
+        $deal = $this->shippedDeal();
+        $this->travel(4)->days();
+        $stale = Deal::find($deal->id); // what the deadline query returned
+        Deal::whereKey($deal->id)->update(['status' => Deal::STATUS_DISPUTED]);
+        Dispute::create(['deal_id' => $deal->id, 'raised_by' => $deal->buyer_id, 'reason' => 'damaged',
+            'description' => 'Cracked screen', 'status' => Dispute::STATUS_OPEN]);
+
+        try {
+            app(PaymentService::class)->autoRelease($stale);
+            $this->fail('A disputed deal must never be auto-released.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('INVALID_TRANSITION', $e->errorCode);
+        }
+
+        $this->assertSame('DISPUTED', $deal->fresh()->status);
+        $this->assertSame(Dispute::STATUS_OPEN, $deal->fresh()->dispute->status);
+        $this->assertDatabaseMissing('transaction_events', ['deal_id' => $deal->id, 'to_status' => 'COMPLETED']);
     }
 
     public function test_buyer_cannot_dispute_after_auto_release(): void

@@ -110,7 +110,7 @@ class AdminDisputeAndTransactionTest extends TestCase
     {
         $dispute = $this->openDispute();
 
-        $this->expectExceptionMessage('Only a finance or super admin can resolve disputes.');
+        $this->expectExceptionMessage('Only an admin or finance staff can resolve disputes.');
         app(DisputeService::class)->resolve($dispute, $dispute->deal->seller, 'release', 'I am the seller');
     }
 

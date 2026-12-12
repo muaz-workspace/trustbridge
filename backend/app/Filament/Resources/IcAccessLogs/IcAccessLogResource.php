@@ -16,7 +16,7 @@ use Filament\Tables\Table;
 
 /**
  * Admin: who looked at whose IC data, and when (written by IcAccessLogger).
- * Super admin only, and read-only: nobody can edit or delete a row, so the log can be trusted.
+ * Admin only, and read-only: nobody can edit or delete a row, so the log can be trusted.
  */
 class IcAccessLogResource extends Resource
 {
@@ -61,7 +61,7 @@ class IcAccessLogResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->can('manage-admins') ?? false; // super admin only
+        return auth()->user()?->can('manage-admins') ?? false; // admin only
     }
 
     public static function getPages(): array

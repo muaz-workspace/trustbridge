@@ -8,6 +8,7 @@ use App\Models\Deal;
 use App\Models\Dispute;
 use App\Models\User;
 use App\Services\DisputeService;
+use App\Services\PoliceHoldService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +39,7 @@ class PoliceHoldTest extends TestCase
 
     private function hold(Dispute $dispute): Dispute
     {
-        return app(DisputeService::class)->holdForPolice($dispute, $this->admin, 'Please make a police report.');
+        return app(PoliceHoldService::class)->holdForPolice($dispute, $this->admin, 'Please make a police report.');
     }
 
     private function upload(User $user, Dispute $dispute, string $kind, string $number = 'KAJANG/0123/26')
@@ -122,7 +123,7 @@ class PoliceHoldTest extends TestCase
     {
         $dispute = $this->dispute();
         try {
-            app(DisputeService::class)->holdForPolice($dispute, User::factory()->reviewer()->create(), 'x');
+            app(PoliceHoldService::class)->holdForPolice($dispute, User::factory()->reviewer()->create(), 'x');
             $this->fail('A reviewer must not hold money');
         } catch (BusinessRuleException $e) {
             $this->assertSame(403, $e->status);

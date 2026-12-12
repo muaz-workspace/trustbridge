@@ -15,11 +15,11 @@ skinparam ArrowColor #64748B
 
 actor "Reviewer" as Reviewer
 actor "Finance" as Finance
-actor "Super admin" as Super
+actor "Admin" as Admin
 actor "Stripe" as Stripe <<external>>
 
-Super -|> Reviewer
-Super -|> Finance
+Admin -|> Reviewer
+Admin -|> Finance
 
 rectangle "TrustBridge admin web (Filament)" {
   usecase "UC31 Monitor transactions and\nwhere the money is (dashboard)" as UC31
@@ -35,7 +35,7 @@ rectangle "TrustBridge admin web (Filament)" {
     usecase "UC34 Hold for police report" as UC34
     usecase "UC35 Record seller payout\n(bank transfer)" as UC35
   }
-  package "Super admin only" {
+  package "Admin only" {
     usecase "UC36 Release IC details\n(stage 2, with police report)" as UC36
     usecase "UC37 Record authority request\nand export disclosure" as UC37
     usecase "UC38 Delete / anonymise user" as UC38
@@ -56,11 +56,11 @@ Finance --> UC33
 Finance --> UC34
 Finance --> UC35
 
-Super --> UC36
-Super --> UC37
-Super --> UC38
-Super --> UC39
-Super --> UC40
+Admin --> UC36
+Admin --> UC37
+Admin --> UC38
+Admin --> UC39
+Admin --> UC40
 
 UC32 <-- Stripe : refund
 

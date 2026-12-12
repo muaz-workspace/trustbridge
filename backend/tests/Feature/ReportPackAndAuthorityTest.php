@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * 1. Police report pack: a party of a disputed / refunded deal gets a PDF with no IC, phone, email or bank details.
- * 2. Authority request: only a super admin, only after recording the official request, every export logged.
+ * 2. Authority request: only an admin, only after recording the official request, every export logged.
  */
 class ReportPackAndAuthorityTest extends TestCase
 {

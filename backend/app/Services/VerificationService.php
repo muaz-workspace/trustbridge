@@ -82,7 +82,7 @@ class VerificationService
     private function decide(Verification $verification, User $admin, string $decision, ?string $reason): Verification
     {
         if (! $admin->can('review-verifications')) {
-            throw new BusinessRuleException('Only a reviewer or super admin can review verifications.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException('Only an admin or reviewer can review verifications.', 'NOT_ALLOWED', 403);
         }
 
         return DB::transaction(function () use ($verification, $admin, $decision, $reason) {

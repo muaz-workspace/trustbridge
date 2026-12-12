@@ -1,0 +1,19 @@
+@startuml M9-super
+' Snippet M9: Admin only (UC36-UC40).
+!include _style.iuml
+actor "Admin" as Admin
+rectangle "TrustBridge admin web – Admin only" {
+  usecase "UC30 Release contact details\n(stage 1: name + phone)" as UC30
+  usecase "UC36 Release IC details\n(stage 2, with police report)" as UC36
+  usecase "UC37 Record authority request\nand export disclosure" as UC37
+  usecase "UC38 Delete / anonymise user" as UC38
+  usecase "UC39 Manage staff roles" as UC39
+  usecase "UC40 View IC access log" as UC40
+}
+Admin -- UC36
+Admin -- UC37
+Admin -- UC38
+Admin -- UC39
+Admin -- UC40
+UC36 .> UC30 : <<precondition>>\nstage 1 first
+@enduml

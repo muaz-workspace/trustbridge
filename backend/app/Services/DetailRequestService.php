@@ -122,7 +122,7 @@ class DetailRequestService
     {
         $gate = $request->stage === 2 ? 'disclose-to-authorities' : 'release-contact-details';
         if (! $admin->can($gate)) {
-            throw new BusinessRuleException($request->stage === 2 ? 'Only a super admin can release IC details.' : 'Only a super admin or reviewer can release contact details.', 'NOT_ALLOWED', 403);
+            throw new BusinessRuleException($request->stage === 2 ? 'Only an admin can release IC details.' : 'Only an admin or reviewer can release contact details.', 'NOT_ALLOWED', 403);
         }
         if ($request->status !== DetailRequest::STATUS_PENDING) {
             throw new BusinessRuleException('This request was already decided.', 'ALREADY_DECIDED');

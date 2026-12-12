@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Official requests from the police / a court for a user's identity (PDPA: disclosure for preventing or
- * detecting crime, or by court order). A super admin records the request first; only then can the
+ * detecting crime, or by court order). An admin records the request first; only then can the
  * disclosure PDF (IC, bank, deals) be exported. Every export is counted and written to ic_access_logs.
  */
 return new class extends Migration

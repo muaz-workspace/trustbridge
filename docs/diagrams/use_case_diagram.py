@@ -7,7 +7,7 @@ TrustBridge use case diagram (UML), drawn as SVG with plain Python (no libraries
 
 Edit USE_CASES / LINKS below when a feature changes, then run it again.
 Notation: stick figure = actor, oval = use case, box = TrustBridge system, line = actor takes part,
-hollow-triangle arrow = generalisation (Buyer and Seller are both a User; Super admin can do what Reviewer
+hollow-triangle arrow = generalisation (Buyer and Seller are both a User; Admin can do what Reviewer
 and Finance can do).
 """
 
@@ -29,7 +29,7 @@ PACKAGES = [
     ("Trust and communication", B - 175, 715, 350, 525),
     ("Verification and moderation", C - 205, 110, 410, 330),
     ("Money and disputes", C - 205, 460, 410, 410),
-    ("Super admin only", C - 205, 890, 410, 410),
+    ("Admin only", C - 205, 890, 410, 410),
     ("Automatic (by the system)", A - 190, 1175, 735, 165),
 ]
 
@@ -75,7 +75,7 @@ USE_CASES = {
     "UC33": ("Ask for more evidence", C, 665),
     "UC34": ("Hold for police report", C, 730),
     "UC35": ("Record seller payout\n(bank transfer)", C, 805),
-    # Super admin only
+    # Admin only
     "UC36": ("Release IC details\n(stage 2, with police report)", C, 950),
     "UC37": ("Record authority request\nand export disclosure", C, 1025),
     "UC38": ("Delete / anonymise user", C, 1095),
@@ -94,11 +94,11 @@ ACTORS = {
     "Seller": (110, 1000),
     "Reviewer": (1880, 290),
     "Finance": (1880, 700),
-    "Super admin": (2030, 1110),
+    "Admin": (2030, 1110),
     "Stripe": (290, 1500),
     "Scheduler": (1010, 1520),
 }
-GENERALISATIONS = [("Buyer", "User"), ("Seller", "User"), ("Super admin", "Reviewer"), ("Super admin", "Finance")]
+GENERALISATIONS = [("Buyer", "User"), ("Seller", "User"), ("Admin", "Reviewer"), ("Admin", "Finance")]
 
 LINKS = {
     "Google": ["UC01"],
@@ -108,7 +108,7 @@ LINKS = {
     "Seller": ["UC12", "UC13", "UC15", "UC20"],
     "Reviewer": ["UC27", "UC28", "UC29", "UC30", "UC31"],
     "Finance": ["UC31", "UC32", "UC33", "UC34", "UC35"],
-    "Super admin": ["UC36", "UC37", "UC38", "UC39", "UC40"],
+    "Admin": ["UC36", "UC37", "UC38", "UC39", "UC40"],
     "Stripe": ["UC10", "UC41"],
     "Scheduler": ["UC42"],
 }
@@ -188,7 +188,7 @@ def build():
         out.append(actor_svg(name, x, y))
 
     out.append(f'<text x="40" y="{H - 30}" font-size="14" fill="{BOX}">Buyer and Seller are roles per deal: one account can be the buyer in one deal and the seller in another. '
-               'Super admin can also do everything Reviewer and Finance can do.</text>')
+               'Admin can also do everything Reviewer and Finance can do.</text>')
     out.append("</svg>")
     return "\n".join(out)
 

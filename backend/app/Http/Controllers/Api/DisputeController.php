@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DealResource;
 use App\Models\Dispute;
 use App\Services\DisputeService;
+use App\Services\PoliceHoldService;
 use Illuminate\Http\Request;
 
 class DisputeController extends Controller
 {
-    public function __construct(private DisputeService $disputes) {}
+    public function __construct(
+        private DisputeService $disputes,
+        private PoliceHoldService $policeHold,
+    ) {}
 
     /**
      * POST /api/disputes/{dispute}/respond (multipart) - seller's side of the story.
@@ -42,7 +46,7 @@ class DisputeController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $this->disputes->uploadPoliceDocument($dispute, $request->user(), $data['kind'], $data['report_number'], $request->file('file'), $data['note'] ?? null);
+        $this->policeHold->uploadPoliceDocument($dispute, $request->user(), $data['kind'], $data['report_number'], $request->file('file'), $data['note'] ?? null);
 
         return new DealResource($dispute->deal->load(DealController::DETAIL_RELATIONS));
     }

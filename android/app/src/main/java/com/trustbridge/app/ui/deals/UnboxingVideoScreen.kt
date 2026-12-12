@@ -1,8 +1,11 @@
 package com.trustbridge.app.ui.deals
 
 import android.Manifest
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +97,14 @@ private enum class UnboxPhase { READY, RECORDING, RECORDED }
 @Composable
 fun UnboxingVideoScreen(vm: UnboxingVideoViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    // Keep the screen in its current orientation while it is shown. Turning the phone would rebuild the
+    // screen and lose the recording, and by then the parcel is already open (it cannot be filmed again).
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        val before = activity?.requestedOrientation
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { before?.let { activity?.requestedOrientation = it } }
+    }
     var hasCamera by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -194,7 +206,11 @@ private fun UnboxingRecorder(vm: UnboxingVideoViewModel, onDone: () -> Unit, onB
                         view.keepScreenOn = false
                         val limitReached = event.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED ||
                             event.error == VideoRecordEvent.Finalize.ERROR_FILE_SIZE_LIMIT_REACHED
-                        if (event.hasError() && !limitReached) {
+                        // The app went to the background (call, Home button) and the camera closed: the part
+                        // recorded so far is still a playable video. Keep it, because the parcel is already open.
+                        val stoppedEarly = event.error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE && file.length() > 0
+                        if (stoppedEarly) cameraError = "Recording stopped when the app left the screen. You can upload what was recorded."
+                        if (event.hasError() && !limitReached && !stoppedEarly) {
                             file.delete()
                             cameraError = "Recording failed (error ${event.error}). Please try again."
                             phase = UnboxPhase.READY
@@ -205,6 +221,19 @@ private fun UnboxingRecorder(vm: UnboxingVideoViewModel, onDone: () -> Unit, onB
                     }
                 }
             }
+    }
+
+    // Back while recording or before uploading would throw the video away: ask first.
+    var confirmLeave by remember { mutableStateOf(false) }
+    BackHandler(enabled = phase != UnboxPhase.READY && !vm.uploading) { confirmLeave = true }
+    if (confirmLeave) {
+        AlertDialog(
+            onDismissRequest = { confirmLeave = false },
+            title = { Text("Discard the video?") },
+            text = { Text("If you leave now, the unboxing video is deleted. You need it to confirm or report a problem.") },
+            confirmButton = { TextButton(onClick = { confirmLeave = false; recording?.stop(); onBack() }) { Text("Discard and leave") } },
+            dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Stay") } },
+        )
     }
 
     // Timer on screen while recording (the Recorder itself stops at the 5-minute limit).
@@ -252,6 +281,10 @@ private fun UnboxingRecorder(vm: UnboxingVideoViewModel, onDone: () -> Unit, onB
                     Text("1. Show the sealed parcel and the shipping label.", color = Color.White)
                     Text("2. Open it on camera.", color = Color.White)
                     Text("3. Show the item from all sides and its serial no. / IMEI.", color = Color.White)
+                    Text(
+                        "Do not leave the app or take a call while recording.",
+                        color = Color.White, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                    )
                     Text(
                         "You need this video to confirm or to report a problem. If there is a dispute, the admin watches it.",
                         color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,

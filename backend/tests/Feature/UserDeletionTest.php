@@ -129,7 +129,7 @@ class UserDeletionTest extends TestCase
         foreach ([User::factory()->reviewer()->create(), User::factory()->finance()->create()] as $admin) {
             try {
                 $this->service()->delete($user, $admin, 'x');
-                $this->fail('Only super admins may delete');
+                $this->fail('Only admins may delete');
             } catch (BusinessRuleException $e) {
                 $this->assertSame('NOT_ALLOWED', $e->errorCode);
             }
@@ -147,7 +147,7 @@ class UserDeletionTest extends TestCase
         $this->actingAs(User::factory()->reviewer()->create());
         Livewire::test(ViewUser::class, ['record' => $user->id])->assertActionHidden('deleteUser');
 
-        // Super admin: must type DELETE
+        // Admin: must type DELETE
         $this->actingAs($this->super);
         Livewire::test(ViewUser::class, ['record' => $user->id])
             ->callAction('deleteUser', ['reason' => 'Test account', 'confirm' => 'delete'])
