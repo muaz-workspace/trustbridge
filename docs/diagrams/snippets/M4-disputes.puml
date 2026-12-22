@@ -1,11 +1,11 @@
 @startuml M4-disputes
 ' Snippet M4: Disputes and returns (UC14-UC20).
 ' Buyer on the left; the use cases that extend "Raise dispute" in the middle; Seller and
-' "Buyer or seller" on the right.
+' User (buyer or seller) on the right.
 !include _style.iuml
 actor "Buyer" as Buyer
 actor "Seller" as Seller
-actor "Buyer or seller" as Either
+actor "User\n(buyer or seller)" as Either
 rectangle "TrustBridge Android app – Disputes and returns" {
   usecase "UC14 Raise dispute\n(reason, evidence)" as UC14
   usecase "UC19 Send item back\n(refund after return)" as UC19
