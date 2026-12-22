@@ -26,6 +26,9 @@ class DisputeResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedScale;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Work queue'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 3;
 
     public static function getNavigationBadge(): ?string

@@ -49,8 +49,8 @@ class AdminPanelProvider extends PanelProvider
             // IBM Plex Sans: an institutional, bank-like voice and clear tabular figures for RM amounts (instead of the default Inter)
             ->font('IBM Plex Sans')
             ->colors([
-                // Tailwind palettes; buttons (shade 600) use the app's own Blue #1D4ED8 (= Tailwind blue-700)
-                'primary' => array_replace(Color::Blue, [600 => Color::Blue[700], 700 => Color::Blue[800]]),
+                // Primary = TrustBridge navy (the role colour from RoleTheme replaces it per staff role in theme.blade.php)
+                'primary' => array_replace(Color::hex('#1B3570'), [600 => Color::convertToOklch('#1B3570'), 700 => Color::hex('#1B3570')[950]]),
                 'info' => Color::Teal,      // app Teal
                 'success' => Color::Green,
                 'warning' => Color::Amber,
@@ -58,8 +58,12 @@ class AdminPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.theme'))
+            // Sign-in page: navy panel beside the form (only for guests, so the Profile page keeps its normal layout)
+            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn () => auth()->check() ? '' : view('filament.login-aside'))
             // Menu = slim icon bar; the ☰ button in the top bar opens the full menu with names. (Default closed: theme.blade.php)
             ->sidebarCollapsibleOnDesktop()
+            // Menu sections, in this order (each resource sets its own $navigationGroup)
+            ->navigationGroups(['Work queue', 'Money', 'People', 'Records'])
             ->collapsedSidebarWidth('5rem')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

@@ -36,6 +36,9 @@ class DetailRequestResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Work queue'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 6;
 
     public static function getNavigationBadge(): ?string

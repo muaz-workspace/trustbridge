@@ -2,11 +2,12 @@
 
 use App\Http\Controllers\Admin\PrivateFileController;
 use App\Http\Controllers\Web\AppReturnController;
+use App\Http\Controllers\Web\SiteController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Public website: home page + the demo APK (storage/app/private/apk/TrustBridge-demo.apk, not in Git).
+Route::get('/', [SiteController::class, 'home'])->name('home');
+Route::get('/download', [SiteController::class, 'download'])->name('apk.download');
 
 // Private files for the Filament admin panel. 'auth' = must be logged in (admin session);
 // the controller then checks that the user is an admin.

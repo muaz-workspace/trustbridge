@@ -247,7 +247,7 @@ class UserInfolist
                                             ->badge()
                                             ->color(fn (string $state) => $state === 'Buyer' ? 'info' : 'gray'),
                                         TextEntry::make('price')->money('MYR'),
-                                        TextEntry::make('status')->badge()->color(fn (string $state) => DealResource::statusColor($state)),
+                                        TextEntry::make('status')->badge()->formatStateUsing(fn (?string $state) => DealResource::statusLabel($state))->color(fn (string $state) => DealResource::statusColor($state)),
                                         TextEntry::make('created_at')->date(),
                                     ]),
                             ]),

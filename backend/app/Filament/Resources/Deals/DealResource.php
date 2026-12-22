@@ -36,6 +36,9 @@ class DealResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Money'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 2;
 
     /** Badge = seller payouts the admin still has to make. */
@@ -108,6 +111,12 @@ class DealResource extends Resource
             'at' => $since,
             'color' => $since && $since->diffInHours(now()) >= 48 ? 'danger' : 'warning',
         ];
+    }
+
+    /** "FUNDS_HELD" -> "Funds held": how a deal status is written on every admin badge. */
+    public static function statusLabel(?string $status): ?string
+    {
+        return $status === null ? null : ucfirst(strtolower(str_replace('_', ' ', $status)));
     }
 
     public static function statusColor(string $status): string

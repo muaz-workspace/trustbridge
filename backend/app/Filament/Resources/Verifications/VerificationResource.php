@@ -27,6 +27,9 @@ class VerificationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Work queue'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 1;
 
     public static function infolist(Schema $schema): Schema

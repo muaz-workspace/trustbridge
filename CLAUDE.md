@@ -170,7 +170,7 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | GET | /files/receipts/{deal} (PDF receipt, signed link given as `receipt_url`, COMPLETED / REFUNDED only) | Parties, admin |
 | GET | /files/report-packs/{deal}/{user} ("police report pack" PDF, signed per user as `report_pack_url`; disputed or refunded deals; no IC / phone / email / bank of the other party) | Parties |
 | POST | /stripe/webhook | Stripe (signature checked) |
-| GET (web) | /join/{code} (share link page, no deal details) · /.well-known/assetlinks.json (App Links) | Anyone |
+| GET (web) | / (public home page) · /download (demo APK) · /join/{code} (share link page, no deal details) · /.well-known/assetlinks.json (App Links) | Anyone |
 
 Admin actions (approve/reject verification, refund/release dispute, record seller payout, flag/suspend
 user) live in Filament, not in the public API.
@@ -198,9 +198,12 @@ logins & devices; search by IC number for admin/reviewer; **Delete user** (admin
 removed; has deals -> personal data wiped, deals kept as "Deleted user #id" (inbox texts rewritten too), open no-money deals cancelled; blocked while a
 deal holds money or seller payout is pending); flag/suspend/unflag/unsuspend with reason). The dashboard also has two charts:
 deals per week (created vs completed) and deal outcomes. Reject IC and dispute refund/release have "Quick reasons" (`app/Support/ReasonTemplates.php`): pick one or more, the reason
-text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; flat: no gradients or glow, white cards with a thin border,
-3 corner sizes, shadow only on modals/dropdowns; Navy #0B1F4B logo; teal = "money is safe" only on the held part of the money path;
-font IBM Plex Sans (`->font()` in AdminPanelProvider), amounts as small "RM" + tabular figures (`filament/partials/money.blade.php`); dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Admin = blue, Reviewer = violet, Finance = green (one accent: buttons, links, current menu item, logo tag "Reviewer" / "Finance"); the dashboard path follows the role's job (reviewer: users, no money; admin / finance: money). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
+text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; same "bank back office" look as the public website: navy #0B1F4B top bar
+with the white shield logo (`partials/wordmark-mark.blade.php`, shared with the website), one plain near-white page with NO cards (each section = its heading on a 2px navy rule, content on hairlines, space between sections; only modals and dropdowns have boxes), lists and tables
+open on a 2px navy rule then hairlines, underline tabs, flat 4px badges with words ("Funds held", `DealResource::statusLabel()`), no gradients or glow,
+shadow only on modals/dropdowns; staff sign-in = navy panel + form (`filament/login-aside.blade.php`, SIMPLE_LAYOUT_START hook, guests only);
+menu grouped Work queue / Money / People / Records (`$navigationGroup`); teal = "money is safe" only on the held part of the money path;
+font IBM Plex Sans (`->font()` in AdminPanelProvider), amounts as small "RM" + tabular figures (`filament/partials/money.blade.php`); dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Admin = navy #1B3570, Reviewer = violet, Finance = green (one accent: primary buttons, links, current menu item, logo tag; filled primary buttons are set by hand in the theme because Filament picks a pale shade for navy); the dashboard path follows the role's job (reviewer: users, no money; admin / finance: money). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
 the ☰ button opens the full menu and the choice is remembered in the browser. Every list/detail page has a header line with pills and a numbers strip
 (`getSubheading()` in each page, built with `App\Filament\Support\Hero`). Authority requests (admin only: from a user's page "Authority request" records the official police / court request, then
 downloads the disclosure PDF with IC, bank, deals, reports, moderation; `AuthorityDisclosureService`; list page has "Download again").
@@ -312,4 +315,9 @@ Then the Android app, screen by screen, against the working API.
   the seller is notified. The buyer's Confirm and the auto-release both require the LOCKED deal to still be SHIPPED (DISPUTED -> COMPLETED is legal only for admin decisions). No video = no dispute: after the inspection period the buyer may Confirm without it (same as the auto-release,
   which still runs), and admin decisions never need it. The buyer always sees the video; the seller only once a dispute exists; admins on the Dispute and
   Transaction pages (`admin/private/unboxing-videos/{shipment}`).
+- **Public website** (`SiteController`, `layouts/site.blade.php`, `site/home.blade.php`, CSS in `public/site/`: `tokens.css` colours and sizes,
+  `base.css` shared rules, `site.css` the page; plain CSS, no npm build): home page explaining the escrow (day counts read from `config/trustbridge.php`),
+  questions, and the demo APK; `/join/{code}` and `/payment/...` use the same layout. App screens on the page are real captures from the emulator
+  (`public/site/img/*.webp`, dummy data). **Demo APK:** build it (see Public demo) and copy it to `backend/storage/app/private/apk/TrustBridge-demo.apk`
+  (not in Git); `/download` serves it, without the file every Download button is hidden and `/download` is 404.
 - Use only Stripe test cards and dummy IC data.

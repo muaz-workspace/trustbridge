@@ -26,7 +26,7 @@ class DealOutcomesChart extends ChartWidget
         'In progress' => ['statuses' => [
             Deal::STATUS_PENDING_ACCEPTANCE, Deal::STATUS_AWAITING_PAYMENT, Deal::STATUS_PAYMENT_PENDING,
             Deal::STATUS_FUNDS_HELD, Deal::STATUS_SHIPPED,
-        ], 'color' => '#1D4ED8'],
+        ], 'color' => '#3B5BA9'],
     ];
 
     protected function getType(): string

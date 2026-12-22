@@ -28,7 +28,7 @@ class DisputesTable
                     ->badge()
                     ->color(fn (string $state) => $state === 'Yes' ? 'success' : 'gray'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'open' ? 'danger' : 'success'),
-                TextColumn::make('decision')->badge()->placeholder('-'),
+                TextColumn::make('decision')->badge()->placeholder('-')->formatStateUsing(fn (?string $state) => $state ? ucfirst(str_replace('_', ' ', $state)) : null),
                 TextColumn::make('created_at')->label('Raised')->dateTime()->sortable(),
             ])
             ->filters([

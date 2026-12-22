@@ -29,6 +29,9 @@ class UserReportResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Work queue'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 5;
 
     public static function getNavigationBadge(): ?string

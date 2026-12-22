@@ -26,7 +26,7 @@ class DealInfolist
                     ->columns(2)
                     ->schema([
                         TextEntry::make('code')->copyable()->weight('bold'),
-                        TextEntry::make('status')->badge()->color(fn (string $state) => DealResource::statusColor($state)),
+                        TextEntry::make('status')->badge()->formatStateUsing(fn (?string $state) => DealResource::statusLabel($state))->color(fn (string $state) => DealResource::statusColor($state)),
                         TextEntry::make('title')->columnSpanFull(),
                         TextEntry::make('price')->money('MYR'),
                         TextEntry::make('inspection_days')->suffix(' days'),
@@ -138,8 +138,8 @@ class DealInfolist
                             ])
                             ->schema([
                                 TextEntry::make('created_at')->dateTime(),
-                                TextEntry::make('from_status')->placeholder('(new)'),
-                                TextEntry::make('to_status')->badge()->color(fn (string $state) => DealResource::statusColor($state)),
+                                TextEntry::make('from_status')->placeholder('(new)')->formatStateUsing(fn (?string $state) => DealResource::statusLabel($state)),
+                                TextEntry::make('to_status')->badge()->formatStateUsing(fn (?string $state) => DealResource::statusLabel($state))->color(fn (string $state) => DealResource::statusColor($state)),
                                 TextEntry::make('actor.name')->placeholder('System / Stripe'),
                                 TextEntry::make('note')->placeholder('-'),
                             ]),

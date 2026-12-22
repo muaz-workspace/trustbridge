@@ -34,6 +34,9 @@ class IcAccessLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEye;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Records'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 6;
 
     public static function table(Table $table): Table

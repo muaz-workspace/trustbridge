@@ -41,7 +41,7 @@ class DealsPerWeekChart extends ChartWidget
         return [
             'labels' => $labels,
             'datasets' => [
-                ['label' => 'Created', 'data' => $created, 'borderColor' => '#1D4ED8', 'backgroundColor' => '#1D4ED833'],
+                ['label' => 'Created', 'data' => $created, 'borderColor' => '#3B5BA9', 'backgroundColor' => '#3B5BA933'],
                 ['label' => 'Completed', 'data' => $completed, 'borderColor' => '#15803D', 'backgroundColor' => '#15803D33'],
             ],
         ];

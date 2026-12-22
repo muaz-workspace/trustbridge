@@ -7,7 +7,7 @@ use Filament\Support\Colors\Color;
 
 /**
  * Each staff role gets its own colour, so the admin can see at a glance which account is logged in:
- *   Admin = navy/blue (the app's own colours), Reviewer = violet (trust & safety), Finance = green (money).
+ *   Admin = navy (the TrustBridge brand colour), Reviewer = violet (trust & safety), Finance = green (money).
  * Used by filament/theme.blade.php (accent for buttons, links, the active menu item), the logo tag and the dashboard subheading.
  * The colour is an accent only: no full-screen gradients.
  * Only looks change here; what each role may do is still decided by the Gates in AppServiceProvider.
@@ -18,10 +18,10 @@ class RoleTheme
         User::ADMIN_SUPER => [
             'tag' => 'Admin',
             'job' => 'You can see and do everything.',
-            'accent' => '#1D4ED8',
-            'soft' => '#DCE6FF',
-            'dark_soft' => '#1E3A8A',
-            'palette' => 'Blue',
+            'accent' => '#1B3570',
+            'soft' => '#E4E9F4',
+            'dark_soft' => '#1E3463',
+            'palette' => '#1B3570', // a hex = palette built from that colour (navy has no Tailwind palette)
         ],
         User::ADMIN_REVIEWER => [
             'tag' => 'Reviewer',
@@ -62,8 +62,15 @@ class RoleTheme
      */
     public static function primaryCssVariables(): string
     {
-        $palette = constant(Color::class.'::'.self::current()['palette']);
-        $palette = array_replace($palette, [600 => $palette[700], 700 => $palette[800]]);
+        $name = self::current()['palette'];
+
+        if (str_starts_with($name, '#')) {
+            // buttons (600) = exactly the accent, hover (700) = the darkest shade
+            $palette = array_replace(Color::hex($name), [600 => Color::convertToOklch($name), 700 => Color::hex($name)[950]]);
+        } else {
+            $palette = constant(Color::class.'::'.$name);
+            $palette = array_replace($palette, [600 => $palette[700], 700 => $palette[800]]);
+        }
 
         $css = '';
         foreach ($palette as $shade => $value) {

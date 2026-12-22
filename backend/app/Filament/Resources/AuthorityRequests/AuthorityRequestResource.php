@@ -34,6 +34,9 @@ class AuthorityRequestResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingLibrary;
 
+    protected static string|\UnitEnum|null $navigationGroup = 'Records'; // menu section (order: AdminPanelProvider::navigationGroups)
+
+
     protected static ?int $navigationSort = 7;
 
     public static function table(Table $table): Table
