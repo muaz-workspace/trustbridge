@@ -156,6 +156,22 @@ details.more > .form { padding-bottom: var(--space-lg); }
 .code { font-family: var(--font-outlier); font-size: var(--text-lg); letter-spacing: 0.08em; }
 .deal-price-small { font-size: var(--text-xl); font-weight: 600; }
 .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 1px solid var(--color-rule); }
+
+/* Profile: the photo is the button to change it */
+.profile-head { display: flex; align-items: center; gap: var(--space-lg); margin-bottom: var(--space-lg); }
+.profile-head p { color: var(--color-muted); margin-top: var(--space-2xs); }
+.profile-id form { margin-top: var(--space-xs); }
+.avatar-form { display: flex; flex-direction: column; align-items: center; gap: var(--space-2xs); flex: none; }
+.avatar-pick { position: relative; display: block; border-radius: 50%; cursor: pointer; }
+.avatar-lg { width: 88px; height: 88px; display: block; }
+.avatar-empty { display: grid; place-items: center; background: var(--color-paper-3); color: var(--color-ink); font-size: var(--text-lg); font-weight: 600; }
+.avatar-badge { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-rule); transition: background-color .15s, border-color .15s; }
+.avatar-pick:hover .avatar-badge { background: var(--color-paper-2); border-color: var(--color-muted); }
+.avatar-pick:hover .avatar { border-color: var(--color-muted); }
+.avatar-input:focus-visible + .avatar-pick { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.avatar-form.is-uploading .avatar-pick { opacity: .55; pointer-events: none; }
+@media (max-width: 480px) { .profile-head { gap: var(--space-md); } }
 /* The public site hides all but the last nav link on phones; the web app keeps all four (they scroll sideways if needed). */
 @media (max-width: 40rem) { .app-nav .nav-links li:not(:last-child) { display: list-item; } }
 .block-head { flex-wrap: wrap; }

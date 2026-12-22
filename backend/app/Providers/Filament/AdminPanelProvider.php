@@ -47,6 +47,7 @@ class AdminPanelProvider extends PanelProvider
             // Logo + flat theme CSS in filament/theme.blade.php (role accent colour from RoleTheme)
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('2.25rem')
+            ->favicon('/favicon.svg?v=2') // browser tab icon, same shield as the website
             // IBM Plex Sans: an institutional, bank-like voice and clear tabular figures for RM amounts (instead of the default Inter)
             ->font('IBM Plex Sans')
             ->colors([

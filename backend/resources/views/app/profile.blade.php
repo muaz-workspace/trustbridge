@@ -2,14 +2,35 @@
 @section('title', 'Profile')
 
 @section('content')
-<div class="page-head">
-    <div>
+<div class="profile-head">
+    {{-- The photo itself is the button: click it, pick a picture, and it uploads at once (app.js section 5). --}}
+    <form method="POST" action="{{ route('app.profile.avatar') }}" enctype="multipart/form-data" class="avatar-form" data-avatar-form>
+        @csrf
+        <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png" required class="avatar-input visually-hidden">
+        <label for="avatar" class="avatar-pick" title="{{ $user->avatarUrl() ? 'Change profile photo' : 'Add a profile photo' }}">
+            @if ($user->avatarUrl())
+                <img src="{{ $user->avatarUrl() }}" alt="" width="88" height="88" class="avatar avatar-lg">
+            @else
+                <span class="avatar avatar-lg avatar-empty" aria-hidden="true">{{ collect(preg_split('/\s+/', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') }}</span>
+            @endif
+            <span class="avatar-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+            </span>
+            <span class="visually-hidden">{{ $user->avatarUrl() ? 'Change profile photo' : 'Add a profile photo' }}</span>
+        </label>
+        <span class="avatar-status small muted" data-avatar-status aria-live="polite"></span>
+        <button type="submit" class="btn btn-quiet avatar-upload" data-avatar-submit>Upload photo</button>
+    </form>
+    <div class="profile-id">
         <h1>{{ $user->name }}</h1>
         <p>{{ $user->email }}</p>
+        @if ($user->avatar_path)
+            <form method="POST" action="{{ route('app.profile.avatar') }}">
+                @csrf @method('DELETE')
+                <button type="submit" class="link-button small">Remove photo</button>
+            </form>
+        @endif
     </div>
-    @if ($user->avatarUrl())
-        <img src="{{ $user->avatarUrl() }}" alt="Your profile photo" width="64" height="64" class="avatar">
-    @endif
 </div>
 
 <section class="block">
@@ -17,7 +38,7 @@
     <div class="rows">
         <a href="{{ route('app.verification') }}">
             <div><div class="row-title">Verification</div><div class="row-sub">IC and face video, done in the app</div></div>
-            <div class="row-end">@include('app.partials.status', ['status' => $user->isVerified() ? 'COMPLETED' : 'PENDING_ACCEPTANCE'])</div>
+            <div class="row-end">@include('app.partials.verification-status')</div>
         </a>
         <a href="{{ route('app.location') }}">
             <div><div class="row-title">Location</div><div class="row-sub">{{ $user->location_area ?? 'Not detected yet' }}</div></div>
@@ -47,26 +68,6 @@
         </div>
         <div class="actions"><button type="submit" class="btn btn-quiet">Save details</button></div>
     </form>
-</section>
-
-<section class="block">
-    <h2>Profile photo</h2>
-    <form method="POST" action="{{ route('app.profile.avatar') }}" enctype="multipart/form-data" class="form">
-        @csrf
-        <div class="field">
-            <label for="avatar">Photo (jpg or png)</label>
-            <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png" required>
-        </div>
-        <div class="actions">
-            <button type="submit" class="btn btn-quiet">Upload photo</button>
-        </div>
-    </form>
-    @if ($user->avatar_path)
-        <form method="POST" action="{{ route('app.profile.avatar') }}" class="gap-top">
-            @csrf @method('DELETE')
-            <button type="submit" class="link-button">Remove photo</button>
-        </form>
-    @endif
 </section>
 
 <section class="block">

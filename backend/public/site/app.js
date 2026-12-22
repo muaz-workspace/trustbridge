@@ -3,6 +3,7 @@
 //   2. Unboxing video: record with the camera in the page (no file picker), then upload.
 //   3. Chat: reload the message list every 10 seconds.
 //   4. "Continue with Google": post Google's ID token to the server (the server checks it).
+//   5. Profile photo: picking a picture from the photo uploads it straight away.
 
 document.addEventListener('DOMContentLoaded', () => {
   setupLocation();
@@ -176,3 +177,17 @@ window.trustbridgeGoogleCredential = (response) => {
   form.elements.credential.value = response.credential;
   form.submit();
 };
+
+// ---------- 5. Profile photo ----------
+// The photo on the Profile page is the label of a hidden file input. Once a picture is picked the form is sent,
+// so no separate Upload button is needed (without scripting that button stays visible).
+const avatarForm = document.querySelector('[data-avatar-form]');
+if (avatarForm) {
+  avatarForm.querySelector('[data-avatar-submit]').hidden = true;
+  avatarForm.elements.avatar.addEventListener('change', (event) => {
+    if (!event.target.files.length) return;
+    avatarForm.classList.add('is-uploading');
+    avatarForm.querySelector('[data-avatar-status]').textContent = 'Uploading...';
+    avatarForm.submit();
+  });
+}

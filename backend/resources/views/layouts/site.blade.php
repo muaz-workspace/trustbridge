@@ -16,7 +16,8 @@
     <meta property="og:description" content="@yield('description', 'Escrow for buying and selling cameras, laptops and watches between people in Malaysia.')">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="website">
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600|ibm-plex-mono:500&display=swap">
     <link rel="stylesheet" href="/site/site.css?v=2">

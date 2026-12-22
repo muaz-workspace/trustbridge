@@ -10,12 +10,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'TrustBridge') · TrustBridge</title>
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600|ibm-plex-mono:500&display=swap">
     <link rel="stylesheet" href="/site/site.css?v=2">
-    <link rel="stylesheet" href="/site/app.css?v=4">
-    <script src="/site/app.js?v=2" defer></script>
+    <link rel="stylesheet" href="/site/app.css?v=5">
+    <script src="/site/app.js?v=3" defer></script>
 </head>
 <body class="webapp">
     <a class="skip" href="#main">Skip to content</a>
