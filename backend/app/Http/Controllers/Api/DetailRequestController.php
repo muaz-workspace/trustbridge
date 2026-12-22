@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Deal;
 use App\Models\DetailRequest;
 use App\Services\DetailRequestService;
+use App\Support\DealRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -38,12 +39,7 @@ class DetailRequestController extends Controller
     /** POST /api/deals/{deal}/detail-requests (multipart) - stage, reason; stage 2 also police_report_number + police_report */
     public function store(Request $request, Deal $deal): JsonResponse
     {
-        $data = $request->validate([
-            'stage' => ['required', 'integer', 'in:1,2'],
-            'reason' => ['required', 'string', 'max:1000'],
-            'police_report_number' => ['required_if:stage,2', 'nullable', 'string', 'max:60'],
-            'police_report' => ['required_if:stage,2', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
-        ]);
+        $data = $request->validate(DealRules::detailRequest());
         $r = $this->requests->request($deal, $request->user(), (int) $data['stage'], $data['reason'], $data['police_report_number'] ?? null, $request->file('police_report'));
 
         return response()->json(['data' => ['id' => $r->id, 'stage' => $r->stage, 'status' => $r->status]], 201);

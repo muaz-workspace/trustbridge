@@ -224,32 +224,9 @@
     .fi-btn:not(.fi-color) { border: 1px solid var(--tb-line) !important; background: var(--tb-card); }
     .fi-btn:not(.fi-color):hover { background: var(--tb-hover) !important; border-color: var(--tb-muted) !important; }
 
-    /* ---------- Sign-in page: navy panel left (filament/login-aside.blade.php), form right ---------- */
-    .fi-simple-layout:has(.tb-login-aside) {
-        display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 100vh; background: var(--tb-bg) !important;
-    }
-    .tb-login-aside {
-        align-self: stretch; min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
-        padding: 3rem; background: var(--tb-navy); color: var(--tb-on-navy);
-    }
-    .tb-login-brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1.15rem; letter-spacing: -.01em; }
-    .tb-login-aside .wordmark-mark { background: var(--tb-on-navy); color: var(--tb-navy); }
-    .tb-login-title { font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 600; letter-spacing: -.022em; line-height: 1.05; }
-    .tb-login-text { margin-top: 1rem; max-width: 36ch; font-size: 1.05rem; line-height: 1.5; color: var(--tb-on-navy-muted); }
-    .tb-login-foot { font-size: .85rem; color: var(--tb-on-navy-muted); border-top: 1px solid #2A3E6E; padding-top: 1rem; }
-    .fi-simple-layout:has(.tb-login-aside) .fi-simple-main-ctn { align-self: stretch; display: grid; place-items: center; padding: 2rem; background: var(--tb-card); }
+    /* ---------- Simple pages (Filament's own small screens). Staff sign in on the web app's /app/login page. ---------- */
     .fi-simple-main { border: 1px solid var(--tb-line); border-radius: 10px !important; box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; background: var(--tb-card) !important; }
-    .fi-simple-layout:has(.tb-login-aside) .fi-simple-main { border: 0; background: transparent !important; width: 100%; max-width: 26rem; }
-    /* the aside already shows the logo: hide the repeat above the form, left-align the heading */
-    .fi-simple-layout:has(.tb-login-aside) .fi-simple-header .fi-logo,
-    .fi-simple-layout:has(.tb-login-aside) .fi-simple-header .tb-brand { display: none; }
-    .fi-simple-layout:has(.tb-login-aside) .fi-simple-header { align-items: flex-start; text-align: left; }
     .fi-simple-header-heading { font-weight: 600 !important; letter-spacing: -.02em; color: var(--tb-ink) !important; }
-    @media (max-width: 900px) {
-        .fi-simple-layout:has(.tb-login-aside) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-        .tb-login-aside { min-height: 0; padding: 1.25rem 1.5rem; flex-direction: row; align-items: center; }
-        .tb-login-copy, .tb-login-foot { display: none; }
-    }
 
     /* ---------- Page header: title, then the App\Filament\Support\Hero line (pills + numbers) ---------- */
     .fi-header { flex-wrap: wrap; align-items: flex-start; gap: 1rem; }

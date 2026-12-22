@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Auth\Login;
 use App\Http\Controllers\Web\SiteController;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -60,8 +61,26 @@ class PublicSiteTest extends TestCase
         $this->get('/payment/5/cancelled')->assertOk()->assertSee('No money was taken');
     }
 
-    public function test_staff_sign_in_page_has_the_navy_panel(): void
+    public function test_admin_sign_in_page_opens_the_one_sign_in_page(): void
     {
-        $this->get('/admin/login')->assertOk()->assertSee('Staff sign in')->assertSee('tb-login-aside', false);
+        $this->get('/admin/login')->assertRedirect('/app/login');
+    }
+
+    public function test_an_old_admin_sign_in_form_sends_the_user_to_the_one_sign_in_page(): void
+    {
+        // A tab opened before the change still shows the old form; submitting it must not say "credentials do not match".
+        $page = new Login;
+
+        $this->assertNull($page->authenticate());
+        $this->assertSame(route('app.login'), \Livewire\store($page)->get('redirect'));
+        $this->assertGuest();
+    }
+
+    public function test_home_page_leads_to_the_one_sign_in_page(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('href="'.route('app.login').'"', false)
+            ->assertSee('href="'.route('app.register').'"', false)
+            ->assertSee('<link rel="canonical"', false);
     }
 }

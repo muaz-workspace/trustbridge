@@ -6,11 +6,11 @@ use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DealResource;
 use App\Models\Deal;
-use App\Models\Dispute;
 use App\Services\DealService;
 use App\Services\DisputeService;
-use App\Services\ReturnService;
 use App\Services\PaymentService;
+use App\Services\ReturnService;
+use App\Support\DealRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -18,9 +18,9 @@ use Illuminate\Validation\Rule;
 
 class DealController extends Controller
 {
-    public const CATEGORIES = ['camera', 'laptop', 'phone', 'watch', 'other'];
+    public const CATEGORIES = DealRules::CATEGORIES;
 
-    public const CONDITIONS = ['new', 'like_new', 'good', 'fair'];
+    public const CONDITIONS = DealRules::CONDITIONS;
 
     /** What we load whenever we return a full deal. */
     public const DETAIL_RELATIONS = ['seller', 'buyer', 'photos', 'events.actor', 'shipment', 'dispute.evidence', 'dispute.evidenceRequests', 'dispute.policeReports', 'reviews'];
@@ -57,18 +57,7 @@ class DealController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'role' => ['required', Rule::in(['buyer', 'seller'])],
-            'title' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'category' => ['required', Rule::in(self::CATEGORIES)],
-            'item_condition' => ['required', Rule::in(self::CONDITIONS)],
-            // Stripe's minimum charge in MYR is RM2.00; max kept well under DECIMAL(10,2).
-            'price' => ['required', 'decimal:0,2', 'min:2', 'max:100000'],
-            'inspection_days' => ['required', 'integer', 'min:1', 'max:14'],
-            'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::create());
 
         $deal = $this->deals->create(
             $request->user(),
@@ -122,7 +111,7 @@ class DealController extends Controller
     /** POST /api/deals/{deal}/cancel - optional "reason". */
     public function cancel(Request $request, Deal $deal): DealResource
     {
-        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $data = $request->validate(DealRules::cancel());
 
         $deal = $this->deals->cancel($deal, $request->user(), $data['reason'] ?? null);
 
@@ -175,9 +164,7 @@ class DealController extends Controller
      */
     public function unboxing(Request $request, Deal $deal): DealResource
     {
-        $request->validate([
-            'video' => ['required', 'file', 'mimetypes:video/mp4,video/quicktime,video/3gpp', 'max:61440'], // max 60 MB
-        ]);
+        $request->validate(DealRules::unboxing());
 
         $deal = $this->deals->uploadUnboxingVideo($deal, $request->user(), $request->file('video'));
 
@@ -190,12 +177,7 @@ class DealController extends Controller
      */
     public function ship(Request $request, Deal $deal): DealResource
     {
-        $data = $request->validate([
-            'courier' => ['required', 'string', 'max:50'],
-            'tracking_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\-]+$/'],
-            'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
-            'serial_number' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-\/ ]+$/'],
-        ]);
+        $data = $request->validate(DealRules::ship());
         $serial = isset($data['serial_number']) ? strtoupper(trim($data['serial_number'])) : null;
 
         $deal = $this->deals->ship($deal, $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'), $serial ?: null);
@@ -209,11 +191,7 @@ class DealController extends Controller
      */
     public function shipReturn(Request $request, Deal $deal, ReturnService $returns): DealResource
     {
-        $data = $request->validate([
-            'courier' => ['required', 'string', 'max:50'],
-            'tracking_number' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\-]+$/'],
-            'proof_photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::shipReturn());
 
         $deal = $returns->shipReturn($deal->load('dispute'), $request->user(), $data['courier'], $data['tracking_number'], $request->file('proof_photo'));
 
@@ -234,11 +212,7 @@ class DealController extends Controller
      */
     public function returnProblem(Request $request, Deal $deal, ReturnService $returns): DealResource
     {
-        $data = $request->validate([
-            'description' => ['required', 'string', 'max:2000'],
-            'evidence' => ['nullable', 'array', 'max:5'],
-            'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::returnProblem());
 
         $deal = $returns->reportReturnProblem($deal->load('dispute'), $request->user(), $data['description'], $request->file('evidence', []));
 
@@ -251,12 +225,7 @@ class DealController extends Controller
      */
     public function dispute(Request $request, Deal $deal): DealResource
     {
-        $data = $request->validate([
-            'reason' => ['required', Rule::in(Dispute::REASONS)],
-            'description' => ['required', 'string', 'max:2000'],
-            'evidence' => ['nullable', 'array', 'max:5'],
-            'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::dispute());
 
         $this->disputes->raise($deal, $request->user(), $data['reason'], $data['description'], $request->file('evidence', []));
 

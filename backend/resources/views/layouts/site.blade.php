@@ -10,10 +10,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'TrustBridge')</title>
     <meta name="description" content="@yield('description', 'Escrow for buying and selling cameras, laptops and watches between people in Malaysia.')">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:site_name" content="TrustBridge">
+    <meta property="og:title" content="@yield('title', 'TrustBridge')">
+    <meta property="og:description" content="@yield('description', 'Escrow for buying and selling cameras, laptops and watches between people in Malaysia.')">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:type" content="website">
     <link rel="icon" href="/favicon.ico">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600|ibm-plex-mono:500&display=swap">
-    <link rel="stylesheet" href="/site/site.css?v=1">
+    <link rel="stylesheet" href="/site/site.css?v=2">
 </head>
 <body class="@yield('body_class')">
     <a class="skip" href="#main">Skip to content</a>
@@ -43,12 +49,11 @@
                     @include('partials.wordmark-mark')
                     <span>TrustBridge</span>
                 </a>
-                <p>A final year project at UniKL. Payments run in Stripe test mode: no real money moves.</p>
             </div>
             <nav aria-label="Footer" class="footer-links">
                 <a href="{{ url('/') }}#how">How the money moves</a>
                 <a href="{{ url('/') }}#faq">Questions</a>
-                <a href="{{ url('/admin') }}">Staff sign in</a>
+                <a href="{{ route('app.login') }}">Sign in</a>
             </nav>
         </div>
     </footer>

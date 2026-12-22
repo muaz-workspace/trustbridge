@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\DealRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,17 +24,10 @@ class PayoutController extends Controller
     /** PUT /api/payout - fields: bank_name, account_holder, account_number */
     public function update(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'bank_name' => ['required', 'string', 'max:100'],
-            'account_holder' => ['required', 'string', 'max:255'],
-            'account_number' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'], // digits only
-        ]);
+        $data = $request->validate(DealRules::payout());
 
         $user = $request->user();
-        $user->payout_bank_name = $data['bank_name'];
-        $user->payout_account_holder = $data['account_holder'];
-        $user->payout_account_number = $data['account_number']; // encrypted by the model cast
-        $user->save();
+        $user->savePayoutDetails($data['bank_name'], $data['account_holder'], $data['account_number']);
 
         return response()->json($this->summary($user));
     }

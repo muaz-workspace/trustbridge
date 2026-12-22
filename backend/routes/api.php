@@ -43,7 +43,7 @@ Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->mid
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1,reset');
 
 // Stripe calls this. No token: it is protected by the Stripe signature check instead.
-Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
+Route::post('/stripe/webhook', StripeWebhookController::class);
 
 // Photo links handed out inside deal JSON (see DealFileController). No token: signed URL instead.
 Route::middleware('signed')->prefix('files')->name('files.')->group(function () {

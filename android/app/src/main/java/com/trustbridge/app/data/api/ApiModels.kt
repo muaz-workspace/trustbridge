@@ -97,7 +97,6 @@ data class VerificationDto(
     @SerialName("full_name") val fullName: String,
     @SerialName("ic_number") val icNumber: String,        // masked by the server: ******-**-5678
     @SerialName("reject_reason") val rejectReason: String? = null,
-    @SerialName("submitted_at") val submittedAt: String? = null,
 )
 
 // ---------- Deals ----------
@@ -170,7 +169,6 @@ data class DealDto(
     @SerialName("accepted_at") val acceptedAt: String? = null,
     @SerialName("paid_at") val paidAt: String? = null,
     @SerialName("shipped_at") val shippedAt: String? = null,
-    @SerialName("completed_at") val completedAt: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
     /** The person on the other side, from my point of view. */
@@ -180,7 +178,6 @@ data class DealDto(
 /** One status change in the deal's history. */
 @Serializable
 data class TimelineDto(
-    @SerialName("from_status") val fromStatus: String? = null,
     @SerialName("to_status") val toStatus: String,
     val note: String? = null,
     val actor: String,          // user name, or "System" for Stripe
@@ -211,7 +208,6 @@ data class DisputeDto(
     @SerialName("seller_response") val sellerResponse: String? = null,
     val decision: String? = null,                                 // refund / release / refund_after_return
     @SerialName("decision_reason") val decisionReason: String? = null,
-    @SerialName("decided_at") val decidedAt: String? = null,
     val evidence: List<EvidenceDto> = emptyList(),
     @SerialName("return") val returnParcel: ReturnParcelDto? = null,  // refund after return: what the buyer sent back
     @SerialName("return_problem") val returnProblem: String? = null,   // seller: the returned item is not right
@@ -234,7 +230,6 @@ data class PoliceUploadDto(
     val mine: Boolean = false,
     val kind: String,            // report / result
     @SerialName("report_number") val reportNumber: String,
-    @SerialName("uploaded_at") val uploadedAt: String? = null,
     val url: String? = null,
 )
 
@@ -372,7 +367,6 @@ data class InboxMessageDto(
 @Serializable
 data class InboxResponse(
     val data: List<InboxMessageDto>,
-    @SerialName("unread_count") val unreadCount: Int,
 )
 
 @Serializable

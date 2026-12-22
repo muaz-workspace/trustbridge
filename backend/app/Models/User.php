@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\Phone;
+use App\Support\SignedLink;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -23,11 +27,14 @@ class User extends Authenticatable implements FilamentUser
 
     // role
     public const ROLE_USER = 'user';
+
     public const ROLE_ADMIN = 'admin';
 
     // admin_role (staff only, see AppServiceProvider for what each role may do)
     public const ADMIN_SUPER = 'super';
+
     public const ADMIN_REVIEWER = 'reviewer';
+
     public const ADMIN_FINANCE = 'finance';
 
     public const ADMIN_ROLES = [
@@ -38,13 +45,18 @@ class User extends Authenticatable implements FilamentUser
 
     // verification_status
     public const VERIFICATION_UNVERIFIED = 'unverified';
+
     public const VERIFICATION_PENDING = 'pending';
+
     public const VERIFICATION_VERIFIED = 'verified';
+
     public const VERIFICATION_REJECTED = 'rejected';
 
     // account_status
     public const ACCOUNT_ACTIVE = 'active';
+
     public const ACCOUNT_FLAGGED = 'flagged';
+
     public const ACCOUNT_SUSPENDED = 'suspended';
 
     /**
@@ -67,10 +79,10 @@ class User extends Authenticatable implements FilamentUser
     ];
 
     /** Phone numbers are always saved as +60123456789, whatever format was typed (App\Support\Phone). */
-    protected function phone(): \Illuminate\Database\Eloquent\Casts\Attribute
+    protected function phone(): Attribute
     {
-        return \Illuminate\Database\Eloquent\Casts\Attribute::make(
-            set: fn (?string $value) => $value === null ? null : (\App\Support\Phone::normalize($value) ?? $value),
+        return Attribute::make(
+            set: fn (?string $value) => $value === null ? null : (Phone::normalize($value) ?? $value),
         );
     }
 
@@ -115,7 +127,7 @@ class User extends Authenticatable implements FilamentUser
     public function avatarUrl(): ?string
     {
         return $this->avatar_path
-            ? \App\Support\SignedLink::make('files.avatar', ['user' => $this->id, 'v' => md5($this->avatar_path)])
+            ? SignedLink::make('files.avatar', ['user' => $this->id, 'v' => md5($this->avatar_path)])
             : null;
     }
 
@@ -181,7 +193,7 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /** Every deal this user is in (as buyer or seller), newest first. Not a relation: two foreign keys. */
-    public function allDeals(): \Illuminate\Database\Eloquent\Builder
+    public function allDeals(): Builder
     {
         return Deal::query()
             ->where(fn ($q) => $q->where('buyer_id', $this->id)->orWhere('seller_id', $this->id))
@@ -254,6 +266,15 @@ class User extends Authenticatable implements FilamentUser
         return $this->location_area !== null
             && $this->location_updated_at !== null
             && $this->location_updated_at->gte(now()->subMinutes(config('trustbridge.location_max_age_minutes')));
+    }
+
+    /** Seller bank details (app and web app). The account number is encrypted by the model cast. */
+    public function savePayoutDetails(string $bankName, string $accountHolder, string $accountNumber): void
+    {
+        $this->payout_bank_name = $bankName;
+        $this->payout_account_holder = $accountHolder;
+        $this->payout_account_number = $accountNumber;
+        $this->save();
     }
 
     /** e.g. "******5566" - safe to show in the app and admin lists. */

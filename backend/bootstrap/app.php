@@ -1,9 +1,15 @@
 <?php
 
+use App\Exceptions\BusinessRuleException;
+use App\Http\Middleware\EnsureNotSuspended;
+use App\Http\Middleware\EnsureVerified;
+use App\Http\Middleware\EnsureWebUser;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,8 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Short names for our own middleware, used in routes/api.php
         $middleware->alias([
-            'identity.verified' => \App\Http\Middleware\EnsureVerified::class,
-            'not.suspended' => \App\Http\Middleware\EnsureNotSuspended::class,
+            'identity.verified' => EnsureVerified::class,
+            'not.suspended' => EnsureNotSuspended::class,
+            'web.user' => EnsureWebUser::class, // web app: buyers and sellers only, staff go to /admin
         ]);
 
         // Cloudflare Tunnel (demo): requests arrive from cloudflared on this Mac with
@@ -24,20 +31,24 @@ return Application::configure(basePath: dirname(__DIR__))
         // the user used HTTPS and builds https:// links (signed photo links, Stripe return URLs).
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
 
-        // Guests: the API answers 401 JSON (no redirect, the app has no web login page);
-        // web pages send the guest to the Filament admin login.
-        $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('api/*') ? null : route('filament.admin.auth.login')
-        );
+        // Guests: the API answers 401 JSON (no redirect); the web app (/app/...) sends them to its own sign in page;
+        // other web pages (admin files) to the Filament admin login.
+        $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
+            $request->is('api/*') => null,
+            $request->is('app', 'app/*') => route('app.login'),
+            default => route('filament.admin.auth.login'),
+        });
+        // Signed in and opening /app/login: go to the web app home (staff are sent on to /admin by 'web.user').
+        $middleware->redirectUsersTo(fn () => route('app.home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // "Only the buyer can pay" etc. are normal answers, not crashes: don't fill the error log.
-        $exceptions->dontReport([\App\Exceptions\BusinessRuleException::class]);
+        $exceptions->dontReport([BusinessRuleException::class]);
 
         // A missing record (e.g. a deleted deal) must not show Laravel's raw "No query results for model" text.
         // Laravel turns ModelNotFoundException into a NotFoundHttpException first, so we match that one.
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
-            if ($request->is('api/*') && $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if ($request->is('api/*') && $e->getPrevious() instanceof ModelNotFoundException) {
                 return response()->json(['message' => 'This item no longer exists.'], 404);
             }
         });

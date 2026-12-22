@@ -6,13 +6,15 @@ use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Deal;
+use App\Models\Dispute;
 use App\Models\User;
-use App\Services\AreaResolver;
+use App\Rules\MalaysianMobile;
+use App\Services\LocationService;
+use App\Support\UserSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -22,31 +24,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class ProfileController extends Controller
 {
-    /** Money is held by Stripe in these states. */
-    private const HELD = Deal::HELD_STATUSES; // paid, not yet released or refunded
-
     /** GET /api/me/summary */
     public function summary(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $asBuyer = Deal::where('buyer_id', $user->id);
-        $asSeller = Deal::where('seller_id', $user->id);
-
-        return response()->json([
-            'buying' => (clone $asBuyer)->count(),
-            'selling' => (clone $asSeller)->count(),
-            'completed' => Deal::where(fn ($q) => $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id))
-                ->where('status', Deal::STATUS_COMPLETED)->count(),
-            // As buyer: my money held safely by TrustBridge right now
-            'held_for_my_purchases' => number_format((float) (clone $asBuyer)->whereIn('status', self::HELD)->sum('price'), 2, '.', ''),
-            // As seller: paid by the buyer, not yet transferred to my bank
-            'waiting_to_be_paid_to_me' => number_format((float) (clone $asSeller)
-                ->where(fn ($q) => $q->whereIn('status', self::HELD)
-                    ->orWhere(fn ($q) => $q->where('status', Deal::STATUS_COMPLETED)->whereNull('seller_paid_at')))
-                ->sum('price'), 2, '.', ''),
-            'unread_notifications' => $user->inboxMessages()->whereNull('read_at')->count(),
-            'paid_out_to_me' => number_format((float) (clone $asSeller)->whereNotNull('seller_paid_at')->sum('price'), 2, '.', ''),
-        ]);
+        return response()->json(UserSummary::for($request->user()));
     }
 
     /** PUT /api/me  { phone, name? } - the name can only change while NOT verified (it must match the IC). */
@@ -54,7 +35,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'phone' => ['required', 'string', new \App\Rules\MalaysianMobile], // saved as +60123456789
+            'phone' => ['required', 'string', new MalaysianMobile], // saved as +60123456789
             'name' => ['sometimes', 'string', 'max:255'],
         ]);
 
@@ -124,35 +105,14 @@ class ProfileController extends Controller
      * and saves only that text + the time. The coordinates are not saved or logged anywhere, so we cannot
      * leak where someone lives. The user cannot type the area, so the other party can trust it more.
      */
-    public const LOCATION_SAVES_PER_HOUR = 10;
-
-    public function updateLocation(Request $request, AreaResolver $resolver): UserResource
+    public function updateLocation(Request $request, LocationService $locations): UserResource
     {
         $data = $request->validate([
             'latitude' => ['required', 'numeric'],
             'longitude' => ['required', 'numeric'],
         ]);
-        $lat = (float) $data['latitude'];
-        $lng = (float) $data['longitude'];
 
-        // Rough box around Malaysia (Peninsular + Sabah + Sarawak) first, then the resolver does the exact check.
-        // One plain message for both cases (the app shows it on the Location screen).
-        $inBox = $lat >= 0.5 && $lat <= 7.6 && $lng >= 99.5 && $lng <= 119.5;
-        $area = $inBox ? $resolver->resolve($lat, $lng) : null;
-        if ($area === null) {
-            throw ValidationException::withMessages(['latitude' => 'Your location is not in Malaysia.']);
-        }
-
-        $user = $request->user();
-
-        // 10 saved updates per hour (failed attempts above do not count here).
-        $key = 'location-saves:'.$user->id;
-        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, self::LOCATION_SAVES_PER_HOUR)) {
-            throw new \Illuminate\Http\Exceptions\ThrottleRequestsException('Too Many Attempts.');
-        }
-        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
-
-        $user->forceFill(['location_area' => $area, 'location_updated_at' => now()])->save();
+        $user = $locations->save($request->user(), (float) $data['latitude'], (float) $data['longitude']);
 
         return new UserResource($user);
     }
@@ -197,7 +157,7 @@ class ProfileController extends Controller
             'rating' => $user->ratingSummary(),
             'deals_completed' => Deal::where($involved)->where('status', Deal::STATUS_COMPLETED)->count(),
             'deals_as_seller' => Deal::where('seller_id', $user->id)->whereNotIn('status', [Deal::STATUS_PENDING_ACCEPTANCE, Deal::STATUS_CANCELLED])->count(),
-            'disputes' => \App\Models\Dispute::whereHas('deal', $involved)->count(),
+            'disputes' => Dispute::whereHas('deal', $involved)->count(),
             'reviews' => $reviews->map(fn ($r) => [
                 'rating' => $r->rating,
                 'comment' => $r->comment,

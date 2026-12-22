@@ -19,6 +19,11 @@ class EnsureVerified
         $user = $request->user();
 
         if (! $user || ! $user->isVerified()) {
+            // Web app (/app/...): back to the page with the message; the API answers JSON.
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return redirect()->route('app.home')->with('error', 'Verify your identity in the TrustBridge app first.');
+            }
+
             return response()->json([
                 'message' => 'You must verify your identity before doing this.',
                 'error_code' => 'NOT_VERIFIED', // the app can use this to open the Verify Identity screen

@@ -20,6 +20,11 @@ class EnsureNotSuspended
         $user = $request->user();
 
         if (! $user || $user->isSuspended()) {
+            // Web app (/app/...): back to the page with the message; the API answers JSON.
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return redirect()->route('app.home')->with('error', 'Your account is suspended. Please contact TrustBridge support.');
+            }
+
             return response()->json([
                 'message' => 'Your account is suspended. Please contact TrustBridge support.',
                 'error_code' => 'ACCOUNT_SUSPENDED',

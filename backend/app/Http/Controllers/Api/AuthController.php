@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\GoogleTokenVerifier;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\Auth\GoogleAccounts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,15 +22,9 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /** POST /api/register */
-    public function register(Request $request): JsonResponse
+    public function register(RegisterRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['required', 'string', new \App\Rules\MalaysianMobile], // e.g. 012-345 6789 or +60 12-345 6789; saved as +60123456789
-            'password' => ['required', 'confirmed', Password::min(8)],   // needs password_confirmation too
-            'device_name' => ['nullable', 'string', 'max:100'],
-        ]);
+        $data = $request->validated();
 
         // role / verification_status / account_status use the DB defaults:
         // user, unverified, active. The request cannot change them.
@@ -89,7 +83,7 @@ class AuthController extends Controller
      *   3. else                                  -> new account with Google's name and email, no phone yet.
      * "needs_phone": true tells the app to ask for the phone number before Home (every account needs one).
      */
-    public function google(Request $request, GoogleTokenVerifier $verifier): JsonResponse
+    public function google(Request $request, GoogleTokenVerifier $verifier, GoogleAccounts $accounts): JsonResponse
     {
         $data = $request->validate([
             'id_token' => ['required', 'string', 'max:4096'],
@@ -108,24 +102,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['id_token' => 'Your Google account email is not verified yet.']);
         }
 
-        $created = false;
-        $user = User::where('google_id', $google->googleId)->first();
-        if (! $user) {
-            $user = User::where('email', $google->email)->first();
-            if ($user) {
-                $user->forceFill(['google_id' => $google->googleId])->save(); // link to the existing account
-            } else {
-                $user = new User([
-                    'name' => $google->name !== '' ? $google->name : Str::before($google->email, '@'),
-                    'email' => $google->email,
-                    'password' => Str::random(40), // unknown to anyone; "Forgot password" can set a real one
-                ]);
-                $user->google_id = $google->googleId;
-                $user->save();
-                $user->refresh(); // DB defaults: role user, unverified, active
-                $created = true;
-            }
-        }
+        [$user, $created] = $accounts->findOrCreate($google);
 
         // Same as password login: suspended users may still log in to see their deals.
         $token = $user->createToken($data['device_name'] ?? 'android')->plainTextToken;

@@ -171,6 +171,7 @@ Money is held (`Deal::HELD_STATUSES`) in FUNDS_HELD, SHIPPED, DISPUTED, RETURN_R
 | GET | /files/report-packs/{deal}/{user} ("police report pack" PDF, signed per user as `report_pack_url`; disputed or refunded deals; no IC / phone / email / bank of the other party) | Parties |
 | POST | /stripe/webhook | Stripe (signature checked) |
 | GET (web) | / (public home page) · /download (demo APK) · /join/{code} (share link page, no deal details) · /.well-known/assetlinks.json (App Links) | Anyone |
+| GET, POST (web) | /app/... web app for buyers and sellers (see "Web app" below): login, register, forgot password, location, deals and every deal step, chat, profile, bank details, notifications. `/app/login` is the ONE sign in page: staff land in `/admin` | Users; staff are sent to /admin |
 
 Admin actions (approve/reject verification, refund/release dispute, record seller payout, flag/suspend
 user) live in Filament, not in the public API.
@@ -201,7 +202,7 @@ deals per week (created vs completed) and deal outcomes. Reject IC and dispute r
 text is filled in and stays editable; only the final text is saved. Look: `resources/views/filament/theme.blade.php` (plain CSS, no npm build; same "bank back office" look as the public website: navy #0B1F4B top bar
 with the white shield logo (`partials/wordmark-mark.blade.php`, shared with the website), one plain near-white page with NO cards (each section = its heading on a 2px navy rule, content on hairlines, space between sections; only modals and dropdowns have boxes), lists and tables
 open on a 2px navy rule then hairlines, underline tabs, flat 4px badges with words ("Funds held", `DealResource::statusLabel()`), no gradients or glow,
-shadow only on modals/dropdowns; staff sign-in = navy panel + form (`filament/login-aside.blade.php`, SIMPLE_LAYOUT_START hook, guests only);
+shadow only on modals/dropdowns; staff sign in on the ONE sign in page `/app/login` (`/admin/login` = `App\Filament\Pages\Auth\Login`, which only redirects there);
 menu grouped Work queue / Money / People / Records (`$navigationGroup`); teal = "money is safe" only on the held part of the money path;
 font IBM Plex Sans (`->font()` in AdminPanelProvider), amounts as small "RM" + tabular figures (`filament/partials/money.blade.php`); dark mode) + logo `filament/brand.blade.php`. **Colour per staff role** (`App\Filament\Support\RoleTheme`): Admin = navy #1B3570, Reviewer = violet, Finance = green (one accent: primary buttons, links, current menu item, logo tag; filled primary buttons are set by hand in the theme because Filament picks a pale shade for navy); the dashboard path follows the role's job (reviewer: users, no money; admin / finance: money). Looks only; permissions stay in the Gates. Menu = slim icon bar (`sidebarCollapsibleOnDesktop`, closed by default, counts on the icons, names as tooltips);
 the ☰ button opens the full menu and the choice is remembered in the browser. Every list/detail page has a header line with pills and a numbers strip
@@ -302,7 +303,7 @@ Then the Android app, screen by screen, against the working API.
 - **Sign in with Google** (`AuthController::google`, `GoogleIdTokenVerifier` with firebase/php-jwt: Google's public keys cached 1 h, checks signature, expiry, issuer, audience; `GoogleIdTokenVerifierTest` signs real test tokens, `GoogleLoginTest` fakes Google): server needs
   `GOOGLE_CLIENT_ID` (Firebase > Authentication > Google > Web client ID) in `.env` / `.env.demo`; the app needs the same ID as
   `google.webClientId` in `android/local.properties` (or `-PgoogleWebClientId=`), else the button is hidden. The debug key's SHA-1
-  must be added to the Firebase Android app. New Google accounts get the Add phone screen (`AddPhoneScreen.kt`) before Home.
+  must be added to the Firebase Android app. New Google accounts get the Add phone screen (`AddPhoneScreen.kt`) before Home. **Web:** the sign in and register pages show Google's own "Continue with Google" button (Google Identity Services, `app/auth/google.blade.php`, only when `GOOGLE_CLIENT_ID` is set); the ID token is posted with the CSRF token to `POST /app/auth/google` and checked by the same verifier; finding / linking / creating the account is shared with the API in `App\Services\Auth\GoogleAccounts`. A web account without a phone is sent to `/app/phone` first (`EnsureWebUser`). The web client ID must list `http://localhost:8000` and `https://trustbridge.motoride.site` under Authorised JavaScript origins in Google Cloud.
 - **IC photo check** (`ui/verify/IcPhotoCheck.kt` + `IcTextReader.kt`, ML Kit text recognition bundled in the app, offline): after the IC front
   photo the app finds the MyKad number (fixes O/0, I/1, S/5 look-alikes, needs a real YYMMDD date) and compares it with the typed number.
   Mismatch blocks Submit; unreadable shows why (dark / glare / blurry from simple pixel checks, else not found) with Retake, but Submit is
@@ -317,7 +318,19 @@ Then the Android app, screen by screen, against the working API.
   Transaction pages (`admin/private/unboxing-videos/{shipment}`).
 - **Public website** (`SiteController`, `layouts/site.blade.php`, `site/home.blade.php`, CSS in `public/site/`: `tokens.css` colours and sizes,
   `base.css` shared rules, `site.css` the page; plain CSS, no npm build): home page explaining the escrow (day counts read from `config/trustbridge.php`),
-  questions, and the demo APK; `/join/{code}` and `/payment/...` use the same layout. App screens on the page are real captures from the emulator
+  questions, "Sign in" / "Create an account" buttons into the web app (`/app/login`, `/app/register`), and the demo APK; `/join/{code}` and `/payment/...` use the same layout. App screens on the page are real captures from the emulator
   (`public/site/img/*.webp`, dummy data). **Demo APK:** build it (see Public demo) and copy it to `backend/storage/app/private/apk/TrustBridge-demo.apk`
   (not in Git); `/download` serves it, without the file every Download button is hidden and `/download` is 404.
+- **Web app** (`/app/...`, branch `web-app`): buyers and sellers can use TrustBridge in a browser too. Plain Blade + a normal session login
+  (`web` guard); controllers in `app/Http/Controllers/Web/App/`, pages in `resources/views/app/`, layout `layouts/app.blade.php`,
+  CSS `public/site/app.css` (after `site.css`, same plain no-card look), JS `public/site/app.js` (browser GPS, camera recorder, chat refresh
+  every 10 s). It calls the SAME services as the API, and both share the validation rules in `App\Support\DealRules`, registration in
+  `RegisterRequest`, location saving in `LocationService`, Home numbers in `UserSummary`, ratings in `ReviewService`; the deal page shows
+  exactly what the app gets (`App\Support\WebDeal::toArray()` = `DealResource`). Differences from the app: verification (IC + face video)
+  is app-only, the web shows "Verify in the app"; location uses the browser's Geolocation (cannot detect fake GPS); Pay, "Yes, release
+  payment" and "Save bank account" ask for the password every time (`current_password:web`) instead of the fingerprint; the unboxing video
+  is recorded in the page with the camera (MediaRecorder, no file picker; the web route also accepts `video/webm`); Stripe returns to
+  `/app/deals/{id}?payment=returned`, which only says "waiting for Stripe" (rule 5); no push, the Notifications page is the inbox.
+  One sign in page for everyone (`/app/login`): users go to `/app`, staff to `/admin` (Filament + Gates still check the role). `/admin/login` just redirects to `/app/login`; a staff member who opened an admin page first comes back to it after signing in. `EnsureWebUser` ('web.user') sends a signed-in staff member who opens `/app` to `/admin`; the public site's "Sign in" links point to `/app/login`; `BusinessRuleException`, `EnsureVerified` and `EnsureNotSuspended` redirect with
+  a message on web pages and answer JSON on the API. Tests: `tests/Feature/WebApp/`.
 - Use only Stripe test cards and dummy IC data.

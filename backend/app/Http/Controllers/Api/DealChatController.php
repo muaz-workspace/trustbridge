@@ -8,10 +8,10 @@ use App\Models\Deal;
 use App\Models\DealAgreement;
 use App\Models\DealMessage;
 use App\Services\DealChatService;
+use App\Support\DealRules;
 use App\Support\SignedLink;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /** Chat between the buyer and seller of a deal, and agreements during a dispute (DealChatService). */
 class DealChatController extends Controller
@@ -36,10 +36,7 @@ class DealChatController extends Controller
     /** POST /api/deals/{deal}/messages (multipart) - body (max 2000) and/or photo. */
     public function store(Request $request, Deal $deal): JsonResponse
     {
-        $data = $request->validate([
-            'body' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::chatMessage());
         $message = $this->chat->send($deal, $request->user(), $data['body'] ?? null, $request->file('photo'));
 
         return response()->json(['data' => $this->message($message->load('user'), $request->user()->id)], 201);
@@ -57,10 +54,7 @@ class DealChatController extends Controller
     /** POST /api/deals/{deal}/agreements { outcome, note } - propose how to settle the dispute. */
     public function propose(Request $request, Deal $deal): DealResource
     {
-        $data = $request->validate([
-            'outcome' => ['required', Rule::in(DealAgreement::OUTCOMES)],
-            'note' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validate(DealRules::agreement());
         $this->chat->propose($deal->load('dispute'), $request->user(), $data['outcome'], $data['note'] ?? null);
 
         return new DealResource($deal->fresh()->load(DealController::DETAIL_RELATIONS));

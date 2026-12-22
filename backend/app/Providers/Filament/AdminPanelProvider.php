@@ -2,11 +2,12 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Dashboard;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use App\Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -40,7 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class) // one sign in page for everyone: /admin/login opens /app/login
             ->profile() // top-right menu > Profile: the admin can change their own password
             ->brandName('TrustBridge Admin')
             // Logo + flat theme CSS in filament/theme.blade.php (role accent colour from RoleTheme)
@@ -59,7 +60,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.theme'))
             // Sign-in page: navy panel beside the form (only for guests, so the Profile page keeps its normal layout)
-            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn () => auth()->check() ? '' : view('filament.login-aside'))
             // Menu = slim icon bar; the ☰ button in the top bar opens the full menu with names. (Default closed: theme.blade.php)
             ->sidebarCollapsibleOnDesktop()
             // Menu sections, in this order (each resource sets its own $navigationGroup)

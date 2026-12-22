@@ -284,7 +284,6 @@ class Deal extends Model
      *
      * This is only a HINT for the app's UI. Every endpoint checks the rules again on the
      * server, so a hacked app that shows a hidden button still cannot do the action.
-     * (ship / dispute / respond endpoints are built in Step 6.)
      */
     public function actionsFor(User $user): array
     {

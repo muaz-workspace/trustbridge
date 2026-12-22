@@ -10,6 +10,7 @@
 @section('nav_links')
     <li><a href="#how">How it works</a></li>
     <li><a href="#faq">Questions</a></li>
+    <li><a href="{{ route('app.login') }}">Sign in</a></li>
     @if ($apk)
         <li><a class="btn btn-small" href="{{ route('apk.download') }}">Download</a></li>
     @endif
@@ -23,11 +24,16 @@
                 <h1>Pay a stranger. Keep your money safe.</h1>
                 <p class="lead">Stripe holds your payment until the item is in your hands.</p>
                 <div class="actions">
-                    @if ($apk)
-                        <a class="btn" href="{{ route('apk.download') }}">Download for Android</a>
-                    @endif
-                    <a class="btn btn-quiet" href="#how">How the money moves</a>
+                    @auth
+                        <a class="btn" href="{{ route('app.home') }}">Open TrustBridge</a>
+                    @else
+                        <a class="btn" href="{{ route('app.login') }}">Sign in</a>
+                        <a class="btn btn-quiet" href="{{ route('app.register') }}">Create an account</a>
+                    @endauth
                 </div>
+                @if ($apk)
+                    <p class="hero-apk">Or use the phone app: <a href="{{ route('apk.download') }}">download for Android</a> ({{ $apk['size'] }}).</p>
+                @endif
             </div>
 
             <figure class="deal" aria-label="Example deal">
@@ -116,7 +122,7 @@
                 <ul class="checks">
                     <li><strong>MyKad and a 15-second face video</strong>, checked by a person.</li>
                     <li><strong>A bank account</strong> before anyone can sell.</li>
-                    <li><strong>Your town from GPS</strong>, never your exact location.</li>
+                    <li><strong>Your district from GPS</strong>, never your exact location.</li>
                 </ul>
             </div>
         </div>
@@ -163,7 +169,10 @@
                         <span class="close-meta num">Android 8.0+, {{ $apk['size'] }}</span>
                     </div>
                 @else
-                    <p class="lead">The demo app is not available for download right now. Ask the project team for a copy.</p>
+                    <p class="lead">Sign in in your browser, then run a deal end to end with a Stripe test card.</p>
+                    <div class="actions">
+                        <a class="btn btn-on-band" href="{{ route('app.login') }}">Sign in</a>
+                    </div>
                 @endif
             </div>
             <figure class="screen screen-on-band" data-slot="create-deal" data-alt="Creating a deal in the TrustBridge app">

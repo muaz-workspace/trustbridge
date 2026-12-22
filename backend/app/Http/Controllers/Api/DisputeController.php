@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DealResource;
 use App\Models\Dispute;
+use App\Models\EvidenceRequest;
 use App\Services\DisputeService;
 use App\Services\PoliceHoldService;
+use App\Support\DealRules;
 use Illuminate\Http\Request;
 
 class DisputeController extends Controller
@@ -22,11 +24,7 @@ class DisputeController extends Controller
      */
     public function respond(Request $request, Dispute $dispute): DealResource
     {
-        $data = $request->validate([
-            'response' => ['required', 'string', 'max:2000'],
-            'evidence' => ['nullable', 'array', 'max:5'],
-            'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::respond());
 
         $this->disputes->respond($dispute, $request->user(), $data['response'], $request->file('evidence', []));
 
@@ -39,12 +37,7 @@ class DisputeController extends Controller
      */
     public function police(Request $request, Dispute $dispute): DealResource
     {
-        $data = $request->validate([
-            'kind' => ['required', \Illuminate\Validation\Rule::in(['report', 'result'])],
-            'report_number' => ['required', 'string', 'max:60'],
-            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:10240'],
-            'note' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $data = $request->validate(DealRules::police());
 
         $this->policeHold->uploadPoliceDocument($dispute, $request->user(), $data['kind'], $data['report_number'], $request->file('file'), $data['note'] ?? null);
 
@@ -55,13 +48,9 @@ class DisputeController extends Controller
      * POST /api/evidence-requests/{evidenceRequest}/answer (multipart) - buyer or seller answers the admin's question.
      * Fields: answer, evidence[] (0-5 images)
      */
-    public function answer(Request $request, \App\Models\EvidenceRequest $evidenceRequest): DealResource
+    public function answer(Request $request, EvidenceRequest $evidenceRequest): DealResource
     {
-        $data = $request->validate([
-            'answer' => ['required', 'string', 'max:2000'],
-            'evidence' => ['nullable', 'array', 'max:5'],
-            'evidence.*' => ['image', 'mimes:jpg,jpeg,png', 'max:5120'],
-        ]);
+        $data = $request->validate(DealRules::answerRequest());
 
         $this->disputes->answerRequest($evidenceRequest, $request->user(), $data['answer'], $request->file('evidence', []));
 
